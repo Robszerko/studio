@@ -1037,6 +1037,27 @@
     .c1-card-notes { position:absolute; right:.6cqw; top:50%; transform:translateY(-52%) rotate(-4deg); width:15cqw; max-width:210px; min-width:110px; pointer-events:none; opacity:.55; z-index:0; }
     .tv-cherry-track-card > .c1-card-emblem, .tv-cherry-track-card > .c1-card-body { position:relative; z-index:1; }
     @media (max-width: 760px) { .c1-card-notes { width:24cqw; min-width:84px; opacity:.4; } }
+
+    /* CHERRY1 DALKARTYA V9 2026-12-13: hangjegyek sajat szabad savban, logo valtozatlan */
+    .tv-cherry-track-card { display:flex !important; align-items:center !important; gap:1.1cqw !important; }
+    .tv-cherry-track-card > .c1-card-emblem { order:1 !important; flex:0 0 auto !important; }
+    .c1-card-notes {
+        order:2 !important; position:relative !important; right:auto !important; top:auto !important;
+        transform:none !important; flex:0 0 auto !important;
+        width:11.5cqw !important; min-width:104px !important; max-width:190px !important;
+        opacity:1 !important; z-index:1 !important; pointer-events:none !important;
+        padding:.35cqw .7cqw !important; border-radius:.9cqw !important;
+        background:linear-gradient(135deg, rgba(224,17,63,.20), rgba(212,175,55,.14) 55%, rgba(255,143,165,.16)) !important;
+        border:1px solid rgba(243,210,122,.45) !important;
+        box-shadow:inset 0 0 18px rgba(224,17,63,.18) !important;
+    }
+    .c1-card-notes svg { display:block !important; width:100% !important; height:auto !important; }
+    .tv-cherry-track-card > .c1-card-body { order:3 !important; flex:1 1 auto !important; min-width:0 !important; }
+    @media (max-width: 760px) {
+        .tv-cherry-track-card { gap:.8cqw !important; padding:.7cqw 1cqw .8cqw .9cqw !important; }
+        .c1-card-notes { width:17cqw !important; min-width:68px !important; max-width:110px !important; padding:.25cqw .45cqw !important; }
+        .c1-card-body { gap:.8cqw !important; }
+    }
 </style>
 </head>
 <body>
