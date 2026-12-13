@@ -55,7 +55,7 @@ function apply(){
     }
     /* sorrend: emblem, notes, body */
     var emblem=card.querySelector(".c1-card-emblem");
-    if(emblem&&notes&&body2){card.appendChild(emblem);card.appendChild(notes);card.appendChild(body2);}
+    if(emblem&&notes&&body2&&(card.children[0]!==emblem||card.children[1]!==notes||card.children[2]!==body2)){card.appendChild(emblem);card.appendChild(notes);card.appendChild(body2);}
   }
 }
 
@@ -218,6 +218,7 @@ document.head.appendChild(css);
 function mk(cls,html){var d=document.createElement("div");d.className=cls;if(html)d.innerHTML=html;return d;}
 function normalizeCard(){
   var card=document.querySelector(".tv-cherry-track-card");if(!card)return;
+  if(card.dataset.c1Canonical==="f"&&card.querySelector(".c1-card-body .c1-card-field")&&card.querySelector(".c1-card-notes"))return;
   var artist=card.querySelector("#c1-card-artist"),title=card.querySelector("#c1-card-title"),tag=card.querySelector("#c1-card-tag");
   if(!artist||!title)return;
   var emblem=card.querySelector(".c1-card-emblem");
@@ -347,7 +348,6 @@ function bootBig(){
     var clk=document.getElementById("tv-station-clock-overlay"),mag=document.getElementById("tv-hourly-news-magazine");
     var active=(clk&&clk.classList.contains("active"))||(mag&&mag.classList.contains("active"));
     if(active&&Date.now()-wxAt>120000)fetchWeather().then(renderWeather);
-    renderWeather();
   },500);
   setInterval(normalizeCard,4000);
 }
@@ -399,4 +399,70 @@ function boot(){decorate();[400,1200,3000].forEach(function(ms){setTimeout(decor
   if(b)new MutationObserver(function(){decorate();}).observe(b,{attributes:true,attributeFilter:["class"]});}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 window.CHERRY1_EPG={decorate:decorate,version:"2026-12-13g"};
+})();
+
+/* ===== 2026-12-13i: 60fps ablakos modban is, teljes dalkartya-szoveg,
+   realtime idok, kisebb logo ===== */
+(function(){
+"use strict";
+var css=document.createElement("style");css.id="c1-perfcard-css";css.textContent=`
+/* --- Teljesitmeny: ablakos modban is ugyanaz a konnyu kompozitalas,
+       mint teljes kepernyon. Nincs blur/ambient/drop-shadow az OSD-n. --- */
+.tv-ambient-blur-canvas{display:none!important}
+.tv-cherry-track-card,.tv-epg-guide-banner,.tv-bottom-news-crawler,.tv-hourly-news-magazine,.tv-station-clock-overlay,.weather-card-rich{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 6px 18px rgba(0,0,0,.55)!important}
+.c1-master-logo-svg,.bnc-logo-box,.c1-card-emblem,.stinger-logo,.c1-epg-emblem,.tv-age-rating-container,.tv-watermark-anchor{filter:none!important}
+.epg-pulsing-dot,.wm-sub-live-badge{animation:none!important}
+.tv-screen-wrapper{box-shadow:none!important;contain:layout paint}
+.tv-video-deck,.tv-news-bg-video{transform:translateZ(0);backface-visibility:hidden}
+.tv-master-osd-layer{contain:layout paint}
+/* --- Kisebb logo mindket feluleten (forma valtozatlan) --- */
+.wm-logo-col{width:5.3cqw!important;min-width:46px!important;max-width:76px!important}
+.bnc-logo-box{width:3.9cqw!important;min-width:34px!important}
+.tv-cherry-track-card>.c1-card-emblem{width:4.5cqw!important;min-width:36px!important;max-width:62px!important}
+.c1-epg-emblem{width:2.9cqw!important;min-width:28px!important;max-width:46px!important}
+.stinger-logo{width:7.6cqw!important;min-width:60px!important;max-width:108px!important}
+/* --- Dalkartya: eloado es dalcim TELJESEN, csonkolas nelkul --- */
+.tv-cherry-track-card{align-items:stretch!important;left:8cqw!important}
+.tv-cherry-track-card>.c1-card-notes{width:9cqw!important;min-width:78px!important;max-width:150px!important;align-self:center!important}
+.c1-card-body{align-items:center!important}
+.c1-card-artist,.c1-card-title{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:break-word!important;word-break:normal!important;hyphens:auto}
+.c1-card-artist{font-size:clamp(.82rem,1.45cqw,1.55rem)!important;line-height:1.18!important}
+.c1-card-title{font-size:clamp(.76rem,1.18cqw,1.3rem)!important;line-height:1.2!important}
+.c1-card-realtime{display:block;font:800 clamp(.62rem,.78cqw,.85rem)/1.2 'JetBrains Mono',monospace;color:#f3d27a;letter-spacing:1.2px;text-align:right}
+.c1-card-time{display:block!important}
+@media(max-width:760px){.tv-cherry-track-card{left:4cqw!important}.tv-cherry-track-card>.c1-card-notes{display:none!important}.c1-card-artist{font-size:clamp(.78rem,3.4cqw,1.05rem)!important}.c1-card-title{font-size:clamp(.72rem,3cqw,.95rem)!important}}
+/* --- Kovetkezik 30 perc: minden dal, teljes szoveg --- */
+.tv-epg-guide-banner .epg-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.tv-epg-guide-banner .epg-artist,.tv-epg-guide-banner .epg-title{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:break-word!important}
+.tv-epg-guide-banner .epg-artist{font-size:clamp(.72rem,1.05cqw,1.05rem)!important;line-height:1.2!important}
+.tv-epg-guide-banner .epg-title{font-size:clamp(.66rem,.92cqw,.95rem)!important;line-height:1.22!important}
+@media(max-width:760px){.tv-epg-guide-banner .epg-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+`;
+document.head.appendChild(css);
+function budapestTime(){
+  try{return new Date().toLocaleTimeString("hu-HU",{timeZone:"Europe/Budapest",hour12:false});}
+  catch(e){return new Date().toLocaleTimeString("hu-HU",{hour12:false});}
+}
+function tickRealtime(){
+  if(document.hidden)return;
+  var t=budapestTime();
+  var clk=document.getElementById("epg-current-clock");
+  if(clk&&clk.textContent!==t)clk.textContent=t;
+  var card=document.querySelector(".tv-cherry-track-card");
+  if(card){
+    var rt=card.querySelector(".c1-card-realtime");
+    if(!rt){
+      rt=document.createElement("span");rt.className="c1-card-realtime";rt.setAttribute("aria-hidden","true");
+      var right=card.querySelector(".c1-card-right");
+      if(right)right.appendChild(rt);
+      else{var body=card.querySelector(".c1-card-body");if(body)body.appendChild(rt);}
+    }
+    if(rt.textContent!==t)rt.textContent=t;
+    var ct=card.querySelector(".c1-card-time");
+    if(ct&&ct.textContent!==t)ct.textContent=t;
+  }
+}
+function boot(){tickRealtime();setInterval(tickRealtime,1000);}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+window.CHERRY1_PERFCARD={tickRealtime:tickRealtime,version:"2026-12-13i"};
 })();
