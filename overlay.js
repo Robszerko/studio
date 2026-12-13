@@ -25,12 +25,17 @@ function apply(){
     notes.innerHTML=NOTES;
     [["#c1-card-artist","ELŐADÓ"],["#c1-card-title","DALCÍM"]].forEach(function(pair){
       var el=card.querySelector(pair[0]);
-      if(el&&!el.previousElementSibling?.classList?.contains("c1-card-label")&&!el.parentElement.querySelector(".c1-card-label")){
+      if(el&&!(el.previousElementSibling&&el.previousElementSibling.classList&&el.previousElementSibling.classList.contains("c1-card-label"))){
         var lab=document.createElement("span");lab.className="c1-card-label";lab.textContent=pair[1];el.parentElement.insertBefore(lab,el);
       }
     });
   }
 }
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply);else apply();
-window.CHERRY1_OVERLAY={apply:apply,version:"2026-12-13"};
+function boot(){apply();[300,1000,2500,5000].forEach(function(t){setTimeout(apply,t);});
+  var obs=new MutationObserver(function(muts){var need=false;
+    muts.forEach(function(m){if(m.type==="childList"&&m.addedNodes.length)need=true;});
+    if(need&&!document.querySelector(".c1-card-notes"))apply();});
+  if(document.body)obs.observe(document.body,{childList:true,subtree:true});}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+window.CHERRY1_OVERLAY={apply:apply,version:"2026-12-13b"};
 })();
