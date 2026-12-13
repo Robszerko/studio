@@ -1614,6 +1614,15 @@
         <input type="range" min="2.0" max="8.0" step="0.1" value="3.8" id="rng-pos-size" style="width:100%; accent-color:#facc15;" oninput="updatePositionsUI()">
     </div>
 
+    <div style="background:var(--card-sub); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:8px;">
+        <span style="font-size:0.75rem; font-weight:800; color:#fff;">📺 ADÁSGRAFIKA KAPCSOLÓK (cherry1music-ra is szinkronizál):</span>
+        <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:0.70rem; color:#fff;">🍒 Logó:</span><button class="btn-act active-toggle" id="btn-osd-logo" onclick="toggleOsdVisibility('logo')" style="font-size:0.7rem; padding:3px 10px;">BE</button></div>
+        <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:0.70rem; color:#fff;">🟡 Korhatárkarika:</span><button class="btn-act active-toggle" id="btn-osd-rating" onclick="toggleOsdVisibility('rating')" style="font-size:0.7rem; padding:3px 10px;">BE</button></div>
+        <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:0.70rem; color:#fff;">🎵 Dalkártya:</span><button class="btn-act active-toggle" id="btn-osd-card" onclick="toggleOsdVisibility('card')" style="font-size:0.7rem; padding:3px 10px;">BE</button></div>
+        <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:0.70rem; color:#fff;">📰 Hírsáv:</span><button class="btn-act active-toggle" id="btn-osd-crawler" onclick="toggleOsdVisibility('crawler')" style="font-size:0.7rem; padding:3px 10px;">BE</button></div>
+        <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:0.70rem; color:#fff;">🕐 Pontos idő:</span><button class="btn-act active-toggle" id="btn-osd-clock" onclick="toggleOsdVisibility('clock')" style="font-size:0.7rem; padding:3px 10px;">BE</button></div>
+    </div>
+
     <button class="btn-act" style="background:var(--cherry-red); color:#fff; font-size:0.85rem; padding:10px; border:none; font-weight:800; border-radius:10px;" onclick="saveAllPositionsToCloud()">
         💾 Mentés és Felhő-Szinkronizálás
     </button>
@@ -1675,6 +1684,28 @@
 
     let enableDaytimeNews = true;
     let enableMidnightNews = false;
+    let osdVisibility = { logo:true, rating:true, card:true, crawler:true, clock:true };
+    let isApplyingLoadedSettings = false;
+    let settingsSyncTimer = null;
+    function scheduleSettingsSync() {
+        if (isApplyingLoadedSettings) return;
+        clearTimeout(settingsSyncTimer);
+        settingsSyncTimer = setTimeout(() => syncBroadcastSettingsToCloud(), 700);
+    }
+    function applyOsdVisibility() {
+        const map = { logo:'c1-hide-logo', rating:'c1-hide-rating', card:'c1-hide-card', crawler:'c1-hide-crawler', clock:'c1-hide-clock' };
+        Object.keys(map).forEach(k => {
+            document.body.classList.toggle(map[k], !osdVisibility[k]);
+            const btn = document.getElementById('btn-osd-' + k);
+            if (btn) { btn.textContent = osdVisibility[k] ? 'BE' : 'KI'; btn.className = osdVisibility[k] ? 'btn-act active-toggle' : 'btn-act'; }
+        });
+        evaluateAgeRatingVisibility();
+    }
+    function toggleOsdVisibility(key) {
+        osdVisibility[key] = !osdVisibility[key];
+        applyOsdVisibility();
+        syncBroadcastSettingsToCloud();
+    }
     let newsStartTime = "06:00";
     let newsEndTime = "23:00";
 
@@ -3996,6 +4027,7 @@
             containerEl.style.setProperty('--rating-size-val', `${s}cqw`);
         }
         evaluateAgeRatingVisibility();
+        scheduleSettingsSync();
     }
 
     function toggleDaytimeNewsConfig() {
@@ -5301,6 +5333,11 @@ async function syncBroadcastSettingsToCloud() {
             rating_pos_b: document.getElementById('rng-pos-bottom')?.value || "2.0",
             rating_pos_r: document.getElementById('rng-pos-right')?.value || "2.8",
             rating_pos_s: document.getElementById('rng-pos-size')?.value || "3.8",
+            show_logo: osdVisibility.logo,
+            show_rating: osdVisibility.rating,
+            show_card: osdVisibility.card,
+            show_crawler: osdVisibility.crawler,
+            show_clock: osdVisibility.clock,
             news_bg_url: customNewsBgVideoUrl,
             midnight_bg_url: customMidnightBgVideoUrl,
             updatedAt: new Date().toISOString()
@@ -5339,6 +5376,10 @@ async function syncBroadcastSettingsToCloud() {
 
 function applyLoadedBroadcastSettings(data) {
     if (!data || typeof data !== 'object') return;
+    isApplyingLoadedSettings = true;
+    try { applyLoadedBroadcastSettingsInner(data); } finally { isApplyingLoadedSettings = false; }
+}
+function applyLoadedBroadcastSettingsInner(data) {
     if (data.isBroadcasting !== undefined) {
         isTvBroadcasting = Boolean(data.isBroadcasting);
         const btn = document.getElementById('btn-tv-toggle');
@@ -5407,8 +5448,12 @@ function applyLoadedBroadcastSettings(data) {
     if (data.rating_pos_r && document.getElementById('rng-pos-right')) document.getElementById('rng-pos-right').value = data.rating_pos_r;
     if (data.rating_pos_s && document.getElementById('rng-pos-size')) document.getElementById('rng-pos-size').value = data.rating_pos_s;
 
+    ['logo','rating','card','crawler','clock'].forEach(k => {
+        if (data['show_' + k] !== undefined) osdVisibility[k] = Boolean(data['show_' + k]);
+    });
     if (data.logo_corner) setLogoCorner(data.logo_corner, false);
     updatePositionsUI();
+    applyOsdVisibility();
     evaluateAgeRatingVisibility();
 }
 
@@ -5507,6 +5552,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     setInterval(syncServerTimeWithWorker, 5 * 60 * 1000); // 5 percenként NTP újraszinkron
 });
 </script>
-<script src="overlay.js?v=20261213c"></script>
+<script src="overlay.js?v=20261213d"></script>
 </body>
 </html>
