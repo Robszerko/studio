@@ -58,6 +58,34 @@ function apply(){
     if(emblem&&notes&&body2){card.appendChild(emblem);card.appendChild(notes);card.appendChild(body2);}
   }
 }
+
+function buildNewClock(){
+  var ov=document.getElementById("tv-station-clock-overlay");
+  if(!ov||ov.dataset.c1Clock==="e")return;ov.dataset.c1Clock="e";
+  var badge=ov.querySelector(".clock-title-badge");
+  if(badge&&!badge.querySelector(".c1-clock-date")){
+    var d=document.createElement("span");d.className="c1-clock-date";d.id="c1-clock-date";
+    var n=document.createElement("span");n.className="c1-clock-next";n.id="c1-clock-next";n.textContent="HÍREK KÖVETKEZNEK";
+    badge.appendChild(d);badge.appendChild(n);
+  }
+  var title=ov.querySelector(".clock-title-text");
+  if(title)title.textContent="CHERRY1 PONTOS IDŐ";
+}
+function tickNewClock(){
+  var ov=document.getElementById("tv-station-clock-overlay");
+  if(!ov||!ov.classList.contains("active"))return;
+  var now=new Date();
+  try{now=new Date(now.toLocaleString("en-US",{timeZone:"Europe/Budapest"}));}catch(e){}
+  var ms=now.getMilliseconds(),sec=now.getSeconds()+ms/1000,min=now.getMinutes()+sec/60,hr=(now.getHours()%12)+min/60;
+  var set=function(id,deg){var el=document.getElementById(id);if(el)el.setAttribute("transform","rotate("+deg+", 100, 100)");};
+  set("analog-sec-group",sec*6);set("analog-min-hand",min*6);set("analog-hour-hand",hr*30);
+  var dig=document.getElementById("clock-digital-sub");
+  if(dig)dig.textContent=now.toLocaleTimeString("hu-HU");
+  var d=document.getElementById("c1-clock-date");
+  if(d)d.textContent=now.toLocaleDateString("hu-HU",{weekday:"long",month:"long",day:"numeric"});
+  var n=document.getElementById("c1-clock-next");
+  if(n){var left=60-now.getSeconds();n.textContent=left<=20?"HÍREK KÖVETKEZNEK · "+left+" MP":"HÍREK KÖVETKEZNEK";}
+}
 function raiseOsd(){
   var wrap=document.getElementById("tv-screen-container")||document.querySelector(".tv-screen-wrapper");
   var osd=wrap&&wrap.querySelector(".tv-master-osd-layer");
@@ -90,6 +118,14 @@ function applySettings(st){
     if(wm)wm.className="tv-watermark-anchor "+(st.logo_corner==="top-left"?"pos-top-left":"pos-top-right");
   }
   if(st.aspect_ratio_mode)document.body.classList.toggle("c1-aspect-zoom",st.aspect_ratio_mode==="zoom");
+  var bpHour=0;try{bpHour=Number(new Date().toLocaleString("en-US",{timeZone:"Europe/Budapest",hour:"numeric",hour12:false}))%24;}catch(e){bpHour=new Date().getHours();}
+  var newsOff=bpHour===0?(st.enable_midnight_news!==undefined&&!st.enable_midnight_news):(st.enable_daytime_news!==undefined&&!st.enable_daytime_news);
+  document.body.classList.toggle("c1-hide-news",newsOff);
+  if(newsOff&&!isStudio&&typeof window.endHourlyNewsBulletin==="function"){
+    var mag=document.getElementById("tv-hourly-news-magazine");
+    var clk=document.getElementById("tv-station-clock-overlay");
+    if((mag&&mag.classList.contains("active"))||(clk&&clk.classList.contains("active")))window.endHourlyNewsBulletin();
+  }
   if(!isStudio&&st.isBroadcasting!==undefined){
     document.body.classList.toggle("c1-offair",!st.isBroadcasting);
     var cb=document.getElementById("tv-colorbar-layer");
@@ -129,7 +165,7 @@ function bootSync(){
     setInterval(pollSettings,document.body.classList.contains("c1-eco")?6000:4000);
   }
 }
-function boot(){bootSync();apply();raiseOsd();[300,1000,2500].forEach(function(t){setTimeout(function(){apply();raiseOsd();},t);});
+function boot(){bootSync();apply();buildNewClock();raiseOsd();setInterval(tickNewClock,500);[300,1000,2500].forEach(function(t){setTimeout(function(){apply();raiseOsd();},t);});
   ["fullscreenchange","webkitfullscreenchange"].forEach(function(ev){document.addEventListener(ev,function(){raiseOsd();requestAnimationFrame(raiseOsd);setTimeout(raiseOsd,120);});});
   document.querySelectorAll(".tv-video-deck").forEach(function(deck){
     new MutationObserver(function(){if(document.fullscreenElement||document.webkitFullscreenElement)raiseOsd();})
@@ -139,5 +175,5 @@ function boot(){bootSync();apply();raiseOsd();[300,1000,2500].forEach(function(t
     if(need&&!document.querySelector(".c1-card-notes"))apply();});
   if(document.body)obs.observe(document.body,{childList:true,subtree:true});}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
-window.CHERRY1_OVERLAY={apply:apply,applySettings:applySettings,pollSettings:pollSettings,version:"2026-12-13d"};
+window.CHERRY1_OVERLAY={apply:apply,applySettings:applySettings,pollSettings:pollSettings,version:"2026-12-13e"};
 })();
