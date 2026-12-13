@@ -933,6 +933,43 @@
         .epg-title { font-size:clamp(.48rem,.72cqw,.66rem); }
     }
 
+
+    /* 🍒 CHERRY1 ÚJ ARCULAT 2026-12-13: egy cseresznye arany karikában, diszkrét saroklogó + prémium dalkártya */
+    .wm-logo-col { width: 3.6cqw !important; min-width: 30px !important; max-width: 54px !important; }
+    .c1-master-logo-svg { aspect-ratio: 1/1 !important; filter: drop-shadow(0 2px 6px rgba(0,0,0,.8)) !important; }
+    .wm-sub-music-badge { color: #f3d27a !important; font-size: clamp(.5rem,.62cqw,.72rem) !important; letter-spacing: 1px !important; }
+    .tv-cherry-track-card {
+        left: 0 !important; right: 0 !important; bottom: 0 !important; max-width: none !important;
+        gap: 1.4cqw !important; padding: .85cqw 2.2cqw .95cqw 1.6cqw !important;
+        background: linear-gradient(90deg, rgba(10,5,12,.88) 0%, rgba(24,6,16,.82) 55%, rgba(10,5,12,.88) 100%) !important;
+        border: 0 !important; border-top: .14cqw solid rgba(212,175,55,.85) !important;
+        border-radius: 0 !important; box-shadow: 0 -8px 28px rgba(0,0,0,.45) !important;
+        transform: translate3d(0,10px,0) !important;
+    }
+    .tv-cherry-track-card.card-active { transform: translate3d(0,0,0) !important; }
+    .c1-card-emblem { width: 5.0cqw !important; min-width: 38px !important; max-width: 72px !important; aspect-ratio: 1/1 !important; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)) !important; }
+    .c1-card-body { flex: 1 !important; max-width: none !important; flex-direction: row !important; align-items: center !important; gap: 1.4cqw !important; }
+    .c1-card-field { display: flex; flex-direction: column; gap: .12cqw; min-width: 0; }
+    .c1-card-field-artist { flex: 1.2; } .c1-card-field-title { flex: 1; }
+    .c1-card-label { font: 700 clamp(.5rem,.62cqw,.72rem)/1.1 'Outfit',sans-serif; letter-spacing: 2.2px; color: #d4af37; }
+    .c1-card-divider { height: 3.2em !important; background: linear-gradient(180deg, rgba(212,175,55,0), #d4af37 25%, #f3d27a 50%, #d4af37 75%, rgba(212,175,55,0)) !important; }
+    .c1-card-artist { font: 800 clamp(.95rem,1.7cqw,1.9rem)/1.12 'Outfit',sans-serif !important; color: #f3d27a !important; letter-spacing: .4px !important; }
+    .c1-card-title { font: 800 clamp(.85rem,1.35cqw,1.5rem)/1.15 'Outfit',sans-serif !important; color: #ffffff !important; text-transform: uppercase; }
+    .c1-card-right { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: .14cqw; flex: 0 0 auto; }
+    .c1-card-tag { background: rgba(20,4,10,.75) !important; border: 1px solid rgba(212,175,55,.7) !important; border-radius: 999px !important; color: #fff !important; padding: .16cqw .6cqw !important; }
+    .c1-card-channel-name { font: 900 clamp(.8rem,1.25cqw,1.4rem)/1.05 'Outfit',sans-serif; color: #fff; letter-spacing: .6px; }
+    .c1-card-channel-name span { color: #e0113f; }
+    .c1-card-channel-sub { font: 700 clamp(.46rem,.58cqw,.68rem)/1.1 'Outfit',sans-serif; letter-spacing: 2.4px; color: #e8dcc0; }
+    @media (max-width: 760px) {
+        .c1-card-emblem { width: 9cqw !important; min-width: 32px !important; max-width: 48px !important; }
+        .c1-card-right { display: none !important; }
+        .c1-card-artist { font-size: clamp(.8rem,3.4cqw,1.1rem) !important; }
+        .c1-card-title { font-size: clamp(.72rem,2.8cqw,.95rem) !important; }
+    }
+
+    .bnc-logo-box { aspect-ratio: 1/1 !important; width: 3.2cqw !important; }
+    .stinger-logo { width: 5.2cqw; min-width: 44px; max-width: 76px; height: auto; filter: drop-shadow(0 3px 10px rgba(0,0,0,.8)); }
+    .stinger-box { border-color: rgba(212,175,55,.85) !important; }
 </style>
 </head>
 <body>
@@ -940,15 +977,7 @@
 <div class="studio-container">
     <div class="master-header">
         <div class="c1-brand-badge-wrap">
-            <svg style="width:38px; height:52px;" viewBox="0 0 70 100">
-                <rect x="3" y="3" width="64" height="94" rx="14" fill="none" stroke="#ffffff" stroke-width="4.5"/>
-                <path d="M22 28 C 26 12, 38 8, 48 5" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-                <path d="M44 28 C 42 15, 38 8, 48 5" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-                <circle cx="22" cy="38" r="11" fill="#ff1155" stroke="#ffffff" stroke-width="2.5"/>
-                <circle cx="20" cy="35" r="3.5" fill="#ffffff" opacity="0.6"/>
-                <circle cx="44" cy="38" r="11" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.5" stroke-dasharray="3,2"/>
-                <text x="35" y="85" font-family="'Outfit', sans-serif" font-size="34" font-weight="900" fill="#ffffff" text-anchor="middle">1</text>
-            </svg>
+            <svg style="width:46px; height:46px;" viewBox="0 0 100 100"><defs><radialGradient id="c1GoldRingH" cx="35%" cy="30%"><stop offset="0%" stop-color="#ffe9a8"/><stop offset="55%" stop-color="#d4af37"/><stop offset="100%" stop-color="#8a6414"/></radialGradient><radialGradient id="c1CherryBodyH" cx="35%" cy="30%"><stop offset="0%" stop-color="#ff8fa3"/><stop offset="45%" stop-color="#e0113f"/><stop offset="100%" stop-color="#7f0d24"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="rgba(20,4,10,0.55)" stroke="url(#c1GoldRingH)" stroke-width="7"/><path d="M50 42 C 52 28, 60 20, 70 15" stroke="#7a4a21" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M70 15 C 78 10, 86 14, 87 20 C 80 26, 72 24, 70 15 Z" fill="#3f9e4d"/><circle cx="50" cy="62" r="21" fill="url(#c1CherryBodyH)"/><ellipse cx="42" cy="54" rx="6" ry="4" fill="#ffffff" opacity="0.65" transform="rotate(-25 42 54)"/></svg>
             <div class="c1-brand-title-text">
                 <div class="c1-brand-title-main">CHERRY<span>1</span></div>
                 <div class="c1-brand-title-sub">MUSIC TELEVISION</div>
@@ -993,6 +1022,7 @@
             <div class="stinger-wipe-curtain" id="stinger-curtain"></div>
             <div class="stinger-center-content" id="stinger-content">
                 <div class="stinger-box">
+                    <svg class="stinger-logo" viewBox="0 0 100 100" aria-label="CHERRY1"><defs><radialGradient id="c1GoldRingS" cx="35%" cy="30%"><stop offset="0%" stop-color="#ffe9a8"/><stop offset="55%" stop-color="#d4af37"/><stop offset="100%" stop-color="#8a6414"/></radialGradient><radialGradient id="c1CherryBodyS" cx="35%" cy="30%"><stop offset="0%" stop-color="#ff8fa3"/><stop offset="45%" stop-color="#e0113f"/><stop offset="100%" stop-color="#7f0d24"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="rgba(20,4,10,0.55)" stroke="url(#c1GoldRingS)" stroke-width="7"/><path d="M50 42 C 52 28, 60 20, 70 15" stroke="#7a4a21" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M70 15 C 78 10, 86 14, 87 20 C 80 26, 72 24, 70 15 Z" fill="#3f9e4d"/><circle cx="50" cy="62" r="21" fill="url(#c1CherryBodyS)"/><ellipse cx="42" cy="54" rx="6" ry="4" fill="#ffffff" opacity="0.65" transform="rotate(-25 42 54)"/></svg>
                     <div class="stinger-title">CHERRY<span>1</span> MUSIC</div>
                     <div class="stinger-sub" id="stinger-sub-text">KÖVETKEZIK</div>
                 </div>
@@ -1006,15 +1036,7 @@
                     <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
                     <g id="clock-ticks-group"></g>
 
-                    <g transform="translate(82, 46) scale(0.52)" opacity="0.88">
-                        <rect x="3" y="3" width="64" height="94" rx="14" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="4.5"/>
-                        <path d="M22 28 C 26 12, 38 8, 48 5" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-                        <path d="M44 28 C 42 15, 38 8, 48 5" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-                        <circle cx="22" cy="38" r="11" fill="#ff1155" stroke="#ffffff" stroke-width="2.5"/>
-                        <circle cx="20" cy="35" r="3.5" fill="#ffffff" opacity="0.6"/>
-                        <circle cx="44" cy="38" r="11" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.5" stroke-dasharray="3,2"/>
-                        <text x="35" y="85" font-family="'Outfit', sans-serif" font-size="34" font-weight="900" fill="#ffffff" text-anchor="middle">1</text>
-                    </g>
+                    <g transform="translate(78, 36) scale(0.44)" opacity="0.95"><defs><radialGradient id="c1GoldRingC" cx="35%" cy="30%"><stop offset="0%" stop-color="#ffe9a8"/><stop offset="55%" stop-color="#d4af37"/><stop offset="100%" stop-color="#8a6414"/></radialGradient><radialGradient id="c1CherryBodyC" cx="35%" cy="30%"><stop offset="0%" stop-color="#ff8fa3"/><stop offset="45%" stop-color="#e0113f"/><stop offset="100%" stop-color="#7f0d24"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="rgba(20,4,10,0.55)" stroke="url(#c1GoldRingC)" stroke-width="7"/><path d="M50 42 C 52 28, 60 20, 70 15" stroke="#7a4a21" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M70 15 C 78 10, 86 14, 87 20 C 80 26, 72 24, 70 15 Z" fill="#3f9e4d"/><circle cx="50" cy="62" r="21" fill="url(#c1CherryBodyC)"/><ellipse cx="42" cy="54" rx="6" ry="4" fill="#ffffff" opacity="0.65" transform="rotate(-25 42 54)"/></g>
                     <text x="100" y="128" font-family="'JetBrains Mono', monospace" font-size="6.5" font-weight="900" fill="var(--cherry-red)" letter-spacing="1.5" text-anchor="middle">PONTOS IDŐ</text>
 
                     <line id="analog-hour-hand" x1="100" y1="100" x2="100" y2="52" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
@@ -1084,15 +1106,7 @@
 
         <!-- 📰 ALSÓ HÍRSÁV (3 HÍR EGYMÁS UTÁN) -->
         <div class="tv-bottom-news-crawler" id="tv-bottom-news-crawler">
-            <svg class="bnc-logo-box" viewBox="0 0 70 100">
-                <rect x="3" y="3" width="64" height="94" rx="14" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="4.5"/>
-                <path d="M22 28 C 26 12, 38 8, 48 5" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-                <path d="M44 28 C 42 15, 38 8, 48 5" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-                <circle cx="22" cy="38" r="11" fill="#ff1155" stroke="#ffffff" stroke-width="2.5"/>
-                <circle cx="20" cy="35" r="3.5" fill="#ffffff" opacity="0.6"/>
-                <circle cx="44" cy="38" r="11" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.5" stroke-dasharray="3,2"/>
-                <text x="35" y="85" font-family="'Outfit', sans-serif" font-size="34" font-weight="900" fill="#ffffff" text-anchor="middle">1</text>
-            </svg>
+            <svg class="bnc-logo-box" viewBox="0 0 100 100"><defs><radialGradient id="c1GoldRingB" cx="35%" cy="30%"><stop offset="0%" stop-color="#ffe9a8"/><stop offset="55%" stop-color="#d4af37"/><stop offset="100%" stop-color="#8a6414"/></radialGradient><radialGradient id="c1CherryBodyB" cx="35%" cy="30%"><stop offset="0%" stop-color="#ff8fa3"/><stop offset="45%" stop-color="#e0113f"/><stop offset="100%" stop-color="#7f0d24"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="rgba(20,4,10,0.55)" stroke="url(#c1GoldRingB)" stroke-width="7"/><path d="M50 42 C 52 28, 60 20, 70 15" stroke="#7a4a21" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M70 15 C 78 10, 86 14, 87 20 C 80 26, 72 24, 70 15 Z" fill="#3f9e4d"/><circle cx="50" cy="62" r="21" fill="url(#c1CherryBodyB)"/><ellipse cx="42" cy="54" rx="6" ry="4" fill="#ffffff" opacity="0.65" transform="rotate(-25 42 54)"/></svg>
             <div class="bnc-content">
                 <div class="bnc-header-row">
                     <div class="bnc-source-pill">
@@ -1119,8 +1133,9 @@
                 <rect x="714.3" y="0" width="142.86" height="376.875" fill="#c0c000"/>
                 <rect x="857.14" y="0" width="142.86" height="376.875" fill="#0000c0"/>
                 <rect x="230" y="210" width="540" height="142" rx="14" fill="#07080f" fill-opacity="0.95" stroke="#ff1155" stroke-width="3"/>
-                <text x="500" y="254" font-family="'Outfit', sans-serif" font-size="30" font-weight="900" fill="#ffffff" letter-spacing="1" text-anchor="middle">CHERRY<tspan fill="#ff1155">1</tspan> MUSIC</text>
-                <text x="500" y="325" id="smpte-live-clock" font-family="'JetBrains Mono', monospace" font-size="20" font-weight="900" fill="#10b981" text-anchor="middle">--:--:--</text>
+                <g transform="translate(462,218) scale(0.76)"><defs><radialGradient id="c1GoldRingT" cx="35%" cy="30%"><stop offset="0%" stop-color="#ffe9a8"/><stop offset="55%" stop-color="#d4af37"/><stop offset="100%" stop-color="#8a6414"/></radialGradient><radialGradient id="c1CherryBodyT" cx="35%" cy="30%"><stop offset="0%" stop-color="#ff8fa3"/><stop offset="45%" stop-color="#e0113f"/><stop offset="100%" stop-color="#7f0d24"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="rgba(20,4,10,0.55)" stroke="url(#c1GoldRingT)" stroke-width="7"/><path d="M50 42 C 52 28, 60 20, 70 15" stroke="#7a4a21" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M70 15 C 78 10, 86 14, 87 20 C 80 26, 72 24, 70 15 Z" fill="#3f9e4d"/><circle cx="50" cy="62" r="21" fill="url(#c1CherryBodyT)"/><ellipse cx="42" cy="54" rx="6" ry="4" fill="#ffffff" opacity="0.65" transform="rotate(-25 42 54)"/></g>
+                <text x="500" y="322" font-family="'Outfit', sans-serif" font-size="30" font-weight="900" fill="#ffffff" letter-spacing="1" text-anchor="middle">CHERRY<tspan fill="#ff1155">1</tspan> MUSIC</text>
+                <text x="500" y="344" id="smpte-live-clock" font-family="'JetBrains Mono', monospace" font-size="20" font-weight="900" fill="#10b981" text-anchor="middle">--:--:--</text>
             </svg>
         </div>
 
@@ -1129,41 +1144,33 @@
             <!-- 🍒 CSATORNALOGÓ – 100% TISZTA -->
             <div class="tv-watermark-anchor pos-top-right" id="tv-watermark-anchor">
                 <div class="wm-logo-col" id="wm-main-logo-box">
-                    <svg class="c1-master-logo-svg" viewBox="0 0 70 100">
-                        <rect x="3" y="3" width="64" height="94" rx="14" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="4.5"/>
-                        <path d="M22 28 C 26 12, 38 8, 48 5" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-                        <path d="M44 28 C 42 15, 38 8, 48 5" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-                        <circle cx="22" cy="38" r="11" fill="#ff1155" stroke="#ffffff" stroke-width="2.5"/>
-                        <circle cx="20" cy="35" r="3.5" fill="#ffffff" opacity="0.6"/>
-                        <circle cx="44" cy="38" r="11" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.5" stroke-dasharray="3,2"/>
-                        <text x="35" y="85" font-family="'Outfit', sans-serif" font-size="34" font-weight="900" fill="#ffffff" text-anchor="middle">1</text>
-                    </svg>
-                    <span class="wm-sub-music-badge" id="wm-sub-music-badge">MUSIC</span>
+                    <svg class="c1-master-logo-svg" viewBox="0 0 100 100"><defs><radialGradient id="c1GoldRingW" cx="35%" cy="30%"><stop offset="0%" stop-color="#ffe9a8"/><stop offset="55%" stop-color="#d4af37"/><stop offset="100%" stop-color="#8a6414"/></radialGradient><radialGradient id="c1CherryBodyW" cx="35%" cy="30%"><stop offset="0%" stop-color="#ff8fa3"/><stop offset="45%" stop-color="#e0113f"/><stop offset="100%" stop-color="#7f0d24"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="rgba(20,4,10,0.55)" stroke="url(#c1GoldRing)" stroke-width="7"/><path d="M50 42 C 52 28, 60 20, 70 15" stroke="#7a4a21" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M70 15 C 78 10, 86 14, 87 20 C 80 26, 72 24, 70 15 Z" fill="#3f9e4d"/><circle cx="50" cy="62" r="21" fill="url(#c1CherryBody)"/><ellipse cx="42" cy="54" rx="6" ry="4" fill="#ffffff" opacity="0.65" transform="rotate(-25 42 54)"/></svg>
+                    <span class="wm-sub-music-badge" id="wm-sub-music-badge">CHERRY1</span>
                     <span class="wm-sub-live-badge" id="wm-sub-live-badge">ÉLŐ</span>
                 </div>
             </div>
 
             <!-- 🍒 TISZTÍTOTT DALINFÓ KÁRTYA: FELÜL VASTAG FEHÉR ELŐADÓ, ALATTA VÉKONY VILÁGOSKÉK DALCÍM -->
             <div class="tv-cherry-track-card" id="tv-cherry-track-card" aria-live="off">
-                <svg class="c1-card-emblem" viewBox="0 0 70 100" aria-label="CHERRY1">
-                    <rect x="3" y="3" width="64" height="94" rx="14" fill="none" stroke="rgba(255,255,255,0.98)" stroke-width="4.5"/>
-                    <path d="M22 28 C 26 12, 38 8, 48 5" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-                    <path d="M44 28 C 42 15, 38 8, 48 5" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-                    <circle cx="22" cy="38" r="11" fill="#ff1155" stroke="#ffffff" stroke-width="2.5"/>
-                    <circle cx="20" cy="35" r="3.5" fill="#ffffff" opacity="0.6"/>
-                    <circle cx="44" cy="38" r="11" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="2.5" stroke-dasharray="3,2"/>
-                    <text x="35" y="85" font-family="'Outfit', sans-serif" font-size="34" font-weight="900" fill="#ffffff" text-anchor="middle">1</text>
-                </svg>
-                <span class="c1-card-divider" aria-hidden="true"></span>
+                <svg class="c1-card-emblem" viewBox="0 0 100 100" aria-label="CHERRY1"><defs><radialGradient id="c1GoldRingW" cx="35%" cy="30%"><stop offset="0%" stop-color="#ffe9a8"/><stop offset="55%" stop-color="#d4af37"/><stop offset="100%" stop-color="#8a6414"/></radialGradient><radialGradient id="c1CherryBodyW" cx="35%" cy="30%"><stop offset="0%" stop-color="#ff8fa3"/><stop offset="45%" stop-color="#e0113f"/><stop offset="100%" stop-color="#7f0d24"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="rgba(20,4,10,0.55)" stroke="url(#c1GoldRing)" stroke-width="7"/><path d="M50 42 C 52 28, 60 20, 70 15" stroke="#7a4a21" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M70 15 C 78 10, 86 14, 87 20 C 80 26, 72 24, 70 15 Z" fill="#3f9e4d"/><circle cx="50" cy="62" r="21" fill="url(#c1CherryBody)"/><ellipse cx="42" cy="54" rx="6" ry="4" fill="#ffffff" opacity="0.65" transform="rotate(-25 42 54)"/></svg>
                 <div class="c1-card-body">
-                    <div class="c1-card-heading-row">
+                    <div class="c1-card-field c1-card-field-artist">
+                        <span class="c1-card-label">ELŐADÓ</span>
                         <div class="c1-card-artist" id="c1-card-artist">BALÁZS PALI</div>
+                    </div>
+                    <span class="c1-card-divider" aria-hidden="true"></span>
+                    <div class="c1-card-field c1-card-field-title">
+                        <span class="c1-card-label">DALCÍM</span>
+                        <div class="c1-card-title" id="c1-card-title">Homok Szerelem</div>
+                    </div>
+                    <div class="c1-card-right">
                         <div class="c1-card-meta-row">
                             <span class="c1-card-tag" id="c1-card-tag">MOST SZÓL</span>
                             <span class="c1-card-time" id="c1-card-time">14:00</span>
                         </div>
+                        <div class="c1-card-channel-name">CHERRY<span>1</span></div>
+                        <div class="c1-card-channel-sub">MUSIC TELEVISION</div>
                     </div>
-                    <div class="c1-card-title" id="c1-card-title">Homok Szerelem</div>
                 </div>
             </div>
 
