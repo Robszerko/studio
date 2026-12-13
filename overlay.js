@@ -175,5 +175,183 @@ function boot(){bootSync();apply();buildNewClock();raiseOsd();setInterval(tickNe
     if(need&&!document.querySelector(".c1-card-notes"))apply();});
   if(document.body)obs.observe(document.body,{childList:true,subtree:true});}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
-window.CHERRY1_OVERLAY={apply:apply,applySettings:applySettings,pollSettings:pollSettings,version:"2026-12-13e"};
+window.CHERRY1_OVERLAY={apply:apply,applySettings:applySettings,pollSettings:pollSettings,version:"2026-12-13f"};
 })();
+
+/* ===== 2026-12-13f: kartya-azonositas, uj ora, realtime idojaras ===== */
+(function(){
+"use strict";
+var LOGO="<defs><radialGradient id=\"c1Cherry6\" cx=\"34%\" cy=\"26%\" r=\"92%\"><stop offset=\"0%\" stop-color=\"#fff0f3\"/><stop offset=\"14%\" stop-color=\"#ff8fa5\"/><stop offset=\"38%\" stop-color=\"#f43f5e\"/><stop offset=\"68%\" stop-color=\"#dc123c\"/><stop offset=\"100%\" stop-color=\"#7f0d27\"/></radialGradient><linearGradient id=\"c1Leaf6\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#15803d\"/><stop offset=\"55%\" stop-color=\"#22c55e\"/><stop offset=\"100%\" stop-color=\"#bbf7d0\"/></linearGradient><linearGradient id=\"c1Stem6\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#166534\"/><stop offset=\"100%\" stop-color=\"#65a30d\"/></linearGradient></defs><path d=\"M50 42 C51 30 57 19 70 11\" fill=\"none\" stroke=\"url(#c1Stem6)\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M50 42 C51 30 57 19 70 11\" fill=\"none\" stroke=\"#bef264\" stroke-width=\"1.5\" stroke-linecap=\"round\" opacity=\".9\"/><path d=\"M69 12 C76 3 89 1 96 6 C94 16 82 21 69 12 Z\" fill=\"url(#c1Leaf6)\" stroke=\"#14532d\" stroke-width=\"1\"/><path d=\"M71 12 C78 8 86 6 93 6\" fill=\"none\" stroke=\"#ecfccb\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M80 16 C84 13 88 11 92 10\" fill=\"none\" stroke=\"#dcfce7\" stroke-width=\"1.1\" stroke-linecap=\"round\" opacity=\".8\"/><path d=\"M50 92 C33 92 21 80 21 64 C21 50 31 40 42 41 C46.5 41.4 48.8 43.6 50 46.5 C51.2 43.6 53.5 41.4 58 41 C69 40 79 50 79 64 C79 80 67 92 50 92 Z\" fill=\"url(#c1Cherry6)\" stroke=\"#881337\" stroke-width=\"1.3\"/><path d=\"M28 77 C34 85 42 88.5 51 88.5\" fill=\"none\" stroke=\"#fecdd3\" stroke-width=\"2.2\" stroke-linecap=\"round\" opacity=\".75\"/><path d=\"M42 53 L42 73 Q42 76 45 74.5 L62 65 Q65 63.5 62 61.5 L45 51.5 Q42 50 42 53 Z\" fill=\"#ffffff\" opacity=\".94\"/><ellipse cx=\"37\" cy=\"50\" rx=\"6.5\" ry=\"3.6\" fill=\"#fff\" opacity=\".9\" transform=\"rotate(-30 37 50)\"/><circle cx=\"65\" cy=\"49\" r=\"2.2\" fill=\"#fff\" opacity=\".8\"/><path d=\"M82 52 A16 16 0 0 1 82 74\" fill=\"none\" stroke=\"#fda4af\" stroke-width=\"2.4\" stroke-linecap=\"round\" opacity=\".65\"/><path d=\"M88 47 A22 22 0 0 1 88 79\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\".45\"/><text x=\"51\" y=\"114\" text-anchor=\"middle\" font-family=\"'Outfit',sans-serif\" font-size=\"17.5\" font-weight=\"900\" letter-spacing=\"2.1\" fill=\"#ffffff\" stroke=\"rgba(0,0,0,.55)\" stroke-width=\"2.4\" paint-order=\"stroke\" stroke-linejoin=\"round\">CHERRY<tspan fill=\"#ff2e63\">1</tspan></text>", NOTES="<svg viewBox=\"0 0 150 72\" fill=\"none\"><defs><linearGradient id=\"c1NoteGold\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#d4af37\"/><stop offset=\"100%\" stop-color=\"#ffe9a8\"/></linearGradient><linearGradient id=\"c1NotePink\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#e0113f\"/><stop offset=\"100%\" stop-color=\"#ff8fa5\"/></linearGradient></defs><path d=\"M18 58 C45 30 82 22 132 30\" stroke=\"#f3d27a\" stroke-width=\"1.6\" stroke-linecap=\"round\" opacity=\".45\"/><path d=\"M14 66 C48 40 88 32 138 40\" stroke=\"#ff8fa5\" stroke-width=\"1.3\" stroke-linecap=\"round\" opacity=\".35\"/><g opacity=\".95\"><ellipse cx=\"34\" cy=\"56\" rx=\"8\" ry=\"5.6\" fill=\"url(#c1NoteGold)\" transform=\"rotate(-18 34 56)\"/><path d=\"M41.5 54 L41.5 22\" stroke=\"url(#c1NoteGold)\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M41.5 22 C50 24 55 29 54 37 C49 32 45 31 41.5 31 Z\" fill=\"url(#c1NoteGold)\"/></g><g opacity=\".9\"><ellipse cx=\"82\" cy=\"50\" rx=\"7\" ry=\"5\" fill=\"url(#c1NotePink)\" transform=\"rotate(-18 82 50)\"/><ellipse cx=\"112\" cy=\"44\" rx=\"7\" ry=\"5\" fill=\"url(#c1NotePink)\" transform=\"rotate(-18 112 44)\"/><path d=\"M88.5 48 L88.5 18 M118.5 42 L118.5 12\" stroke=\"url(#c1NotePink)\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><path d=\"M88.5 18 L118.5 12 L118.5 20 L88.5 26 Z\" fill=\"url(#c1NotePink)\"/></g><circle cx=\"62\" cy=\"34\" r=\"2.2\" fill=\"#ffe9a8\" opacity=\".8\"/><circle cx=\"128\" cy=\"58\" r=\"1.8\" fill=\"#ff8fa5\" opacity=\".8\"/></svg>";
+var css=document.createElement("style");css.id="c1-bigdev-css";css.textContent=`
+.tv-cherry-track-card{left:11cqw!important;right:max(11cqw,calc(var(--rating-right-val,2.8cqw) + var(--rating-size-val,3.8cqw) + 2.2cqw))!important;bottom:3.1cqw!important;display:flex!important;align-items:center!important;gap:1.1cqw!important;padding:.8cqw 1.7cqw .9cqw 1.3cqw!important;border-radius:1.15cqw!important;border:.14cqw solid rgba(255,255,255,.28)!important;border-top:.16cqw solid rgba(255,255,255,.9)!important;background:linear-gradient(90deg,rgba(8,12,24,.92),rgba(30,10,24,.88))!important;overflow:hidden!important}
+.tv-cherry-track-card>.c1-card-emblem{order:1!important;width:5.4cqw!important;min-width:42px!important;max-width:76px!important;flex:0 0 auto!important}
+.tv-cherry-track-card>.c1-card-notes{order:2!important;width:11.5cqw!important;min-width:104px!important;max-width:190px!important;flex:0 0 auto!important}
+.tv-cherry-track-card>.c1-card-body{order:3!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:1.1cqw!important;flex:1 1 auto!important;min-width:0!important}
+.c1-card-field{display:flex!important;flex-direction:column!important;justify-content:center!important;gap:.18cqw!important;min-width:0!important}
+.c1-card-field-artist{flex:1.15 1 0!important}.c1-card-field-title{flex:1.5 1 0!important}
+.c1-card-label{display:block!important;font:800 clamp(.5rem,.62cqw,.72rem)/1.2 'Outfit',sans-serif!important;letter-spacing:2.2px!important;color:#d4af37!important;text-transform:uppercase!important}
+.c1-card-artist{font:800 clamp(.95rem,1.7cqw,1.9rem)/1.12 'Outfit',sans-serif!important;color:#f3d27a!important;letter-spacing:.4px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.c1-card-title{font:800 clamp(.85rem,1.35cqw,1.5rem)/1.15 'Outfit',sans-serif!important;color:#fff!important;text-transform:uppercase!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.c1-card-divider{width:1px!important;align-self:stretch!important;flex:0 0 auto!important;background:linear-gradient(180deg,transparent,rgba(243,210,122,.75),transparent)!important}
+.c1-card-right{display:flex!important;flex-direction:column!important;align-items:flex-end!important;gap:.22cqw!important;flex:0 0 auto!important;margin-left:auto!important}
+.c1-card-tag{background:rgba(20,4,10,.75)!important;border:1px solid rgba(212,175,55,.7)!important;border-radius:999px!important;color:#fff!important;padding:.16cqw .6cqw!important;font:800 clamp(.5rem,.65cqw,.75rem)/1.2 'Outfit',sans-serif!important;letter-spacing:1px!important}
+.c1-card-channel-name{font:900 clamp(.72rem,.95cqw,1rem)/1 'Outfit',sans-serif!important;letter-spacing:1.4px!important;color:#fff!important}
+.c1-card-channel-name span{color:#ff2e63!important}
+.c1-card-channel-sub{font:800 clamp(.48rem,.58cqw,.66rem)/1 'Outfit',sans-serif!important;letter-spacing:2.2px!important;color:#f3d27a!important}
+.c1-card-time{display:none!important}
+@media(max-width:760px){.tv-cherry-track-card{left:5cqw!important;right:max(5cqw,calc(var(--rating-right-val,2.8cqw) + var(--rating-size-val,3.8cqw) + 1.6cqw))!important}.c1-card-right{display:none!important}.c1-card-divider{display:none!important}}
+/* uj ora */
+.tv-station-clock-overlay{background:radial-gradient(ellipse at 50% 42%,rgba(90,8,32,.88),rgba(5,4,14,.96) 72%)!important}
+.c1-newclock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1cqw;width:100%;height:100%;padding:2cqw;box-sizing:border-box}
+.c1-newclock svg{height:min(58cqh,58cqw);width:auto;max-width:92cqw;filter:drop-shadow(0 18px 44px rgba(0,0,0,.65))}
+body.c1-eco .c1-newclock svg{filter:none}
+.c1-newclock-digital{font:900 clamp(2rem,6.2cqw,6rem)/1 'JetBrains Mono',monospace;color:#fff;letter-spacing:.08em;text-shadow:0 4px 24px rgba(0,0,0,.8)}
+.c1-newclock-date{font:800 clamp(.8rem,1.5cqw,1.4rem)/1.2 'Outfit',sans-serif;color:#f3d27a;letter-spacing:2.6px;text-transform:uppercase}
+.c1-newclock-next{font:900 clamp(.75rem,1.35cqw,1.25rem)/1 'Outfit',sans-serif;color:#fff;background:linear-gradient(90deg,#b30d36,#e0113f);border:1px solid rgba(243,210,122,.75);border-radius:999px;padding:.55em 1.3em;letter-spacing:2px}
+.c1-newclock-brand{font:900 clamp(.7rem,1.1cqw,1rem)/1 'Outfit',sans-serif;color:#fff;letter-spacing:3px}.c1-newclock-brand span{color:#ff2e63}
+/* realtime idojaras kartyak */
+.weather-card-rich{background:linear-gradient(150deg,rgba(16,24,48,.92),rgba(46,8,28,.9))!important;border:1px solid rgba(243,210,122,.42)!important;border-top:.18cqw solid rgba(255,46,99,.85)!important;border-radius:1.1cqw!important;padding:1cqw 1.1cqw!important}
+body.c1-eco .weather-card-rich{box-shadow:none!important;backdrop-filter:none!important}
+.wcr-temp{font-size:clamp(1.5rem,2.6cqw,2.6rem)!important;font-weight:900!important;color:#fff!important}
+`;
+document.head.appendChild(css);
+function mk(cls,html){var d=document.createElement("div");d.className=cls;if(html)d.innerHTML=html;return d;}
+function normalizeCard(){
+  var card=document.querySelector(".tv-cherry-track-card");if(!card)return;
+  var artist=card.querySelector("#c1-card-artist"),title=card.querySelector("#c1-card-title"),tag=card.querySelector("#c1-card-tag");
+  if(!artist||!title)return;
+  var emblem=card.querySelector(".c1-card-emblem");
+  if(!emblem){emblem=document.createElementNS("http://www.w3.org/2000/svg","svg");emblem.setAttribute("class","c1-card-emblem");emblem.setAttribute("viewBox","0 0 100 122");emblem.innerHTML=LOGO.replace(/c1Cherry\d+/g,"c1CherryF").replace(/c1Leaf\d+/g,"c1LeafF").replace(/c1Stem\d+/g,"c1StemF");}
+  var notes=card.querySelector(".c1-card-notes");
+  if(!notes){notes=mk("c1-card-notes",NOTES);notes.setAttribute("aria-hidden","true");}
+  var body=card.querySelector(".c1-card-body")||mk("c1-card-body");
+  var fa=mk("c1-card-field c1-card-field-artist"),ft=mk("c1-card-field c1-card-field-title");
+  fa.appendChild(mk("c1-card-label","ELŐADÓ"));fa.appendChild(artist);
+  ft.appendChild(mk("c1-card-label","DALCÍM"));ft.appendChild(title);
+  var right=mk("c1-card-right"),meta=mk("c1-card-meta-row");
+  if(tag){tag.textContent=(tag.textContent||"MOST SZÓL").trim()||"MOST SZÓL";meta.appendChild(tag);}
+  right.appendChild(meta);right.appendChild(mk("c1-card-channel-name","CHERRY<span>1</span>"));right.appendChild(mk("c1-card-channel-sub","MUSIC TELEVISION"));
+  body.textContent="";body.appendChild(fa);
+  var div=document.createElement("span");div.className="c1-card-divider";div.setAttribute("aria-hidden","true");body.appendChild(div);
+  body.appendChild(ft);body.appendChild(right);
+  card.textContent="";card.appendChild(emblem);card.appendChild(notes);card.appendChild(body);
+  card.dataset.c1Canonical="f";
+}
+/* uj ora */
+function buildClock(){
+  var ov=document.getElementById("tv-station-clock-overlay");if(!ov||ov.dataset.c1NewClock==="f")return;ov.dataset.c1NewClock="f";
+  var ticks="";for(var i=0;i<60;i++){var a=i*6*Math.PI/180,big=i%5===0,r1=big?82:87;
+    ticks+='<line x1="'+(100+r1*Math.sin(a)).toFixed(1)+'" y1="'+(100-r1*Math.cos(a)).toFixed(1)+'" x2="'+(100+92*Math.sin(a)).toFixed(1)+'" y2="'+(100-92*Math.cos(a)).toFixed(1)+'" stroke="'+(big?"#f3d27a":"rgba(255,255,255,.45)")+'" stroke-width="'+(big?2.6:1.1)+'" stroke-linecap="round"/>';}
+  ov.innerHTML='<div class="c1-newclock"><div class="c1-newclock-brand">CHERRY<span>1</span> · PONTOS IDŐ</div>'+
+  '<svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="c1ClockFace" cx="50%" cy="38%" r="75%"><stop offset="0%" stop-color="#2a0a1e"/><stop offset="70%" stop-color="#12061a"/><stop offset="100%" stop-color="#07030f"/></radialGradient></defs>'+
+  '<circle cx="100" cy="100" r="96" fill="url(#c1ClockFace)" stroke="#d4af37" stroke-width="2.4"/>'+
+  '<circle cx="100" cy="100" r="91" fill="none" stroke="rgba(255,46,99,.55)" stroke-width="1.2"/>'+ticks+
+  '<circle id="c1-clock-progress" cx="100" cy="100" r="96" fill="none" stroke="#ff2e63" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="603.2" stroke-dashoffset="603.2" transform="rotate(-90 100 100)"/>'+
+  '<g transform="translate(82,24) scale(0.36)" opacity=".96">'+LOGO.replace(/c1Cherry\d+/g,"c1CherryCLK").replace(/c1Leaf\d+/g,"c1LeafCLK").replace(/c1Stem\d+/g,"c1StemCLK")+'</g>'+
+  '<line id="analog-hour-hand" x1="100" y1="100" x2="100" y2="56" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>'+
+  '<line id="analog-min-hand" x1="100" y1="100" x2="100" y2="30" stroke="#f3d27a" stroke-width="3.2" stroke-linecap="round"/>'+
+  '<g id="analog-sec-group"><line x1="100" y1="114" x2="100" y2="18" stroke="#ff2e63" stroke-width="2" stroke-linecap="round"/><circle cx="100" cy="18" r="3.6" fill="#ff2e63"/></g>'+
+  '<circle cx="100" cy="100" r="5" fill="#ff2e63" stroke="#fff" stroke-width="1.6"/></svg>'+
+  '<div class="c1-newclock-digital" id="clock-digital-sub">--:--:--</div>'+
+  '<div class="c1-newclock-date" id="c1-clock-date"></div>'+
+  '<div class="c1-newclock-next" id="c1-clock-next">HÍREK KÖVETKEZNEK</div></div>';
+}
+function tickClock(){
+  var ov=document.getElementById("tv-station-clock-overlay");if(!ov||!ov.classList.contains("active"))return;
+  var now=new Date();try{now=new Date(now.toLocaleString("en-US",{timeZone:"Europe/Budapest"}));}catch(e){}
+  var sec=now.getSeconds()+now.getMilliseconds()/1000,min=now.getMinutes()+sec/60,hr=(now.getHours()%12)+min/60;
+  var set=function(id,deg){var el=document.getElementById(id);if(el)el.setAttribute("transform","rotate("+deg+", 100, 100)");};
+  set("analog-sec-group",sec*6);set("analog-min-hand",min*6);set("analog-hour-hand",hr*30);
+  var prog=document.getElementById("c1-clock-progress");
+  if(prog)prog.setAttribute("stroke-dashoffset",String(603.2*(1-sec/60)));
+  var dig=document.getElementById("clock-digital-sub");if(dig)dig.textContent=now.toLocaleTimeString("hu-HU");
+  var d=document.getElementById("c1-clock-date");if(d)d.textContent=now.toLocaleDateString("hu-HU",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+  var n=document.getElementById("c1-clock-next");
+  if(n){var left=60-now.getSeconds();var nh=(now.getHours()+1)%24;n.textContent="HÍREK KÖVETKEZNEK · "+String(nh).padStart(2,"0")+":00 · "+left+" MP";}
+}
+/* realtime idojaras: Open-Meteo, ingyenes, kulcs nelkul */
+var GROUPS=[
+ {title:"⛅ IDŐJÁRÁS · MAGYARORSZÁG",cities:[["Budapest",47.4979,19.0402],["Debrecen",47.5316,21.6273],["Szeged",46.253,20.1414],["Miskolc",48.1035,20.7784],["Pécs",46.0727,18.2323],["Győr",47.6875,17.6504],["Nyíregyháza",47.9554,21.7167],["Kecskemét",46.9075,19.6917]]},
+ {title:"⛅ IDŐJÁRÁS · VILÁGVÁROSOK",cities:[["London",51.5074,-0.1278],["Párizs",48.8566,2.3522],["New York",40.7128,-74.006],["Róma",41.9028,12.4964],["Berlin",52.52,13.405],["Bécs",48.2082,16.3738],["Madrid",40.4168,-3.7038],["Tokió",35.6762,139.6503]]},
+ {title:"🌋 IDŐJÁRÁS · EXTRÉM PONTOK",cities:[["Ojmjakon",63.4641,142.7737],["Death Valley",36.5323,-116.9325],["Atacama",-23.8634,-69.1328],["Mawsynram",25.2975,91.5826],["Déli-sark",-89.9999,0],["Dubaj",25.2048,55.2708],["Reykjavík",64.1466,-21.9426],["Zugspitze",47.4211,10.9853]]}
+];
+var wxData=null,wxAt=0,wxPromise=null;
+function wxDesc(code,day){
+  if(code===0)return[day?"☀️":"🌙","Tiszta idő"];
+  if(code===1)return[day?"🌤️":"🌙","Derült"];if(code===2)return["⛅","Közepesen felhős"];if(code===3)return["☁️","Borult"];
+  if(code===45||code===48)return["🌫️","Köd"];
+  if(code>=51&&code<=57)return["🌦️","Szitálás"];if(code>=61&&code<=67)return["🌧️","Eső"];
+  if(code>=71&&code<=77)return["🌨️","Havazás"];if(code>=80&&code<=82)return["🌦️","Zápor"];
+  if(code===85||code===86)return["🌨️","Hózápor"];if(code>=95)return["⛈️","Zivatar"];
+  return["🌡️","Változékony"];
+}
+function fetchWeather(){
+  if(wxPromise)return wxPromise;
+  var all=[];GROUPS.forEach(function(g){g.cities.forEach(function(c){all.push(c);});});
+  var url="https://api.open-meteo.com/v1/forecast?latitude="+all.map(function(c){return c[1];}).join(",")+
+   "&longitude="+all.map(function(c){return c[2];}).join(",")+
+   "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_gusts_10m"+
+   "&hourly=uv_index,precipitation_probability&forecast_days=1&timezone=auto";
+  wxPromise=fetch(url,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("wx "+r.status);return r.json();})
+  .then(function(j){
+    var arr=Array.isArray(j)?j:[j];if(arr.length!==all.length)throw new Error("wx count");
+    wxData=arr.map(function(d,i){var c=d.current||{},h=d.hourly||{},hi=0;
+      if(h.time&&c.time){var ix=h.time.indexOf(String(c.time).slice(0,13)+":00");if(ix>=0)hi=ix;}
+      var desc=wxDesc(Number(c.weather_code),Number(c.is_day)===1);
+      return{name:all[i][0],temp:c.temperature_2m,feels:c.apparent_temperature,hum:c.relative_humidity_2m,
+        wind:c.wind_speed_10m,gust:c.wind_gusts_10m,press:c.pressure_msl,cloud:c.cloud_cover,
+        precip:c.precipitation,prob:h.precipitation_probability?h.precipitation_probability[hi]:null,
+        uv:h.uv_index?h.uv_index[hi]:null,icon:desc[0],desc:desc[1]};});
+    wxAt=Date.now();return wxData;
+  }).catch(function(){return null;}).finally(function(){wxPromise=null;});
+  return wxPromise;
+}
+function fmt(v,unit,dec){if(v===null||v===undefined||!isFinite(Number(v)))return"—";
+  return Number(v).toLocaleString("hu-HU",{minimumFractionDigits:dec,maximumFractionDigits:dec})+(unit||"");}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function renderWeather(){
+  var dash=document.getElementById("mag-weather-dashboard"),cont=document.getElementById("weather-rich-cards-container");
+  if(!dash||!cont||dash.style.display==="none"||!wxData)return;
+  var titleEl=document.getElementById("weather-dash-title-txt");
+  var t=titleEl?titleEl.textContent:"";
+  var tier=/VILÁGVÁROSOK/.test(t)?1:(/EXTRÉM/.test(t)?2:0);
+  var key=tier+"|"+wxAt;
+  if(cont.dataset.c1wx===key&&cont.querySelector("[data-c1wx-card]"))return;
+  if(titleEl)titleEl.textContent=GROUPS[tier].title;
+  var clock=document.getElementById("weather-dash-clock");
+  if(clock)clock.textContent="REALTIME · OPEN-METEO · "+new Date(wxAt).toLocaleTimeString("hu-HU",{timeZone:"Europe/Budapest"});
+  cont.dataset.c1wx=key;
+  cont.innerHTML=wxData.slice(tier*8,tier*8+8).map(function(c){
+    return '<div class="weather-card-rich" data-c1wx-card="1"><div class="wcr-city">'+esc(c.name.toUpperCase())+'</div>'+
+    '<div class="wcr-main-row"><div class="wcr-icon-desc"><span class="wcr-emoji-icon">'+c.icon+'</span><span>'+esc(c.desc)+'</span></div>'+
+    '<div class="wcr-temp">'+(Number(c.temp)>0?"+":"")+fmt(c.temp,"°C",1)+'</div></div>'+
+    '<div class="wcr-feels">Hőérzet <strong>'+fmt(c.feels,"°C",1)+'</strong></div>'+
+    '<div class="wcr-details-grid"><span>Felhőzet <strong>'+fmt(c.cloud,"%",0)+'</strong></span><span>Pára <strong>'+fmt(c.hum,"%",0)+'</strong></span>'+
+    '<span>Szél <strong>'+fmt(c.wind," km/h",1)+'</strong></span><span>Lökés <strong>'+fmt(c.gust," km/h",1)+'</strong></span>'+
+    '<span>Nyomás <strong>'+fmt(c.press," hPa",1)+'</strong></span><span>Csapadék <strong>'+fmt(c.precip," mm",1)+'</strong></span>'+
+    '<span>Csap. esély <strong>'+fmt(c.prob,"%",0)+'</strong></span><span>UV-index <strong>'+fmt(c.uv,"",1)+'</strong></span></div></div>';
+  }).join("");
+}
+var newsVolSaved=null;
+function watchNewsFade(){
+  var mag=document.getElementById("tv-hourly-news-magazine"),vid=document.getElementById("tv-news-bg-video");
+  if(!mag||!vid)return;
+  if(mag.classList.contains("active")&&isFinite(vid.duration)&&vid.duration>10){
+    var left=vid.duration-vid.currentTime;
+    if(left<=5&&left>0){if(newsVolSaved===null)newsVolSaved=vid.volume;vid.volume=Math.max(0,newsVolSaved*(left/5));}
+  }else if(newsVolSaved!==null){vid.volume=newsVolSaved;newsVolSaved=null;}
+}
+function bootBig(){
+  normalizeCard();buildClock();tickClock();
+  setInterval(function(){tickClock();watchNewsFade();
+    var clk=document.getElementById("tv-station-clock-overlay"),mag=document.getElementById("tv-hourly-news-magazine");
+    var active=(clk&&clk.classList.contains("active"))||(mag&&mag.classList.contains("active"));
+    if(active&&Date.now()-wxAt>120000)fetchWeather().then(renderWeather);
+    renderWeather();
+  },500);
+  setInterval(normalizeCard,4000);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bootBig);else bootBig();
+window.CHERRY1_BIGDEV={normalizeCard:normalizeCard,fetchWeather:fetchWeather,version:"2026-12-13f"};
+})();
+
