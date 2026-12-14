@@ -1774,7 +1774,7 @@
         if (aiDailyPoolPromise) return aiDailyPoolPromise;
         aiDailyPoolPromise = new Promise(resolve => {
             const script = document.createElement('script');
-            script.src = 'ai-daily-pool.js?v=20261214i';
+            script.src = 'ai-daily-pool.js?v=20261214j';
             script.onload = () => resolve(Array.isArray(window.C1_AI_DAILY_POOL) ? window.C1_AI_DAILY_POOL : []);
             script.onerror = () => { aiDailyPoolPromise = null; resolve([]); };
             document.head.appendChild(script);
@@ -5089,6 +5089,7 @@
         const usedTodayKeys = new Set();
         const todayLastStartByKey = {};
         const lastArtistPlayedSec = {};
+        const recentGenres = []; // mufaji valtozatossag: az utolso ket mufaj kerulese
         if (force && dayOffset === 0 && isTvBroadcasting &&
             Array.isArray(weekSchedules[dateKey]) && weekSchedules[dateKey].length > 0) {
             const now = getBudapestNow();
@@ -5329,12 +5330,30 @@
                 }
             }
             if (!chosenClip) {
-                // Eloado-tavolsag csak a legregebben jatszottak szűk elmezonye
-                // belul ervenyesulhet, nem hozhat elore frissen jatszott klipet.
-                chosenClip = candidates.slice(0, 10).find(clip => {
+                // Valtozatos randomizalas a legregebben jatszottak elmezonye
+                // belul: az elmezo legfeljebb 14 nappal frissebb dalokat enged
+                // elore, igy egy dal a lehetos legkesobb ter vissza (1000 dalnal
+                // es napi ~92 delelotti dallal atlagosan 10-11 naponta), de a
+                // sorrend nem merev ciklus. Eloado legalabb 90 percig, mufaj
+                // ket dalig nem ismetlodik, ha van valasztek.
+                const topScore = candidates[0]._score;
+                const eliteThreshold = topScore === Infinity ? Infinity : topScore - 14 * 86400;
+                let elite = candidates.filter(clip => clip._score >= eliteThreshold).slice(0, 64);
+                if (elite.length === 0) elite = candidates.slice(0, 64);
+                const artistOk = clip => {
                     const lastArtist = lastArtistPlayedSec[clip._artistKey];
-                    return lastArtist === undefined || (startSec - lastArtist) >= 3600;
-                }) || candidates[0];
+                    return lastArtist === undefined || (startSec - lastArtist) >= 5400;
+                };
+                let filtered = elite.filter(clip => artistOk(clip) &&
+                    (!clip.genre || !recentGenres.includes(clip.genre)));
+                if (filtered.length === 0) filtered = elite.filter(artistOk);
+                if (filtered.length === 0) filtered = elite;
+                const pickRnd = createDateSeedPrng(seedVal + '|pick|' + startSec + '|' + sourcePool.length)();
+                chosenClip = filtered[Math.floor(Math.pow(pickRnd, 1.6) * filtered.length)] || candidates[0];
+            }
+            if (chosenClip && chosenClip.genre) {
+                recentGenres.push(chosenClip.genre);
+                if (recentGenres.length > 2) recentGenres.shift();
             }
 
             const realDur = Math.max(1, Math.min(chosenClip._rotDuration, remainingUntilFixedEvent));
