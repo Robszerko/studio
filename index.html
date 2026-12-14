@@ -220,9 +220,10 @@
     .tv-video-deck {
         position: absolute; top: 0; left: 0; width: 100%; height: 100%;
         object-fit: contain; background: transparent; z-index: 2; opacity: 0;
-        pointer-events: none; transition: opacity .42s ease-out;
+        pointer-events: none; transition: opacity .6s ease-out;
         will-change: opacity; border: none !important; outline: none !important;
     }
+    .tv-video-deck.incoming-top { opacity: 1; z-index: 6; }
     .tv-video-deck.active { opacity: 1; z-index: 3; pointer-events: auto; }
     .tv-video-deck.aspect-mode-zoom { object-fit: cover !important; }
     .tv-video-deck.aspect-mode-contain { object-fit: contain !important; }
@@ -2889,7 +2890,7 @@
             if (switchFallbackTimer) { clearTimeout(switchFallbackTimer); switchFallbackTimer = null; }
 
             detectVideoAspectRatio(incomingDeck);
-            incomingDeck.classList.add('active');
+            incomingDeck.classList.add('active','incoming-top');
             activeDeckName = incomingDeckName;
             applyAspectRatioToDecks();
 
@@ -2906,12 +2907,12 @@
             }
 
             setTimeout(() => {
-                currentDeck.classList.remove('active');
+                currentDeck.classList.remove('active'); incomingDeck.classList.remove('incoming-top');
                 purgeDeckMemory(currentDeck);
                 isVideoTransitioning = false;
                 incomingDeckPreloaded = false;
                 applyDaypartTheme(newClip.cat || getDaypartKeyForHour(getBudapestNow().getHours()));
-            }, 520);
+            }, 720);
 
             if (stingerCurtain) {
                 stingerCurtain.className = 'stinger-wipe-curtain wipe-out';
