@@ -2058,10 +2058,8 @@
         isPreloadingDurations = false;
         updateCatalogueTotalDuration();
 
-        const todayKey = getSelectedDateKey(selectedDayIndex);
-        if (weekSchedules[todayKey] && weekSchedules[todayKey].length > 0) {
-            recalculateScheduleTimings(todayKey);
-        }
+        // A rögzített adásmenet időpontjai kanonikusak: a hosszak felderítése
+        // nem számolhatja újra és nem tolhatja el a mai kezdéseket.
     }
 
     function readMetadataDurationSingle(videoUrl) {
@@ -2225,12 +2223,9 @@
             updateCatalogueTotalDuration();
         }
 
-        if (Math.abs((Number(curClip.duration) || 0) - exactSec) > 3) {
-            curClip.duration = exactSec;
-            curClip.endSec = (Number(curClip.startSec) || 0) + exactSec;
-            curClip.endTimeStr = formatSecToHMS(curClip.endSec);
-            recalculateScheduleTimings(todayKey);
-        }
+        // Csak a hossz-gyorsítótár frissül jövőbeli generáláshoz. A rögzített
+        // napi adásmenet startSec/endSec értékei falióra-kanonikusak, nem
+        // tolódhatnak el lejátszás vagy frissítés közben.
     }
 
     function playMediaSource(deckElement, streamUrl, offsetSec = 0, isLive = false) {
@@ -3882,6 +3877,25 @@
         const todayKey = getSelectedDateKey(0);
         const schedule = weekSchedules[todayKey] || [];
         const curClip = schedule[currentClipIndex];
+        // Falióra-kanonikus lejátszás: 5 másodpercenként ellenőrizzük, hogy a
+        // szóló klip és pozíciója a rögzített napi adásmenet szerinti-e.
+        // Így frissítéskor ugyanaz a klip folytatódik ugyanannál a másodpercnél,
+        // és a folyamatos lejátszás sem csúszik el a faliórától.
+        if (isTvBroadcasting && scheduleInitialLoadDone && !isHourlyNewsRunning && !isVideoTransitioning
+            && schedule.length > 0 && currentClipIndex >= 0 && s % 5 === 0
+            && !(m === 59 && s >= 40) && Date.now() > (window.__c1ManualPreviewUntil || 0)) {
+            const wallIdx = schedule.findIndex(item => item && curSec >= Number(item.startSec || 0) && curSec < Number(item.endSec || 0));
+            const wallClip = wallIdx >= 0 ? schedule[wallIdx] : null;
+            if (wallClip && !wallClip.isNews && !wallClip.isLiveStream && !wallClip.isSpecialLink
+                && curClip && !curClip.isNews && !curClip.isLiveStream && !curClip.isSpecialLink) {
+                const deckNow = getActiveVideoElement();
+                const wallOffset = Math.max(0, curSec - Number(wallClip.startSec || 0));
+                const drift = deckNow ? Math.abs((deckNow.currentTime || 0) - wallOffset) : 0;
+                if (wallIdx !== currentClipIndex || drift > 3) {
+                    syncToCurrentWallClockTime().catch(() => {});
+                }
+            }
+        }
         if (isTvBroadcasting && curClip) {
             const elSec = Math.max(0, curSec - curClip.startSec);
             const totalDur = curClip.duration || 180;
@@ -5310,6 +5324,7 @@ async function editLibraryTrackTitle(filename) {
 }
 
 function playImmediateVideo(filename) {
+    window.__c1ManualPreviewUntil = Date.now() + 10 * 60 * 1000;
     const activeDeck = getActiveVideoElement();
     if (!activeDeck) return;
     hideColorBarScreen();
@@ -5632,24 +5647,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (midnightBtn) { midnightBtn.textContent = 'KI'; midnightBtn.className = 'btn-act'; }
     }
 
-    // Régi adástervek javítása: a mentett, ismert teljes kliphosszak visszaállnak,
-    // a normál zene nem vágódik el minden egész óránál, a hírek/fix műsorok maradnak határok.
-    let repairedLoadedSchedules = false;
-    for (const [dateKey, daySchedule] of Object.entries(weekSchedules || {})) {
-        if (!Array.isArray(daySchedule) || daySchedule.length === 0) continue;
-        const before = JSON.stringify(daySchedule.map(item => item && ({
-            id: item.id, startSec: item.startSec, endSec: item.endSec, duration: item.duration
-        })));
-        recalculateScheduleTimings(dateKey, false);
-        const after = JSON.stringify(daySchedule.map(item => item && ({
-            id: item.id, startSec: item.startSec, endSec: item.endSec, duration: item.duration
-        })));
-        if (before !== after) repairedLoadedSchedules = true;
-    }
-    if (repairedLoadedSchedules) { // csak memoriaban javitunk, a rogzitett terv valtozatlan
-        renderBroadcastRundown();
-        log('🕒 Régi adástervek újraszámolva: a normál klip az óraváltáson is átfuthat; a hírek és fix műsorok határa megmaradt.', 'success');
-    }
+    // A mentett napi adásmenet időpontjai kanonikusak és faliórához kötöttek.
+    // Betöltéskor/frissítéskor nem számoljuk újra őket a hossz-gyorsítótárból,
+    // különben minden frissítésnél elcsúszna, melyik klip szól éppen.
+    renderBroadcastRundown();
 
     const todayKey = getSelectedDateKey(0);
     if (!weekSchedules[todayKey] || weekSchedules[todayKey].length === 0) {
