@@ -2571,7 +2571,7 @@
             // 1. A klip elején 5 mp után beúszik a címkártya:
             if (curTime >= 5.0 && curTime < 13.0 && !introTriggeredForTrack) {
                 introTriggeredForTrack = true;
-                setCherryTrackCard("MOST SZÓL", curClip.title, null, false);
+                setCherryTrackCard(curClip.aiPick ? "AI VÁLASZT" : "MOST SZÓL", curClip.title, null, false);
                 showCherryTrackCard();
                 setTimeout(() => {
                     if (introTriggeredForTrack && outroStep === 0) hideCherryTrackCard();
@@ -2625,7 +2625,7 @@
         const nextClip = schedule[(currentClipIndex + 1) % schedule.length];
         const laterClip = schedule[(currentClipIndex + 2) % schedule.length];
 
-        setCherryTrackCard("MOST SZÓL", curClip.title, null, false);
+        setCherryTrackCard(curClip.aiPick ? "AI VÁLASZT" : "MOST SZÓL", curClip.title, null, false);
         showCherryTrackCard();
 
         outroStepTimer = setTimeout(() => {
@@ -3446,7 +3446,7 @@
             introTriggeredForTrack = true;
             const clip = (weekSchedules[getSelectedDateKey(0)] || [])[currentClipIndex];
             if (clip) {
-                setCherryTrackCard("MOST SZÓL", clip.title, null, false);
+                setCherryTrackCard(clip.aiPick ? "AI VÁLASZT" : "MOST SZÓL", clip.title, null, false);
                 showCherryTrackCard();
             }
             setTimeout(hideCherryTrackCard, 7000);
