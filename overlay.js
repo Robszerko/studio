@@ -701,3 +701,14 @@ function boot(){applyLogo();[300,1000,2500,5000].forEach(function(ms){setTimeout
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 window.CHERRY1_LOGO={apply:applyLogo,version:"2026-12-14l"};
 })();
+
+/* ===== 2026-12-14m: AI jelveny diszkreten, layer/hatter nelkul ===== */
+(function(){
+"use strict";
+var css=document.createElement("style");css.id="c1-ai-badge-discreet-css";css.textContent=`
+html body .tv-screen-wrapper .ai-pick-badge{top:14px!important;left:16px!important;gap:6px!important;padding:0!important;border-radius:0!important;background:transparent!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:.82!important;font-size:12px!important;font-weight:800!important;letter-spacing:1.4px!important;text-shadow:0 1px 4px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.55)!important}
+html body .tv-screen-wrapper .ai-pick-badge svg{width:17px!important;height:17px!important;opacity:.9!important}
+`;
+document.head.appendChild(css);
+window.CHERRY1_BADGE={version:"2026-12-14m"};
+})();
