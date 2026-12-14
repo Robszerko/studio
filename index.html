@@ -5881,5 +5881,25 @@ tick();setInterval(tick,1000);})();
 <script>
 (function(){var c=document.getElementById('tv-cherry-track-card');if(!c)return;var clocks=c.querySelectorAll('.c1-card-clock');for(var i=1;i<clocks.length;i++)clocks[i].remove();})();
 </script>
+
+<style>
+/* Vegleges dalkartya a render alapjan, auto betumeret */
+.tv-cherry-track-card{overflow:visible!important;width:min(92%,86cqw)!important;max-width:92%!important;border-radius:2cqw!important;padding:1.4cqw 1.8cqw 1.7cqw!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;flex-wrap:nowrap!important;background:
+radial-gradient(circle at 6% 22%,rgba(255,143,165,.5) 0 16px,transparent 17px),
+radial-gradient(circle at 18% 84%,rgba(255,105,150,.4) 0 12px,transparent 13px),
+radial-gradient(circle at 42% 12%,rgba(255,190,210,.35) 0 10px,transparent 11px),
+radial-gradient(circle at 66% 88%,rgba(255,105,150,.42) 0 14px,transparent 15px),
+radial-gradient(circle at 88% 18%,rgba(255,190,210,.38) 0 11px,transparent 12px),
+linear-gradient(100deg,rgba(36,10,38,.97),rgba(10,12,28,.96) 55%,rgba(44,12,36,.97))!important}
+.c1-card-tag{background:linear-gradient(90deg,#e0113f,#ff2e63)!important}
+.c1-card-body{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important}
+.c1-card-artist,.c1-card-title{white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+</style>
+<script>
+(function(){function fit(el,maxPx){if(!el)return;el.style.fontSize=maxPx+'px';var guard=0;while(el.scrollWidth>el.clientWidth&&maxPx>11&&guard<40){maxPx-=1;el.style.fontSize=maxPx+'px';guard++;}}
+function run(){var c=document.getElementById('tv-cherry-track-card');if(!c||!c.classList.contains('card-active'))return;
+var w=c.clientWidth||800;fit(c.querySelector('.c1-card-artist'),Math.round(w*0.042));fit(c.querySelector('.c1-card-title'),Math.round(w*0.03));}
+setInterval(run,700);})();
+</script>
 </body>
 </html>
