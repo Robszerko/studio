@@ -1104,8 +1104,8 @@
 
         <canvas id="tv-ambient-blur-canvas" class="tv-ambient-blur-canvas" width="32" height="18"></canvas>
 
-        <video crossorigin="anonymous" id="tv-video-deck-a" class="tv-video-deck active aspect-mode-contain" playsinline preload="auto"></video>
-        <video crossorigin="anonymous" id="tv-video-deck-b" class="tv-video-deck aspect-mode-contain" playsinline preload="auto"></video>
+        <video id="tv-video-deck-a" class="tv-video-deck active aspect-mode-contain" playsinline preload="auto"></video>
+        <video id="tv-video-deck-b" class="tv-video-deck aspect-mode-contain" playsinline preload="auto"></video>
 
         <video id="tv-news-bg-video" class="tv-news-bg-video" playsinline loop preload="none"></video>
 
@@ -2012,6 +2012,7 @@
     function c1LoadGainMemory() { try { return JSON.parse(localStorage.getItem('c1_loudness_gain_v1') || '{}'); } catch(e) { return {}; } }
     function c1SaveGainMemory(map) { try { localStorage.setItem('c1_loudness_gain_v1', JSON.stringify(map)); } catch(e) {} }
     function initAudioNormalization() {
+        return; // CORS nelkuli forrasnal a graf elnemitana a klippet
         if (c1AudioGraphReady) { if (c1AudioCtx && c1AudioCtx.state === 'suspended') c1AudioCtx.resume().catch(() => {}); return; }
         try {
             const AC = window.AudioContext || window.webkitAudioContext;
