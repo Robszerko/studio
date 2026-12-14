@@ -653,3 +653,51 @@ function boot(){buildCleanClock();[300,1000,2500].forEach(function(ms){setTimeou
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 window.CHERRY1_CLEAN={buildCleanClock:buildCleanClock,version:"2026-12-14k"};
 })();
+
+/* ===== 2026-12-14l: elozo szep cseresznye logo vissza mindenhol =====
+   Egy kerek termeszetes fenyess piros cseresznye, play-haromszog csillanas,
+   zold hangjegy-szeru szar, hanghullam level mindket oldalon szimmetrikusan,
+   nincs karika/hatter/reteg, CHERRY1 alatta piros 1-gyel. Szezonális diszites
+   alapallapotban nem takarja; a kapcsoló tovabbra is mukodik. */
+(function(){
+"use strict";
+var LOGO="<defs><radialGradient id=\"c1Cherry6\" cx=\"34%\" cy=\"26%\" r=\"92%\"><stop offset=\"0%\" stop-color=\"#fff0f3\"/><stop offset=\"14%\" stop-color=\"#ff8fa5\"/><stop offset=\"38%\" stop-color=\"#f43f5e\"/><stop offset=\"68%\" stop-color=\"#dc123c\"/><stop offset=\"100%\" stop-color=\"#7f0d27\"/></radialGradient><linearGradient id=\"c1Leaf6\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#15803d\"/><stop offset=\"55%\" stop-color=\"#22c55e\"/><stop offset=\"100%\" stop-color=\"#bbf7d0\"/></linearGradient><linearGradient id=\"c1Stem6\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#166534\"/><stop offset=\"100%\" stop-color=\"#65a30d\"/></linearGradient></defs><path d=\"M50 42 C51 30 57 19 70 11\" fill=\"none\" stroke=\"url(#c1Stem6)\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M50 42 C51 30 57 19 70 11\" fill=\"none\" stroke=\"#bef264\" stroke-width=\"1.5\" stroke-linecap=\"round\" opacity=\".9\"/><path d=\"M69 12 C76 3 89 1 96 6 C94 16 82 21 69 12 Z\" fill=\"url(#c1Leaf6)\" stroke=\"#14532d\" stroke-width=\"1\"/><path d=\"M71 12 C78 8 86 6 93 6\" fill=\"none\" stroke=\"#ecfccb\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M80 16 C84 13 88 11 92 10\" fill=\"none\" stroke=\"#dcfce7\" stroke-width=\"1.1\" stroke-linecap=\"round\" opacity=\".8\"/><path d=\"M50 92 C33 92 21 80 21 64 C21 50 31 40 42 41 C46.5 41.4 48.8 43.6 50 46.5 C51.2 43.6 53.5 41.4 58 41 C69 40 79 50 79 64 C79 80 67 92 50 92 Z\" fill=\"url(#c1Cherry6)\" stroke=\"#881337\" stroke-width=\"1.3\"/><path d=\"M28 77 C34 85 42 88.5 51 88.5\" fill=\"none\" stroke=\"#fecdd3\" stroke-width=\"2.2\" stroke-linecap=\"round\" opacity=\".75\"/><path d=\"M42 53 L42 73 Q42 76 45 74.5 L62 65 Q65 63.5 62 61.5 L45 51.5 Q42 50 42 53 Z\" fill=\"#ffffff\" opacity=\".94\"/><ellipse cx=\"37\" cy=\"50\" rx=\"6.5\" ry=\"3.6\" fill=\"#fff\" opacity=\".9\" transform=\"rotate(-30 37 50)\"/><circle cx=\"65\" cy=\"49\" r=\"2.2\" fill=\"#fff\" opacity=\".8\"/><path d=\"M18 52 A16 16 0 0 0 18 74\" fill=\"none\" stroke=\"#fda4af\" stroke-width=\"2.4\" stroke-linecap=\"round\" opacity=\".65\"/><path d=\"M12 47 A22 22 0 0 0 12 79\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\".45\"/><path d=\"M82 52 A16 16 0 0 1 82 74\" fill=\"none\" stroke=\"#fda4af\" stroke-width=\"2.4\" stroke-linecap=\"round\" opacity=\".65\"/><path d=\"M88 47 A22 22 0 0 1 88 79\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\".45\"/><text x=\"51\" y=\"114\" text-anchor=\"middle\" font-family=\"'Outfit',sans-serif\" font-size=\"17.5\" font-weight=\"900\" letter-spacing=\"2.1\" fill=\"#ffffff\" stroke=\"rgba(0,0,0,.55)\" stroke-width=\"2.4\" paint-order=\"stroke\" stroke-linejoin=\"round\">CHERRY<tspan fill=\"#ff2e63\">1</tspan></text>";
+var css=document.createElement("style");css.id="c1-logo-restore-css";css.textContent=`
+html body .tv-screen-wrapper .c1-master-logo-svg,
+html body .tv-screen-wrapper .bnc-logo-box,
+html body .tv-screen-wrapper .c1-card-emblem,
+html body .tv-screen-wrapper .stinger-logo,
+html body .tv-screen-wrapper .c1-epg-emblem{filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))!important;background:transparent!important;box-shadow:none!important;border:none!important}
+body.c1-eco .c1-master-logo-svg,body.c1-eco .bnc-logo-box,body.c1-eco .c1-card-emblem,body.c1-eco .stinger-logo,body.c1-eco .c1-epg-emblem{filter:none!important}
+html body .tv-screen-wrapper .tv-cherry-track-card>.c1-card-emblem{width:4.6cqw!important;min-width:38px!important;max-width:64px!important}
+`;
+document.head.appendChild(css);
+function uniq(html,i){return html.replace(/c1Cherry\d+/g,"c1CherryL"+i).replace(/c1Leaf\d+/g,"c1LeafL"+i).replace(/c1Stem\d+/g,"c1StemL"+i);}
+function applyLogo(){
+  var sels=".c1-master-logo-svg,.bnc-logo-box,.c1-card-emblem,.stinger-logo,.c1-epg-emblem,.c1-brand-badge-wrap>svg";
+  document.querySelectorAll(sels).forEach(function(el,i){
+    if(el.dataset.c1LogoL==="1")return;
+    el.setAttribute("viewBox","0 0 100 122");
+    el.innerHTML=uniq(LOGO,i);
+    el.dataset.c1LogoL="1";el.dataset.c1Overlay="c";
+  });
+  document.querySelectorAll("svg[viewBox='0 0 70 100']").forEach(function(el,i){
+    if(el.dataset.c1LogoL==="1")return;
+    el.setAttribute("viewBox","0 0 100 122");
+    el.innerHTML=uniq(LOGO,100+i);
+    el.dataset.c1LogoL="1";el.dataset.c1Overlay="c";
+  });
+  /* adasora kozepe: pontosan az elozo szep logo, szezonális jelveny nelkul */
+  var g=document.querySelector(".c1-cleanclock svg g[transform]");
+  if(g&&g.dataset.c1LogoL!=="1"){g.innerHTML=uniq(LOGO,"CLK");g.dataset.c1LogoL="1";}
+  /* alapallapotban semmi ne takarja a logot */
+  var theme=window.c1SeasonalTheme||"alap";
+  if(theme==="alap"){
+    document.querySelectorAll(".c1-seasonal-decor").forEach(function(d){if(d.innerHTML)d.innerHTML="";});
+    document.querySelectorAll(".c1-seasonal-greeting").forEach(function(d){if(d.textContent)d.textContent="";});
+  }
+}
+function boot(){applyLogo();[300,1000,2500,5000].forEach(function(ms){setTimeout(applyLogo,ms);});}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+window.CHERRY1_LOGO={apply:applyLogo,version:"2026-12-14l"};
+})();

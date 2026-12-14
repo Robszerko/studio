@@ -1296,7 +1296,7 @@
             <button class="btn-act" style="color:var(--accent-cyan); border-color:var(--accent-cyan);" onclick="triggerTrackCardTest()">🎴 Dalinfó Teszt</button>
             <button class="btn-act" style="color:var(--cherry-green); border-color:var(--cherry-green);" onclick="triggerBottomNewsCrawlerTest()">📰 Hírsáv Teszt</button>
             <button class="btn-act" style="color:var(--accent-amber); border-color:var(--accent-amber);" onclick="triggerHourlyNewsTest(false)">📰 Hírek röviden Teszt</button>
-            <button class="btn-act" style="color:#7dd3fc; border-color:#7dd3fc;" onclick="triggerGoogleWeatherTest()">⛅ Google Weather Teszt</button>
+            <button class="btn-act" style="color:#7dd3fc; border-color:#7dd3fc;" onclick="triggerOpenMeteoTest()">⛅ Open-Meteo Teszt</button>
             <button class="btn-act" id="btn-logo-pos-toggle" onclick="toggleLogoCornerPosition()">📍 Logó: JOBB FELSŐ</button>
             <button class="btn-act active-toggle" onclick="togglePositionModal()">⚙️ Beállítások & Finomhangolás</button>
             <button class="btn-act" onclick="toggleCustomFullscreen()">⛶ Teljes Képernyő</button>
@@ -1669,10 +1669,9 @@
 
 <script>
     const WORKER_URL = "https://kepbenoszlop.androjid21.workers.dev";
-    // A Google Weather adatokat a Cloudflare Worker proxyzza; API-kulcs nincs a HTML-ben.
-    const GOOGLE_WEATHER_ENDPOINT = `${WORKER_URL}/api/tv/google-weather`;
-    const GOOGLE_WEATHER_CACHE_KEY = "cherry1_google_weather_cache_v1";
-    const GOOGLE_WEATHER_CACHE_TTL_MS = 55 * 60 * 1000;
+    // Idojaras: Open-Meteo, ingyenes, kulcs nelkul, realtime tizedes adatok.
+    const OPEN_METEO_CACHE_KEY = "cherry1_open_meteo_cache_v1";
+    const OPEN_METEO_CACHE_TTL_MS = 5 * 60 * 1000;
     const BUDAPEST_WALLCLOCK_FORMATTER = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit', day: '2-digit',
         hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
@@ -1897,16 +1896,16 @@
     let nextDayGenerationInFlightKey = "";
     let nextDayGenerationLastAttemptMs = 0;
     let isDayRolloverSyncing = false;
-    let googleWeatherCacheTimestamp = 0;
-    let googleWeatherFetchPromise = null;
+    let openMeteoCacheTimestamp = 0;
+    let openMeteoFetchPromise = null;
     let activeWeatherTier = 0;
     let renderActiveWeatherPage = null;
     let weatherFinalFadeStarted = false;
     let newsBlockUsesCustomClip = false;
-    let googleWeatherLastAttemptFailed = false;
-    let googleWeatherLastAttemptPartial = false;
-    let googleWeatherLastError = "";
-    let googleWeatherLastUpdatedCount = 0;
+    let openMeteoLastAttemptFailed = false;
+    let openMeteoLastAttemptPartial = false;
+    let openMeteoLastError = "";
+    let openMeteoLastUpdatedCount = 0;
     let audioFadeInterval = null;
 
     // 🇭🇺 HAZAI KÖZPONTOK
@@ -3377,9 +3376,8 @@
         renderActiveWeatherPage = null;
         weatherFinalFadeStarted = false;
         // Az időjárást már a visszaszámlálás alatt frissítjük és az ikonokat előre melegítjük.
-        primeGoogleWeatherIcons();
         fetchLiveNewsAndWeather().catch(() => {});
-        refreshGoogleWeatherData(true).catch(() => {});
+        refreshOpenMeteoData(true).catch(() => {});
         resetTrackGraphicsState();
         endBottomNewsCrawler();
         if (tvEpgGuideBanner) tvEpgGuideBanner.classList.remove('comb-in');
@@ -3414,14 +3412,6 @@
         return true;
     }
 
-    function primeGoogleWeatherIcons() {
-        const all = [...(cachedWeatherData || []), ...(cachedWorldWeatherData || []), ...(cachedExtremeWeatherData || [])];
-        all.slice(0, 48).forEach(city => {
-            const src = city && typeof city.iconUrl === 'string' ? city.iconUrl : '';
-            if (!/^https:\/\/maps\.gstatic\.com\/weather\/v1\//i.test(src)) return;
-            try { const image = new Image(); image.decoding = 'async'; image.fetchPriority = 'low'; image.src = src; } catch (_) {}
-        });
-    }
 
     function fadeFinalWeatherCard() {
         if (!isHourlyNewsRunning || weatherFinalFadeStarted || !magWeatherDashboard) return;
@@ -3444,7 +3434,7 @@
 
     function launchNewsMagazinePlayback() {
         if (!hourlyNewsMagazine) return;
-        refreshGoogleWeatherData(false).catch(() => {});
+        refreshOpenMeteoData(false).catch(() => {});
         const customTargetSrc = isMidnightEdition
             ? (customMidnightBgVideoUrl || customNewsBgVideoUrl)
             : customNewsBgVideoUrl;
@@ -3618,41 +3608,39 @@
             activeWeatherTier = tier;
             magWeatherDashboard.style.display = 'flex';
             weatherRichCardsContainer.innerHTML = '';
-            let titleTxt = '⛅ GOOGLE WEATHER · MAGYARORSZÁG';
+            let titleTxt = '⛅ IDŐJÁRÁS · MAGYARORSZÁG';
             let dataList = cachedWeatherData;
-            if (tier === 2) { titleTxt = '⛅ GOOGLE WEATHER · VILÁGVÁROSOK'; dataList = cachedWorldWeatherData; }
-            else if (tier === 3) { titleTxt = '🌋 GOOGLE WEATHER · EXTRÉM PONTOK'; dataList = cachedExtremeWeatherData; }
+            if (tier === 2) { titleTxt = '⛅ IDŐJÁRÁS · VILÁGVÁROSOK'; dataList = cachedWorldWeatherData; }
+            else if (tier === 3) { titleTxt = '🌋 IDŐJÁRÁS · EXTRÉM PONTOK'; dataList = cachedExtremeWeatherData; }
             if (weatherDashTitleTxt) weatherDashTitleTxt.textContent = titleTxt;
-            const updateLabel = googleWeatherCacheTimestamp
-                ? new Date(googleWeatherCacheTimestamp).toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' })
+            const updateLabel = openMeteoCacheTimestamp
+                ? new Date(openMeteoCacheTimestamp).toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' })
                 : 'nincs korábbi adat';
             if (weatherDashClock) {
-                weatherDashClock.textContent = googleWeatherLastAttemptFailed
+                weatherDashClock.textContent = openMeteoLastAttemptFailed
                     ? `FRISSÍTÉS SIKERTELEN · UTOLSÓ ADAT: ${updateLabel}`
-                    : googleWeatherLastAttemptPartial ? `RÉSZLEGES FRISSÍTÉS · ${updateLabel}` : `GOOGLE WEATHER · FRISSÍTVE: ${updateLabel}`;
-                weatherDashClock.title = googleWeatherLastError || (googleWeatherLastAttemptPartial ? 'Néhány helyszín nem frissült; a korábbi valódi adatot tartjuk meg.' : 'Google Weather-adatok a Cherry1 Workeren keresztül.');
+                    : openMeteoLastAttemptPartial ? `RÉSZLEGES FRISSÍTÉS · ${updateLabel}` : `REALTIME · OPEN-METEO · FRISSÍTVE: ${updateLabel}`;
+                weatherDashClock.title = openMeteoLastError || (openMeteoLastAttemptPartial ? 'Néhány helyszín nem frissült; a korábbi valódi adatot tartjuk meg.' : 'Open-Meteo realtime adatok, ingyenes, kulcs nélkül.');
             }
 
             if (!Array.isArray(dataList) || dataList.length === 0) {
                 const empty = document.createElement('div');
                 empty.className = 'weather-empty-state';
-                empty.textContent = 'Jelenleg nincs elérhető Google Weather-adat ezen a nézeten. Nem jelenítünk meg becsült időjárást.';
+                empty.textContent = 'Jelenleg nincs elérhető Open-Meteo adat ezen a nézeten. Nem jelenítünk meg becsült időjárást.';
                 weatherRichCardsContainer.appendChild(empty);
             } else {
                 dataList.slice(0, 8).forEach(c => {
                     const card = document.createElement('div');
                     card.className = 'weather-card-rich';
-                    const value = v => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? '—' : String(v);
+                    const value = v => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('hu-HU', { maximumFractionDigits: 1 });
                     const tempValue = c.temp !== null && c.temp !== undefined && Number.isFinite(Number(c.temp)) ? Number(c.temp) : null;
                     const tempText = tempValue === null ? '—' : `${tempValue > 0 ? '+' : ''}${tempValue.toLocaleString('hu-HU', { maximumFractionDigits: 1 })}°C`;
-                    const iconMarkup = c.iconUrl
-                        ? `<img class="wcr-icon-img" src="${escapeHtml(c.iconUrl)}" alt="" loading="eager" decoding="async">`
-                        : `<span class="wcr-emoji-icon">${escapeHtml(c.icon || '🌡️')}</span>`;
+                    const iconMarkup = `<span class="wcr-emoji-icon">${escapeHtml(c.icon || '🌡️')}</span>`;
                     card.innerHTML = `
                         <div class="wcr-city">${escapeHtml(String(c.name || '').toUpperCase())}</div>
                         <div class="wcr-main-row"><div class="wcr-icon-desc">${iconMarkup}<span>${escapeHtml(c.desc || 'Időjárási állapot')}</span></div><div class="wcr-temp">${tempText}</div></div>
                         <div class="wcr-feels">Hőérzet <strong>${value(c.feelsLike)}${c.feelsLike == null ? '' : '°C'}</strong></div>
-                        <div class="wcr-details-grid"><span>Felhőzet <strong>${value(c.cloudCover)}${c.cloudCover == null ? '' : '%'}</strong></span><span>Pára <strong>${value(c.humidity)}${c.humidity == null ? '' : '%'}</strong></span><span>Szél <strong>${value(c.wind)}${c.wind == null ? '' : ' km/h'}</strong></span><span>Nyomás <strong>${value(c.pressure)}${c.pressure == null ? '' : ' hPa'}</strong></span><span>Csapadék esélye <strong>${value(c.precipitation)}${c.precipitation == null ? '' : '%'}</strong></span><span>UV-index <strong>${value(c.uvIndex)}</strong></span></div>`;
+                        <div class="wcr-details-grid"><span>Felhőzet <strong>${value(c.cloudCover)}${c.cloudCover == null ? '' : '%'}</strong></span><span>Pára <strong>${value(c.humidity)}${c.humidity == null ? '' : '%'}</strong></span><span>Szél <strong>${value(c.wind)}${c.wind == null ? '' : ' km/h'}</strong></span><span>Lökés <strong>${value(c.gust)}${c.gust == null ? '' : ' km/h'}</strong></span><span>Nyomás <strong>${value(c.pressure)}${c.pressure == null ? '' : ' hPa'}</strong></span><span>Csapadék <strong>${value(c.precipitation)}${c.precipitation == null ? '' : ' mm'}</strong></span><span>Csap. esély <strong>${value(c.precipitationProb)}${c.precipitationProb == null ? '' : '%'}</strong></span><span>UV-index <strong>${value(c.uvIndex)}</strong></span></div>`;
                     weatherRichCardsContainer.appendChild(card);
                 });
             }
@@ -3741,13 +3729,13 @@
         startHourlyNewsBulletin(true, isMidnight);
     }
 
-    async function triggerGoogleWeatherTest() {
-        log('⛅ Google Weather-kapcsolat tesztelése a Workeren keresztül…', 'info');
-        const ok = await refreshGoogleWeatherData(true);
+    async function triggerOpenMeteoTest() {
+        log('⛅ Open-Meteo kapcsolat tesztelése…', 'info');
+        const ok = await refreshOpenMeteoData(true);
         if (ok) {
-            alert(`Google Weather válasz érkezett.\nMost frissült helyszínek: ${googleWeatherLastUpdatedCount}.\n${googleWeatherLastAttemptPartial ? 'Részleges frissítés történt; a hiányzó helyeken az utolsó valódi adat marad.' : 'A kért időjárási adatok frissültek.'}`);
+            alert(`Open-Meteo válasz érkezett.\nMost frissült helyszínek: ${openMeteoLastUpdatedCount}.\n${openMeteoLastAttemptPartial ? 'Részleges frissítés történt; a hiányzó helyeken az utolsó valódi adat marad.' : 'A kért időjárási adatok frissültek.'}`);
         } else {
-            alert(`Google Weather teszt sikertelen.\n\n${googleWeatherLastError || 'Ismeretlen hiba'}\n\nEllenőrizd a Worker telepítését, a GOOGLE_WEATHER_API_KEY beállítást, a Google Weather API engedélyezését és a számlázást.`);
+            alert(`Open-Meteo teszt sikertelen.\n\n${openMeteoLastError || 'Ismeretlen hiba'}`);
         }
     }
 
@@ -3762,122 +3750,127 @@
         return { icon: isDay ? "☀️" : "🌙", desc: "Változékony" };
     }
 
-    function loadGoogleWeatherCache() {
+    function loadOpenMeteoCache() {
         try {
-            const cached = JSON.parse(localStorage.getItem(GOOGLE_WEATHER_CACHE_KEY) || 'null');
+            const cached = JSON.parse(localStorage.getItem(OPEN_METEO_CACHE_KEY) || 'null');
             if (!cached || typeof cached !== 'object') return;
-            googleWeatherCacheTimestamp = Number(cached.timestamp) || 0;
+            openMeteoCacheTimestamp = Number(cached.timestamp) || 0;
             if (Array.isArray(cached.hu)) cachedWeatherData = cached.hu;
             if (Array.isArray(cached.world)) cachedWorldWeatherData = cached.world;
             if (Array.isArray(cached.extreme)) cachedExtremeWeatherData = cached.extreme;
         } catch (e) {}
     }
 
-    function normalizeGoogleWeather(city, data) {
-        if (!data || !data.temperature || !Number.isFinite(Number(data.temperature.degrees))) return null;
-        const condition = data.weatherCondition || {};
-        const temperature = Number(data.temperature.degrees);
-        const feels = Number(data.feelsLikeTemperature && data.feelsLikeTemperature.degrees);
-        const wind = Number(data.wind && data.wind.speed && data.wind.speed.value);
-        const pressure = Number(data.airPressure && data.airPressure.meanSeaLevelMillibars);
-        const precip = Number(data.precipitation && data.precipitation.probability && data.precipitation.probability.percent);
-        const cloudCover = Number(data.cloudCover);
-        const iconBase = typeof condition.iconBaseUri === 'string' && condition.iconBaseUri.startsWith('https://maps.gstatic.com/weather/v1/')
-            ? condition.iconBaseUri : '';
+    // Open-Meteo helyszinek: ingyenes, kulcs nelkul, tizedes pontos pillanatnyi adatok.
+    const OPEN_METEO_CITIES = [
+        { name: "Budapest", lat: 47.4979, lon: 19.0402 }, { name: "Debrecen", lat: 47.5316, lon: 21.6273 },
+        { name: "Szeged", lat: 46.2530, lon: 20.1414 }, { name: "Miskolc", lat: 48.1035, lon: 20.7784 },
+        { name: "Pécs", lat: 46.0727, lon: 18.2323 }, { name: "Győr", lat: 47.6875, lon: 17.6504 },
+        { name: "Nyíregyháza", lat: 47.9554, lon: 21.7167 }, { name: "Kecskemét", lat: 46.9075, lon: 19.6917 },
+        { name: "London", lat: 51.5074, lon: -0.1278 }, { name: "Párizs", lat: 48.8566, lon: 2.3522 },
+        { name: "New York", lat: 40.7128, lon: -74.0060 }, { name: "Róma", lat: 41.9028, lon: 12.4964 },
+        { name: "Berlin", lat: 52.5200, lon: 13.4050 }, { name: "Bécs", lat: 48.2082, lon: 16.3738 },
+        { name: "Madrid", lat: 40.4168, lon: -3.7038 }, { name: "Tokió", lat: 35.6762, lon: 139.6503 },
+        { name: "Ojmjakon", lat: 63.4641, lon: 142.7737 }, { name: "Death Valley", lat: 36.5323, lon: -116.9325 },
+        { name: "Atacama", lat: -23.8634, lon: -69.1328 }, { name: "Mawsynram", lat: 25.2975, lon: 91.5826 },
+        { name: "Déli-sark", lat: -89.9999, lon: 0.0000 }, { name: "Dubaj", lat: 25.2048, lon: 55.2708 },
+        { name: "Reykjavík", lat: 64.1466, lon: -21.9426 }, { name: "Zugspitze", lat: 47.4211, lon: 10.9853 }
+    ];
+    function openMeteoCondition(code, isDay) {
+        if (code === 0) return { icon: isDay ? "☀️" : "🌙", desc: "Tiszta idő" };
+        if (code === 1) return { icon: isDay ? "🌤️" : "🌙", desc: "Derült" };
+        if (code === 2) return { icon: "⛅", desc: "Közepesen felhős" };
+        if (code === 3) return { icon: "☁️", desc: "Borult" };
+        if (code === 45 || code === 48) return { icon: "🌫️", desc: "Köd" };
+        if (code >= 51 && code <= 57) return { icon: "🌦️", desc: "Szitálás" };
+        if (code >= 61 && code <= 67) return { icon: "🌧️", desc: "Eső" };
+        if (code >= 71 && code <= 77) return { icon: "🌨️", desc: "Havazás" };
+        if (code >= 80 && code <= 82) return { icon: "🌦️", desc: "Zápor" };
+        if (code === 85 || code === 86) return { icon: "🌨️", desc: "Hózápor" };
+        if (code >= 95) return { icon: "⛈️", desc: "Zivatar" };
+        return { icon: "🌡️", desc: "Változékony" };
+    }
+    function normalizeOpenMeteo(city, data) {
+        const c = data && data.current;
+        if (!c || !Number.isFinite(Number(c.temperature_2m))) return null;
+        const h = data.hourly || {};
+        let hi = 0;
+        if (Array.isArray(h.time) && c.time) { const ix = h.time.indexOf(String(c.time).slice(0, 13) + ":00"); if (ix >= 0) hi = ix; }
+        const num = (v, d) => Number.isFinite(Number(v)) ? Math.round(Number(v) * Math.pow(10, d)) / Math.pow(10, d) : null;
+        const cond = openMeteoCondition(Number(c.weather_code), Number(c.is_day) === 1);
         return {
             name: city.name,
-            temp: Math.round(temperature * 10) / 10,
-            feelsLike: Number.isFinite(feels) ? Math.round(feels * 10) / 10 : null,
-            humidity: Number.isFinite(Number(data.relativeHumidity)) ? Number(data.relativeHumidity) : null,
-            wind: Number.isFinite(wind) ? Math.round(wind) : null,
-            pressure: Number.isFinite(pressure) ? Math.round(pressure) : null,
-            cloudCover: Number.isFinite(cloudCover) ? Math.max(0, Math.min(100, Math.round(cloudCover))) : null,
-            precipitation: Number.isFinite(precip) ? Math.max(0, Math.min(100, Math.round(precip))) : null,
-            uvIndex: Number.isFinite(Number(data.uvIndex)) ? Number(data.uvIndex) : null,
-            desc: (condition.description && condition.description.text) || condition.type || 'Időjárási állapot',
-            iconUrl: iconBase ? `${iconBase}.svg` : '',
-            icon: data.isDaytime ? '☀️' : '🌙',
-            currentTime: data.currentTime || '',
-            isGoogleWeather: true
+            temp: num(c.temperature_2m, 1),
+            feelsLike: num(c.apparent_temperature, 1),
+            humidity: num(c.relative_humidity_2m, 0),
+            wind: num(c.wind_speed_10m, 1),
+            gust: num(c.wind_gusts_10m, 1),
+            pressure: num(c.pressure_msl, 1),
+            cloudCover: num(c.cloud_cover, 0),
+            precipitation: num(c.precipitation, 1),
+            precipitationProb: Array.isArray(h.precipitation_probability) ? num(h.precipitation_probability[hi], 0) : null,
+            uvIndex: Array.isArray(h.uv_index) ? num(h.uv_index[hi], 1) : null,
+            desc: cond.desc, icon: cond.icon, currentTime: c.time || '', isOpenMeteo: true
         };
     }
+    async function fetchOpenMeteoGroups() {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + OPEN_METEO_CITIES.map(c => c.lat).join(",")
+            + "&longitude=" + OPEN_METEO_CITIES.map(c => c.lon).join(",")
+            + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_gusts_10m"
+            + "&hourly=uv_index,precipitation_probability&forecast_days=1&timezone=auto";
+        const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        const timeout = controller ? setTimeout(() => controller.abort(), 12000) : null;
+        try {
+            const response = await fetch(url, controller ? { cache: 'no-store', signal: controller.signal } : { cache: 'no-store' });
+            if (!response.ok) throw new Error("Open-Meteo HTTP " + response.status);
+            const payload = await response.json();
+            const arr = Array.isArray(payload) ? payload : [payload];
+            const items = OPEN_METEO_CITIES.map((city, i) => normalizeOpenMeteo(city, arr[i]));
+            return { hu: items.slice(0, 8).filter(Boolean), world: items.slice(8, 16).filter(Boolean), extreme: items.slice(16, 24).filter(Boolean) };
+        } finally { if (timeout) clearTimeout(timeout); }
+    }
 
-    async function refreshGoogleWeatherData(force = false) {
-        loadGoogleWeatherCache();
+    async function refreshOpenMeteoData(force = false) {
+        loadOpenMeteoCache();
         const cachedExists = cachedWeatherData.length || cachedWorldWeatherData.length || cachedExtremeWeatherData.length;
-        if (!force && cachedExists && googleWeatherCacheTimestamp && Date.now() - googleWeatherCacheTimestamp < GOOGLE_WEATHER_CACHE_TTL_MS) return true;
-        if (googleWeatherFetchPromise) return googleWeatherFetchPromise;
-
-        googleWeatherFetchPromise = (async () => {
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 35000);
+        if (!force && cachedExists && openMeteoCacheTimestamp && Date.now() - openMeteoCacheTimestamp < OPEN_METEO_CACHE_TTL_MS) return true;
+        if (openMeteoFetchPromise) return openMeteoFetchPromise;
+        openMeteoFetchPromise = (async () => {
             try {
-                const endpoint = new URL(GOOGLE_WEATHER_ENDPOINT);
-                if (force) endpoint.searchParams.set('refresh', '1');
-                endpoint.searchParams.set('_t', String(Date.now()));
-                const response = await fetch(endpoint.toString(), {
-                    method: 'GET', mode: 'cors', cache: 'no-store', signal: controller.signal,
-                    headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache' }
-                });
-                let payload = {};
-                try { payload = await response.json(); } catch (_) {}
-                if (!response.ok || !payload || !payload.groups) {
-                    const detail = payload && (payload.error || (payload.diagnostics && payload.diagnostics[0]))
-                        ? `: ${payload.error || payload.diagnostics[0]}` : '';
-                    throw new Error(`Google Weather Worker HTTP ${response.status}${detail}`);
-                }
-
-                const nextHu = Array.isArray(payload.groups.hu) ? payload.groups.hu : [];
-                const nextWorld = Array.isArray(payload.groups.world) ? payload.groups.world : [];
-                const nextExtreme = Array.isArray(payload.groups.extreme) ? payload.groups.extreme : [];
-                const successCount = nextHu.length + nextWorld.length + nextExtreme.length;
-                if (!successCount) throw new Error(payload.error || 'A Google Weather nem adott vissza használható adatot.');
-
-                // A meglévő valós adatok helyben maradnak, ha egyetlen város frissítése sikertelen.
+                const groups = await fetchOpenMeteoGroups();
+                const successCount = groups.hu.length + groups.world.length + groups.extreme.length;
+                if (!successCount) throw new Error('Az Open-Meteo nem adott vissza használható adatot.');
                 const mergeByName = (oldList, freshList, sourceList) => {
                     const oldMap = new Map((oldList || []).map(item => [item.name, item]));
                     const freshMap = new Map((freshList || []).map(item => [item.name, item]));
                     return sourceList.map(city => freshMap.get(city.name) || oldMap.get(city.name)).filter(Boolean);
                 };
-                cachedWeatherData = mergeByName(cachedWeatherData, nextHu, HUNGARIAN_CITIES);
-                cachedWorldWeatherData = mergeByName(cachedWorldWeatherData, nextWorld, WORLD_CITIES);
-                cachedExtremeWeatherData = mergeByName(cachedExtremeWeatherData, nextExtreme, EXTREME_CITIES);
-                googleWeatherCacheTimestamp = Number(payload.timestamp) || Date.now();
-                googleWeatherLastUpdatedCount = successCount;
-                googleWeatherLastAttemptPartial = Boolean(payload.partial) || successCount < (HUNGARIAN_CITIES.length + WORLD_CITIES.length + EXTREME_CITIES.length);
-                googleWeatherLastAttemptFailed = false;
-                googleWeatherLastError = '';
-
+                cachedWeatherData = mergeByName(cachedWeatherData, groups.hu, OPEN_METEO_CITIES.slice(0, 8));
+                cachedWorldWeatherData = mergeByName(cachedWorldWeatherData, groups.world, OPEN_METEO_CITIES.slice(8, 16));
+                cachedExtremeWeatherData = mergeByName(cachedExtremeWeatherData, groups.extreme, OPEN_METEO_CITIES.slice(16, 24));
+                openMeteoCacheTimestamp = Date.now();
+                openMeteoLastUpdatedCount = successCount;
+                openMeteoLastAttemptPartial = successCount < OPEN_METEO_CITIES.length;
+                openMeteoLastAttemptFailed = false;
+                openMeteoLastError = '';
                 try {
-                    localStorage.setItem(GOOGLE_WEATHER_CACHE_KEY, JSON.stringify({
-                        timestamp: googleWeatherCacheTimestamp,
-                        hu: cachedWeatherData,
-                        world: cachedWorldWeatherData,
-                        extreme: cachedExtremeWeatherData
+                    localStorage.setItem(OPEN_METEO_CACHE_KEY, JSON.stringify({
+                        timestamp: openMeteoCacheTimestamp,
+                        hu: cachedWeatherData, world: cachedWorldWeatherData, extreme: cachedExtremeWeatherData
                     }));
                 } catch (_) {}
-                // Az ikonok még az adás alatt, a következő kártyaoldal előtt bekerülhetnek a cache-be.
-                // A látható oldalt frissítés közben nem rajzoljuk újra, hogy ne villanjon meg a kép.
-                primeGoogleWeatherIcons();
-
-                const requested = Number(payload.requested) || (HUNGARIAN_CITIES.length + WORLD_CITIES.length + EXTREME_CITIES.length);
-                log(`⛅ Google Weather: ${successCount}/${requested} helyszín frissült${googleWeatherLastAttemptPartial ? ' · részleges frissítés' : ''}.`, googleWeatherLastAttemptPartial ? 'warn' : 'success');
-                if (payload.diagnostics && payload.diagnostics.length) {
-                    log(`⛅ Google Weather részlet: ${payload.diagnostics.slice(0, 2).join(' | ')}`, 'warn');
-                }
+                log(`⛅ Open-Meteo: ${successCount}/${OPEN_METEO_CITIES.length} helyszín frissült${openMeteoLastAttemptPartial ? ' · részleges frissítés' : ''}.`, openMeteoLastAttemptPartial ? 'warn' : 'success');
                 return true;
             } catch (error) {
-                googleWeatherLastAttemptFailed = true;
-                googleWeatherLastError = error && error.name === 'AbortError'
-                    ? 'A Google Weather Worker 35 másodpercen belül nem válaszolt. Ellenőrizd a Worker telepítését és a Google API-kvótát.'
-                    : (error && error.message ? error.message : 'Ismeretlen Google Weather-hiba');
-                log(`⛅ Google Weather frissítés nem sikerült: ${googleWeatherLastError}`, 'warn');
+                openMeteoLastAttemptFailed = true;
+                openMeteoLastError = error && error.name === 'AbortError'
+                    ? 'Az Open-Meteo 12 másodpercen belül nem válaszolt.'
+                    : (error && error.message ? error.message : 'Ismeretlen Open-Meteo hiba');
+                log(`⛅ Open-Meteo frissítés nem sikerült: ${openMeteoLastError}`, 'warn');
                 return false;
-            } finally {
-                clearTimeout(timeout);
             }
-        })().finally(() => { googleWeatherFetchPromise = null; });
-        return googleWeatherFetchPromise;
+        })().finally(() => { openMeteoFetchPromise = null; });
+        return openMeteoFetchPromise;
     }
 
     function safeNewsImageUrl(value) {
@@ -4158,8 +4151,8 @@
         if (isTvBroadcasting && !isHourlyNewsRunning) {
             syncToCurrentWallClockTime().catch(error => log(`⚠️ Visszatérés utáni szinkronhiba: ${error.message || error}`, 'warn'));
         }
-        if (Date.now() - googleWeatherCacheTimestamp >= GOOGLE_WEATHER_CACHE_TTL_MS) {
-            refreshGoogleWeatherData(false).catch(() => {});
+        if (Date.now() - openMeteoCacheTimestamp >= OPEN_METEO_CACHE_TTL_MS) {
+            refreshOpenMeteoData(false).catch(() => {});
         }
     });
     window.addEventListener('pageshow', () => {
@@ -6021,7 +6014,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     try { hasExplicitMidnightNewsPreference = localStorage.getItem(STORAGE_KEY_MIDNIGHT_NEWS_CONFIGURED) === '1'; } catch (e) {}
     enableLiteModeForWeakDevices();
     if (shouldAutoUseEcoLiteMode()) setEcoLiteMode(true, true);
-    loadGoogleWeatherCache();
+    loadOpenMeteoCache();
     buildClockFaceTicks();
     loadCachedDurations();
     attachDeckTimeMonitor(deckA);
@@ -6113,7 +6106,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     setInterval(syncServerTimeWithWorker, 5 * 60 * 1000); // 5 percenként NTP újraszinkron
 });
 </script>
-<script src="overlay.js?v=20261214k"></script>
+<script src="overlay.js?v=20261214l"></script>
 
 
 <style>
