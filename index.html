@@ -1774,7 +1774,7 @@
         if (aiDailyPoolPromise) return aiDailyPoolPromise;
         aiDailyPoolPromise = new Promise(resolve => {
             const script = document.createElement('script');
-            script.src = 'ai-daily-pool.js?v=20261214h';
+            script.src = 'ai-daily-pool.js?v=20261214i';
             script.onload = () => resolve(Array.isArray(window.C1_AI_DAILY_POOL) ? window.C1_AI_DAILY_POOL : []);
             script.onerror = () => { aiDailyPoolPromise = null; resolve([]); };
             document.head.appendChild(script);
