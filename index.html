@@ -1104,8 +1104,8 @@
 
         <canvas id="tv-ambient-blur-canvas" class="tv-ambient-blur-canvas" width="32" height="18"></canvas>
 
-        <video id="tv-video-deck-a" class="tv-video-deck active aspect-mode-contain" playsinline preload="auto"></video>
-        <video id="tv-video-deck-b" class="tv-video-deck aspect-mode-contain" playsinline preload="auto"></video>
+        <video crossorigin="anonymous" id="tv-video-deck-a" class="tv-video-deck active aspect-mode-contain" playsinline preload="auto"></video>
+        <video crossorigin="anonymous" id="tv-video-deck-b" class="tv-video-deck aspect-mode-contain" playsinline preload="auto"></video>
 
         <video id="tv-news-bg-video" class="tv-news-bg-video" playsinline loop preload="none"></video>
 
@@ -2001,6 +2001,89 @@
     }
 
     function getActiveVideoElement() { return (activeDeckName === 'A') ? deckA : deckB; }
+    /* 🔊 HANGKIEGYENLÍTÉS (loudness normalizálás, gerjedés nélkül)
+       Lánc: deck -> lassú AGC gain -> kompresszor -> limiter -> master.
+       Nincs visszacsatolás (nincs mikrofon, a gráf egyirányú), a gain
+       korlátozott, a limiter megakadályozza a torzítást/klippelést.
+       A gráf csak akkor épül fel, ha az AudioContext ténylegesen fut
+       (felhasználói gesztus után), különben a sima lejátszás marad. */
+    let c1AudioCtx = null, c1MasterGain = null, c1AudioGraphReady = false;
+    const c1DeckNodes = new Map();
+    function c1LoadGainMemory() { try { return JSON.parse(localStorage.getItem('c1_loudness_gain_v1') || '{}'); } catch(e) { return {}; } }
+    function c1SaveGainMemory(map) { try { localStorage.setItem('c1_loudness_gain_v1', JSON.stringify(map)); } catch(e) {} }
+    function initAudioNormalization() {
+        if (c1AudioGraphReady) { if (c1AudioCtx && c1AudioCtx.state === 'suspended') c1AudioCtx.resume().catch(() => {}); return; }
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            if (!c1AudioCtx) c1AudioCtx = new AC();
+            const build = () => {
+                if (c1AudioGraphReady || c1AudioCtx.state !== 'running') return;
+                const comp = c1AudioCtx.createDynamicsCompressor();
+                comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 3;
+                comp.attack.value = 0.02; comp.release.value = 0.25;
+                const limiter = c1AudioCtx.createDynamicsCompressor();
+                limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 12;
+                limiter.attack.value = 0.003; limiter.release.value = 0.1;
+                c1MasterGain = c1AudioCtx.createGain();
+                c1MasterGain.gain.value = 1;
+                comp.connect(limiter); limiter.connect(c1MasterGain); c1MasterGain.connect(c1AudioCtx.destination);
+                [deckA, deckB].forEach(deck => {
+                    if (!deck || c1DeckNodes.has(deck)) return;
+                    try {
+                        const src = c1AudioCtx.createMediaElementSource(deck);
+                        const gain = c1AudioCtx.createGain(); gain.gain.value = 1;
+                        const analyser = c1AudioCtx.createAnalyser(); analyser.fftSize = 512;
+                        src.connect(gain); gain.connect(comp); src.connect(analyser);
+                        c1DeckNodes.set(deck, { gain, analyser, buf: new Float32Array(analyser.fftSize), lastUrl: '' });
+                    } catch(e) {}
+                });
+                c1AudioGraphReady = c1DeckNodes.size > 0;
+                if (c1AudioGraphReady) setInterval(c1AudioNormalizeTick, 700);
+            };
+            if (c1AudioCtx.state === 'running') build();
+            else c1AudioCtx.resume().then(build).catch(() => {});
+        } catch(e) {}
+    }
+    function c1AudioNormalizeTick() {
+        if (!c1AudioGraphReady || !c1AudioCtx || c1AudioCtx.state !== 'running') return;
+        const memory = c1LoadGainMemory();
+        let memoryDirty = false;
+        c1DeckNodes.forEach((node, deck) => {
+            const url = deck.currentSrc || deck.src || '';
+            if (url && url !== node.lastUrl) {
+                node.lastUrl = url;
+                const remembered = Number(memory[url]);
+                node.gain.gain.setTargetAtTime(
+                    Number.isFinite(remembered) && remembered > 0 ? Math.min(1.8, Math.max(0.5, remembered)) : 1,
+                    c1AudioCtx.currentTime, 0.4);
+            }
+            if (deck.paused || deck.muted || deck.ended || deck.readyState < 2) return;
+            node.analyser.getFloatTimeDomainData(node.buf);
+            let sum = 0;
+            for (let i = 0; i < node.buf.length; i++) sum += node.buf[i] * node.buf[i];
+            const rms = Math.sqrt(sum / node.buf.length);
+            if (!Number.isFinite(rms) || rms < 0.004) return; // csend/intro: nem erositunk zajt
+            const targetRms = 0.1; // kb. -20 dBFS, egyenletes musorszint
+            const current = node.gain.gain.value;
+            const desired = Math.min(1.8, Math.max(0.5, current * (targetRms / Math.max(0.004, rms * current))));
+            // Lassu, legfeljebb kb. 0.5 dB/masodperc allitas: nincs pumpalas.
+            const maxStep = Math.pow(10, 0.5 / 20);
+            const next = Math.min(current * maxStep, Math.max(current / maxStep, desired));
+            if (Math.abs(next - current) > 0.002) {
+                node.gain.gain.setTargetAtTime(next, c1AudioCtx.currentTime, 0.35);
+                if (url) { memory[url] = Math.round(next * 1000) / 1000; memoryDirty = true; }
+            }
+        });
+        if (memoryDirty) {
+            const keys = Object.keys(memory);
+            if (keys.length > 800) keys.slice(0, keys.length - 800).forEach(k => delete memory[k]);
+            c1SaveGainMemory(memory);
+        }
+    }
+    window.addEventListener('pointerdown', initAudioNormalization, { passive: true });
+    window.addEventListener('keydown', initAudioNormalization);
+
     function getInactiveVideoElement() { return (activeDeckName === 'A') ? deckB : deckA; }
 
     function purgeDeckMemory(deck) {
