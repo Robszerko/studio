@@ -1737,7 +1737,7 @@
     function scheduleSettingsSync() {
         if (isApplyingLoadedSettings) return;
         clearTimeout(settingsSyncTimer);
-        settingsSyncTimer = setTimeout(() => syncBroadcastSettingsToCloud(), 700);
+        settingsSyncTimer = setTimeout(() => syncBroadcastSettingsToCloud(), 150);
     }
     function applyOsdVisibility() {
         const map = { logo:'c1-hide-logo', rating:'c1-hide-rating', card:'c1-hide-card', crawler:'c1-hide-crawler', clock:'c1-hide-clock' };
@@ -5603,6 +5603,7 @@ async function syncBroadcastSettingsToCloud() {
             show_card: osdVisibility.card,
             show_crawler: osdVisibility.crawler,
             show_clock: osdVisibility.clock,
+            schedule_rev: window.c1ScheduleRev || (function(){try{return localStorage.getItem('c1-schedule-rev')||'';}catch(e){return '';}})(),
             seasonal_theme: window.c1SeasonalTheme || (function(){try{return localStorage.getItem('c1-seasonal-theme')||'alap';}catch(e){return 'alap';}})(),
             news_bg_url: customNewsBgVideoUrl,
             midnight_bg_url: customMidnightBgVideoUrl,
@@ -5762,6 +5763,11 @@ async function saveWeekSchedules() {
         });
         dirtyScheduleDays.clear();
         try { localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(canonicalWeekSchedules)); } catch(e){}
+        // Realtime jelzes a nezonek: uj adasmenet-verzio a beallitasokban,
+        // igy a cherry1music 1 mp-en belul ujraolvassa a menetrendet.
+        window.c1ScheduleRev = String(Date.now());
+        try { localStorage.setItem('c1-schedule-rev', window.c1ScheduleRev); } catch(e){}
+        syncBroadcastSettingsToCloud();
         return true;
     } catch(e) {
         return false;
@@ -5860,7 +5866,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     setInterval(syncServerTimeWithWorker, 5 * 60 * 1000); // 5 percenként NTP újraszinkron
 });
 </script>
-<script src="overlay.js?v=20261214e"></script>
+<script src="overlay.js?v=20261214f"></script>
 
 
 <style>

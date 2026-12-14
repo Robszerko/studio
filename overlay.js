@@ -133,17 +133,26 @@ function applySettings(st){
   }
   apply();raiseOsd();
 }
+var pollInFlight=false,lastScheduleRev="";
 function pollSettings(){
-  if(document.visibilityState==="hidden")return;
+  if(document.visibilityState==="hidden"||pollInFlight)return;
+  pollInFlight=true;
   fetch(WORKER+"/api/radio/settings?_t="+Date.now(),{cache:"no-store"})
     .then(function(r){return r.ok?r.json():null;})
     .then(function(st){
       if(!st)return;
-      var h=JSON.stringify(st);
+      var rev=String(st.schedule_rev||"");
+      if(rev&&rev!==lastScheduleRev){
+        var firstRev=!lastScheduleRev;lastScheduleRev=rev;
+        if(!firstRev)try{window.dispatchEvent(new CustomEvent("c1-schedule-rev",{detail:st}));}catch(e){}
+      }
+      var copy={};Object.keys(st).forEach(function(k){if(k!=="updatedAt")copy[k]=st[k];});
+      var h=JSON.stringify(copy);
       if(h===lastSettingsHash)return;
       lastSettingsHash=h;
       applySettings(st);
-    }).catch(function(){});
+      try{window.dispatchEvent(new CustomEvent("c1-settings",{detail:st}));}catch(e){}
+    }).catch(function(){}).then(function(){pollInFlight=false;});
 }
 function bootSync(){
   if(isStudio){
@@ -153,7 +162,7 @@ function bootSync(){
       clearTimeout(t);
       t=setTimeout(function(){
         if(typeof window.syncBroadcastSettingsToCloud==="function")window.syncBroadcastSettingsToCloud();
-      },700);
+      },150);
     };
     ["inp-news-start-time","inp-news-end-time","inp-news-bg-url","inp-midnight-bg-url",
      "inp-rating-start-time","inp-rating-end-time"].forEach(function(id){
@@ -162,7 +171,10 @@ function bootSync(){
     });
   }else{
     pollSettings();
-    setInterval(pollSettings,document.body.classList.contains("c1-eco")?6000:4000);
+    /* Realtime szinkron: 1 mp-enkent, gyenge eszkozon 2 mp-enkent; csak
+       valtozaskor rajzol ujra, rejtett fulon nem kerdez, visszatereskor azonnal. */
+    setInterval(pollSettings,document.body.classList.contains("c1-eco")?2000:1000);
+    document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")pollSettings();});
   }
 }
 function boot(){bootSync();apply();buildNewClock();raiseOsd();setInterval(tickNewClock,500);[300,1000,2500].forEach(function(t){setTimeout(function(){apply();raiseOsd();},t);});
@@ -175,7 +187,7 @@ function boot(){bootSync();apply();buildNewClock();raiseOsd();setInterval(tickNe
     if(need&&!document.querySelector(".c1-card-notes"))apply();});
   if(document.body)obs.observe(document.body,{childList:true,subtree:true});}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
-window.CHERRY1_OVERLAY={apply:apply,applySettings:applySettings,pollSettings:pollSettings,version:"2026-12-13g"};
+window.CHERRY1_OVERLAY={apply:apply,applySettings:applySettings,pollSettings:pollSettings,version:"2026-12-14f-realtime"};
 })();
 
 /* ===== 2026-12-13f: kartya-azonositas, uj ora, realtime idojaras ===== */
