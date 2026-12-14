@@ -2283,10 +2283,32 @@
         if (renderAfter) renderBroadcastRundown();
     }
 
-    function ensureDeckAudio(deckElement, targetVol = masterVolume) {
+    /* Hangkiegyenlites elore mert hangerovel: minden kliphez tartozhat
+       loudnessGain (vagy loudnessLufs) ertek, amit offline merunk.
+       Nem kell CORS/WebAudio, igy AI es sajat klipnel egyforman biztonsagos. */
+    function clipLoudnessGain(deck) {
+        try {
+            const url = deck && (deck.__c1ClipUrl || deck.currentSrc || deck.src);
+            if (!url || typeof weekSchedules === 'undefined') return 1;
+            for (const day of Object.values(weekSchedules || {})) {
+                if (!Array.isArray(day)) continue;
+                const clip = day.find(c => c && (c.url === url || (c.filename && url.includes(encodeURIComponent(c.filename)))));
+                if (clip) {
+                    if (Number.isFinite(Number(clip.loudnessGain)) && Number(clip.loudnessGain) > 0)
+                        return Math.min(1.5, Math.max(0.45, Number(clip.loudnessGain)));
+                    if (Number.isFinite(Number(clip.loudnessLufs)))
+                        return Math.min(1.5, Math.max(0.45, Math.pow(10, (-16 - Number(clip.loudnessLufs)) / 20)));
+                    return 1;
+                }
+            }
+        } catch(e) {}
+        return 1;
+    }
+    function deckTargetVolume(deck) { return Math.min(1, masterVolume * clipLoudnessGain(deck)); }
+    function ensureDeckAudio(deckElement, targetVol = null) {
         if (!deckElement) return;
         deckElement.muted = false;
-        deckElement.volume = targetVol;
+        deckElement.volume = (targetVol === null ? deckTargetVolume(deckElement) : targetVol);
     }
 
     function performAudioCrossfade(outDeck, inDeck, durationMs = 420) {
@@ -2302,7 +2324,7 @@
             step++;
             const progress = step / steps;
             if (outDeck) outDeck.volume = Math.max(0, masterVolume * (1 - progress));
-            if (inDeck) inDeck.volume = Math.min(masterVolume, masterVolume * progress);
+            if (inDeck) inDeck.volume = Math.min(deckTargetVolume(inDeck), deckTargetVolume(inDeck) * progress);
 
             if (step >= steps) {
                 clearInterval(audioFadeInterval);
@@ -2311,7 +2333,7 @@
                     outDeck.volume = 0;
                     outDeck.muted = true;
                 }
-                if (inDeck) inDeck.volume = masterVolume;
+                if (inDeck) inDeck.volume = deckTargetVolume(inDeck);
             }
         }, stepTime);
     }
@@ -2337,6 +2359,7 @@
     }
 
     function playMediaSource(deckElement, streamUrl, offsetSec = 0, isLive = false) {
+        try { deckElement.__c1ClipUrl = streamUrl; } catch(e) {}
         const isDeckA = (deckElement === deckA);
         
         if (isDeckA && hlsInstanceA) { hlsInstanceA.destroy(); hlsInstanceA = null; }
