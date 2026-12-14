@@ -2443,6 +2443,11 @@
     function deckTargetVolume(deck) { return Math.min(1, masterVolume * clipLoudnessGain(deck)); }
     function ensureDeckAudio(deckElement, targetVol = null) {
         if (!deckElement) return;
+        // A kovetkezo (inaktiv) deck hangja soha nem szolalhat meg a kepvaltas
+        // elott: nemitva marad, amig a performDeckSwap a keppel egyutt engedi el.
+        if ((deckElement === deckA || deckElement === deckB) && deckElement !== getActiveVideoElement()) {
+            deckElement.muted = true; deckElement.volume = 0; return;
+        }
         deckElement.muted = false;
         deckElement.volume = (targetVol === null ? deckTargetVolume(deckElement) : targetVol);
     }
@@ -2453,8 +2458,9 @@
         const stepTime = durationMs / steps;
         let step = 0;
 
-        inDeck.muted = false;
+        // Csak a kepvaltassal egyutt szolalhat meg az uj klip hangja.
         inDeck.volume = 0;
+        inDeck.muted = Boolean(outDeck && outDeck.muted);
 
         audioFadeInterval = setInterval(() => {
             step++;
@@ -2995,13 +3001,13 @@
         const nextSrc = getCanonicalStreamUrl(newClip.filename, newClip.url);
         const sourceAlreadyPrepared = incomingDeck.__c1PreparedSrc === nextSrc && !incomingDeck.error;
         incomingDeck.preload = 'auto';
-        incomingDeck.muted = false;
+        incomingDeck.muted = true;
         incomingDeck.volume = 0;
         if (!sourceAlreadyPrepared) {
             // Csak akkor törlünk és töltünk újra, ha valóban más forrás kell.
             purgeDeckMemory(incomingDeck);
             incomingDeck.preload = 'auto';
-            incomingDeck.muted = false;
+            incomingDeck.muted = true;
             incomingDeck.volume = 0;
         } else {
             // A már előtöltött MP4 forrását nem állítjuk be újra, mert az eldobná a puffert.
@@ -5784,10 +5790,10 @@ function getSelectedDateKey(offset) {
 
 function setTvVolume(val) {
     masterVolume = parseFloat(val);
-    deckA.volume = masterVolume;
-    deckB.volume = masterVolume;
-    deckA.muted = false;
-    deckB.muted = false;
+    const activeDeck = getActiveVideoElement();
+    if (activeDeck) { activeDeck.volume = masterVolume; activeDeck.muted = false; }
+    const inactiveDeck = getInactiveVideoElement();
+    if (inactiveDeck) { inactiveDeck.volume = 0; inactiveDeck.muted = true; }
     document.getElementById('tv-vol-text').textContent = Math.round(val * 100) + '%';
 }
 
@@ -5799,8 +5805,6 @@ function handleUserUnmuteClick() {
         activeDeck.volume = masterVolume; 
         activeDeck.play().catch(()=>{}); 
     }
-    deckA.muted = false;
-    deckB.muted = false;
     if (unmuteBanner) unmuteBanner.style.display = 'none';
 }
 
