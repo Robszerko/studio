@@ -1643,6 +1643,15 @@
         <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:0.70rem; color:#fff;">🕐 Pontos idő:</span><button class="btn-act active-toggle" id="btn-osd-clock" onclick="toggleOsdVisibility('clock')" style="font-size:0.7rem; padding:3px 10px;">BE</button></div>
     </div>
 
+    <div style="background:var(--card-sub); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:8px;">
+        <span style="font-size:0.75rem; font-weight:800; color:#fff;">🎄 SZEZONÁLIS LOGÓ (cherry1music-ra is szinkronizál):</span>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <button class="btn-act active-toggle" data-seasonal-btn="alap" onclick="setSeasonalTheme('alap')">🍒 Alap (régi)</button>
+        <button class="btn-act" data-seasonal-btn="mikulas" onclick="setSeasonalTheme('mikulas')">🎅 Mikulás</button>
+        <button class="btn-act" data-seasonal-btn="karacsony" onclick="setSeasonalTheme('karacsony')">🎄 Karácsony</button>
+        <button class="btn-act" data-seasonal-btn="szilveszter" onclick="setSeasonalTheme('szilveszter')">🥂 Szilveszter</button>
+        <button class="btn-act" data-seasonal-btn="valentin" onclick="setSeasonalTheme('valentin')">🌹 Valentin</button>
+        </div></div>
     <button class="btn-act" style="background:var(--cherry-red); color:#fff; font-size:0.85rem; padding:10px; border:none; font-weight:800; border-radius:10px;" onclick="saveAllPositionsToCloud()">
         💾 Mentés és Felhő-Szinkronizálás
     </button>
