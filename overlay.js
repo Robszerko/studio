@@ -45,7 +45,7 @@ function apply(){
       ft.appendChild(labelOf(title,"DALCÍM"));ft.appendChild(title);
       var right=mk("c1-card-right"),meta=mk("c1-card-meta-row");
       if(tag)meta.appendChild(tag);
-      var time=card.querySelector(".c1-card-time")||mk("c1-card-time");meta.appendChild(time);
+      var oldTime=card.querySelector(".c1-card-time");if(oldTime)oldTime.remove();
       right.appendChild(meta);
       right.appendChild(mk("c1-card-channel-name","CHERRY<span>1</span>"));
       right.appendChild(mk("c1-card-channel-sub","MUSIC TELEVISION"));
@@ -429,7 +429,7 @@ var css=document.createElement("style");css.id="c1-perfcard-css";css.textContent
 .c1-card-artist{font-size:clamp(.82rem,1.45cqw,1.55rem)!important;line-height:1.18!important}
 .c1-card-title{font-size:clamp(.76rem,1.18cqw,1.3rem)!important;line-height:1.2!important}
 .c1-card-realtime{display:block;font:800 clamp(.62rem,.78cqw,.85rem)/1.2 'JetBrains Mono',monospace;color:#f3d27a;letter-spacing:1.2px;text-align:right}
-.c1-card-time{display:block!important}
+.c1-card-time,.c1-card-clock{display:none!important}
 @media(max-width:760px){.tv-cherry-track-card{left:4cqw!important}.tv-cherry-track-card>.c1-card-notes{display:none!important}.c1-card-artist{font-size:clamp(.78rem,3.4cqw,1.05rem)!important}.c1-card-title{font-size:clamp(.72rem,3cqw,.95rem)!important}}
 /* --- Kovetkezik 30 perc: minden dal, teljes szoveg --- */
 .tv-epg-guide-banner .epg-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
@@ -458,8 +458,9 @@ function tickRealtime(){
       else{var body=card.querySelector(".c1-card-body");if(body)body.appendChild(rt);}
     }
     if(rt.textContent!==t)rt.textContent=t;
-    var ct=card.querySelector(".c1-card-time");
-    if(ct&&ct.textContent!==t)ct.textContent=t;
+    card.querySelectorAll(".c1-card-clock,.c1-card-time").forEach(function(el){el.remove();});
+    var rts=card.querySelectorAll(".c1-card-realtime");
+    for(var i=1;i<rts.length;i++)rts[i].remove();
   }
 }
 function boot(){tickRealtime();setInterval(tickRealtime,1000);}
@@ -476,9 +477,9 @@ var css=document.createElement("style");css.id="c1-cardfix-css";css.textContent=
 .tv-cherry-track-card>.c1-card-notes svg{display:block!important;width:100%!important;height:auto!important}
 .c1-card-meta-row{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:.5cqw!important;position:static!important;transform:none!important;overflow:visible!important}
 .c1-card-tag{position:static!important;transform:none!important;display:inline-flex!important;align-items:center!important;white-space:nowrap!important;font-size:clamp(.5rem,.65cqw,.75rem)!important;line-height:1.2!important;padding:.16cqw .6cqw!important;border-radius:999px!important}
-.c1-card-time{display:none!important}
+.c1-card-time,.c1-card-clock{display:none!important}
 .c1-card-right{padding-right:.4cqw!important}
-.c1-card-realtime{display:block!important}
+.c1-card-realtime{display:block!important;font-size:clamp(.72rem,.95cqw,1rem)!important}
 body.c1-theme-husvet .tv-cherry-track-card{background:linear-gradient(100deg,rgba(46,32,8,.97),rgba(16,28,20,.96))!important}
 body.c1-theme-halloween .tv-cherry-track-card{background:linear-gradient(100deg,rgba(42,18,4,.97),rgba(14,10,28,.96))!important}
 @media(max-width:760px){.tv-cherry-track-card{right:max(5cqw,calc(var(--rating-right-val,2.8cqw) + var(--rating-size-val,3.8cqw) + 2.2cqw))!important}}
@@ -543,5 +544,5 @@ function boot(){
  setInterval(function(){ensureThemes();wrapApply();injectButtons();decorateAll();},4000);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
-window.CHERRY1_HOLIDAY={decorateAll:decorateAll,version:"2026-12-14d"};
+window.CHERRY1_HOLIDAY={decorateAll:decorateAll,version:"2026-12-14e"};
 })();
