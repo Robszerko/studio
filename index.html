@@ -5901,5 +5901,30 @@ function run(){var c=document.getElementById('tv-cherry-track-card');if(!c||!c.c
 var w=c.clientWidth||800;fit(c.querySelector('.c1-card-artist'),Math.round(w*0.042));fit(c.querySelector('.c1-card-title'),Math.round(w*0.03));}
 setInterval(run,700);})();
 </script>
+
+<style>
+.c1-seasonal-decor{position:absolute;inset:0;pointer-events:none;z-index:7}
+.c1-seasonal-greeting{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff;font-weight:900;font-size:1.15cqw;text-shadow:0 2px 8px rgba(0,0,0,.9);margin-top:.3cqw}
+body.c1-theme-mikulas .tv-cherry-track-card{background:linear-gradient(100deg,rgba(52,10,26,.97),rgba(16,10,28,.96))!important}
+body.c1-theme-karacsony .tv-cherry-track-card{background:linear-gradient(100deg,rgba(8,38,24,.97),rgba(10,16,28,.96))!important}
+body.c1-theme-karacsony .c1-card-tag{background:linear-gradient(90deg,#15803d,#22c55e)!important}
+body.c1-theme-szilveszter .tv-cherry-track-card{background:linear-gradient(100deg,rgba(16,22,56,.97),rgba(36,10,46,.96))!important}
+body.c1-theme-szilveszter .c1-card-tag{background:linear-gradient(90deg,#b45309,#facc15)!important;color:#1a1000!important}
+body.c1-theme-valentin .tv-cherry-track-card{background:linear-gradient(100deg,rgba(56,12,42,.97),rgba(24,10,32,.96))!important}
+body.c1-theme-valentin .c1-card-tag{background:linear-gradient(90deg,#e0113f,#ff5c8a)!important}
+</style>
+<script>
+window.C1_SEASONAL={alap:{greet:'',decor:''},
+mikulas:{greet:'Boldog Mikulást!',decor:'<div style="position:absolute;top:-18%;left:22%;width:56%;height:34%;background:linear-gradient(#ff2e63,#c40f3d);border-radius:60px 60px 8px 8px;transform:rotate(-14deg)"><div style="position:absolute;bottom:-22%;left:-4%;right:-4%;height:38%;background:#fff;border-radius:99px"></div><div style="position:absolute;right:-24%;top:0;width:34%;aspect-ratio:1;background:#fff;border-radius:50%"></div></div><div style="position:absolute;bottom:-6%;left:-38%;font-size:2.6cqw">🎁</div><div style="position:absolute;bottom:-6%;right:-38%;font-size:2.6cqw">🧦</div>'},
+karacsony:{greet:'Boldog Karácsonyt!',decor:'<div style="position:absolute;right:-58%;bottom:0;width:62%;text-align:center;line-height:.72"><div style="color:#facc15;font-size:1.6cqw">★</div><div style="color:#16a34a;font-size:3.6cqw">▲</div><div style="color:#15803d;font-size:4.8cqw;margin-top:-1.6cqw">▲</div><div style="color:#166534;font-size:6cqw;margin-top:-2cqw">▲</div><span style="position:absolute;left:30%;top:34%;color:#ff2e63">●</span><span style="position:absolute;left:56%;top:54%;color:#facc15">●</span><span style="position:absolute;left:18%;top:70%;color:#38bdf8">●</span></div><div style="position:absolute;top:0;left:-42%;color:#fff;font-size:1.5cqw">❄ ❄</div>'},
+szilveszter:{greet:'B.Ú.É.K.!',decor:'<div style="position:absolute;right:-56%;bottom:2%;font-size:4.2cqw;transform:rotate(10deg)">🥂</div><div style="position:absolute;left:-50%;bottom:6%;font-size:3.2cqw;transform:rotate(-12deg)">🍾</div><div style="position:absolute;top:-14%;left:-34%;color:#facc15;font-size:2.2cqw">✦</div><span style="position:absolute;top:22%;left:4%;width:.55cqw;height:1cqw;background:#ff2e63;transform:rotate(24deg)"></span><span style="position:absolute;top:8%;right:16%;width:.55cqw;height:1cqw;background:#facc15;transform:rotate(-30deg)"></span><span style="position:absolute;bottom:30%;left:-8%;width:.55cqw;height:1cqw;background:#38bdf8;transform:rotate(48deg)"></span>'},
+valentin:{greet:'Boldog Valentin-napot!',decor:'<div style="position:absolute;right:-54%;bottom:0;font-size:4cqw">🌹</div><div style="position:absolute;left:-52%;bottom:4%;font-size:3cqw">🍫</div><div style="position:absolute;top:-4%;right:-30%;color:#ff2e63;font-size:3.4cqw">♥</div><div style="position:absolute;top:28%;left:-36%;color:#ff8fa5;font-size:2.1cqw">♥</div>'}};
+window.applySeasonalTheme=function(name){var t=window.C1_SEASONAL[name]||window.C1_SEASONAL.alap;window.c1SeasonalTheme=name in window.C1_SEASONAL?name:'alap';
+document.body.classList.remove('c1-theme-mikulas','c1-theme-karacsony','c1-theme-szilveszter','c1-theme-valentin');
+if(window.c1SeasonalTheme!=='alap')document.body.classList.add('c1-theme-'+window.c1SeasonalTheme);
+document.querySelectorAll('.tv-watermark-anchor').forEach(function(w){w.style.position=w.style.position||'absolute';var d=w.querySelector('.c1-seasonal-decor');if(!d){d=document.createElement('div');d.className='c1-seasonal-decor';w.appendChild(d);}d.innerHTML=t.decor;
+var g=w.querySelector('.c1-seasonal-greeting');if(!g){g=document.createElement('div');g.className='c1-seasonal-greeting';w.appendChild(g);}g.textContent=t.greet;});
+document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList.toggle('active-toggle',b.getAttribute('data-seasonal-btn')===window.c1SeasonalTheme);});};
+</script>
 </body>
 </html>
