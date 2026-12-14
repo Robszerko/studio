@@ -533,6 +533,9 @@
         transition: bottom 0.2s ease, right 0.2s ease, opacity 0.4s ease, transform 0.4s ease; z-index: 2147483647 !important;
     }
     .tv-age-rating-container.rating-visible { opacity: var(--rating-opacity-val, 0.95); transform: scale(1); }
+    .ai-pick-badge { position:absolute; top:18px; left:18px; z-index:60; display:none; align-items:center; gap:9px; padding:7px 15px 7px 10px; border-radius:999px; background:rgba(10,10,24,.82); border:1px solid rgba(56,189,248,.75); color:#fff; font-family:'Outfit',sans-serif; font-size:15px; font-weight:900; letter-spacing:1.6px; pointer-events:none; }
+    .ai-pick-badge.visible { display:flex; }
+    .ai-pick-badge svg { width:24px; height:24px; flex:0 0 auto; }
     .nmhh-ring {
         width: var(--rating-size-val, 3.8cqw); height: var(--rating-size-val, 3.8cqw); min-width: 28px; min-height: 28px;
         border-radius: 50%; display: flex; align-items: center; justify-content: center; background: transparent;
@@ -1264,6 +1267,7 @@
             </div>
 
             <!-- 🟡 KORHATÁRKARIKA -->
+            <div class="ai-pick-badge" id="ai-pick-badge"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 13c1-5 5-8 10-9-1 5-4 8-9 9" fill="#22c55e"/><path d="M24 14c0-4 2-7 5-9" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/><rect x="7" y="14" width="34" height="27" rx="13" fill="#e11d48"/><rect x="12" y="19" width="24" height="17" rx="8" fill="#111827"/><circle cx="19" cy="27" r="3" fill="#38bdf8"/><circle cx="29" cy="27" r="3" fill="#38bdf8"/><path d="M20 33c2.5 1.8 5.5 1.8 8 0" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round"/><rect x="3" y="24" width="4" height="9" rx="2" fill="#9f1239"/><rect x="41" y="24" width="4" height="9" rx="2" fill="#9f1239"/></svg>AI VÁLASZT</div>
             <div class="tv-age-rating-container" id="tv-age-rating-container">
                 <div class="nmhh-ring ring-yellow" id="nmhh-ring-box"><span class="nmhh-number" id="nmhh-number-text">12</span></div>
             </div>
@@ -1830,6 +1834,8 @@
     const c1CardTitle = document.getElementById('c1-card-title');
 
     const ageRatingContainer = document.getElementById('tv-age-rating-container');
+    const aiPickBadge = document.getElementById('ai-pick-badge');
+    function updateAiPickBadge(clip) { if (aiPickBadge) aiPickBadge.classList.toggle('visible', Boolean(clip && clip.aiPick && isTvBroadcasting)); }
     const nmhhRingBox = document.getElementById('nmhh-ring-box');
     const nmhhNumberText = document.getElementById('nmhh-number-text');
     const colorbarLayer = document.getElementById('tv-colorbar-layer');
@@ -2726,6 +2732,7 @@
 
         const previousClipIndex = currentClipIndex;
         currentClipIndex = nextIdx;
+        updateAiPickBadge(newClip);
 
         currentAgeRating = newClip.rating || '12';
         updateAgeRatingBadgeUI();
@@ -3957,6 +3964,7 @@
             }
         }
         currentClipIndex = foundIdx;
+        updateAiPickBadge(clip);
         playbackSessionId++;
         resetTrackGraphicsState();
 
@@ -5651,14 +5659,19 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (localSchedCache) weekSchedules = localSchedCache;
     } catch(e){}
 
-    await loadR2Library();
-    await loadExternalLibrary();
-
-    const cloud = await safeFetchJson(`${WORKER_URL}/api/radio/settings?_t=${Date.now()}`);
+    // Azonnali kep frissiteskor: a helyi kanonikus menetrendbol rogton
+    // indulunk a faliora szerinti klippel, nem varjuk meg a konyvtarakat.
+    // A felho betoltese utan ujraszinkronizalunk; ugyanaz a klip nem indul ujra.
+    if (isTvBroadcasting && weekSchedules[getSelectedDateKey(0)]?.length) {
+        syncToCurrentWallClockTime().catch(() => {});
+    }
+    const [, , cloud, cloudSched] = await Promise.all([
+        loadR2Library(),
+        loadExternalLibrary(),
+        safeFetchJson(`${WORKER_URL}/api/radio/settings?_t=${Date.now()}`),
+        safeFetchJson(`${WORKER_URL}/api/radio/schedule?_t=${Date.now()}`)
+    ]);
     if (cloud) applyLoadedBroadcastSettings(cloud);
-
-    // 🌐 2. LEZÁRT FELHŐS ADÁSMENET LETÖLTÉSE
-    const cloudSched = await safeFetchJson(`${WORKER_URL}/api/radio/schedule?_t=${Date.now()}`);
     if (cloudSched && typeof cloudSched === 'object' && Object.keys(cloudSched).length > 0) {
         // Napokra osszefesulve: a felhö a kanonikus, a helyi csak hianyzo napot potol.
         const mergedSched = {};
@@ -5678,6 +5691,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
     canonicalWeekSchedules = cloneScheduleData(weekSchedules);
     scheduleInitialLoadDone = true;
+    if (isTvBroadcasting) syncToCurrentWallClockTime().catch(() => {});
     if (dirtyScheduleDays.size > 0) await saveWeekSchedules();
 
     // Éjféli híradó alapértelmezetten KI. A felhőben tárolt adástervet nem töröljük
