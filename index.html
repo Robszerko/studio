@@ -220,7 +220,7 @@
     .tv-video-deck {
         position: absolute; top: 0; left: 0; width: 100%; height: 100%;
         object-fit: contain; background: transparent; z-index: 2; opacity: 0;
-        pointer-events: none; transition: opacity .6s ease-out;
+        pointer-events: none; transition: opacity .9s ease-in-out;
         will-change: opacity; border: none !important; outline: none !important;
     }
     .tv-video-deck.incoming-top { opacity: 1; z-index: 6; }
@@ -806,7 +806,7 @@
     body.eco-lite-mode .master-header,
     body.eco-lite-mode .tv-screen-wrapper { box-shadow: none !important; }
     body.eco-lite-mode .tv-ambient-blur-canvas { display: none !important; }
-    body.eco-lite-mode .tv-video-deck { transition: opacity .08s linear !important; }
+    body.eco-lite-mode .tv-video-deck { transition: opacity .45s linear !important; }
     body.eco-lite-mode .tv-cherry-track-card,
     body.eco-lite-mode .tv-epg-guide-banner,
     body.eco-lite-mode .tv-bottom-news-crawler,
@@ -1281,7 +1281,7 @@
             </div>
 
             <!-- 🟡 KORHATÁRKARIKA -->
-            <div class="ai-pick-badge" id="ai-pick-badge"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 13c1-5 5-8 10-9-1 5-4 8-9 9" fill="#22c55e"/><path d="M24 14c0-4 2-7 5-9" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/><rect x="7" y="14" width="34" height="27" rx="13" fill="#e11d48"/><rect x="12" y="19" width="24" height="17" rx="8" fill="#111827"/><circle cx="19" cy="27" r="3" fill="#38bdf8"/><circle cx="29" cy="27" r="3" fill="#38bdf8"/><path d="M20 33c2.5 1.8 5.5 1.8 8 0" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round"/><rect x="3" y="24" width="4" height="9" rx="2" fill="#9f1239"/><rect x="41" y="24" width="4" height="9" rx="2" fill="#9f1239"/></svg>AI VÁLASZT</div>
+            <div class="ai-pick-badge" id="ai-pick-badge"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 13c1-5 5-8 10-9-1 5-4 8-9 9" fill="#22c55e"/><path d="M24 14c0-4 2-7 5-9" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/><rect x="7" y="14" width="34" height="27" rx="13" fill="#e11d48"/><rect x="12" y="19" width="24" height="17" rx="8" fill="#111827"/><circle cx="19" cy="27" r="3" fill="#38bdf8"/><circle cx="29" cy="27" r="3" fill="#38bdf8"/><path d="M20 33c2.5 1.8 5.5 1.8 8 0" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round"/><rect x="3" y="24" width="4" height="9" rx="2" fill="#9f1239"/><rect x="41" y="24" width="4" height="9" rx="2" fill="#9f1239"/></svg><span id="ai-pick-badge-label">AI VÁLASZT</span></div>
             <div class="tv-age-rating-container" id="tv-age-rating-container">
                 <div class="nmhh-ring ring-yellow" id="nmhh-ring-box"><span class="nmhh-number" id="nmhh-number-text">12</span></div>
             </div>
@@ -1656,6 +1656,12 @@
         <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:0.70rem; color:#fff;">🌙 AI Night éjszakai program:</span><button class="btn-act active-toggle" id="btn-toggle-ai-night" onclick="toggleAiNight()" style="font-size:0.7rem; padding:3px 10px;">BE</button></div>
         <span style="font-size:0.65rem; color:var(--text-muted);">Bekapcsolva az üres éjszakai sávot az AI-készlet tölti fel (Internet Archive, max 5 perces, a normál készletben nem szereplő dalok). A már beírt éjszakai blokkot soha nem írja felül és nem törli.</span>
     </div>
+
+    <div style="background:var(--card-sub); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:8px;">
+        <span style="font-size:0.75rem; font-weight:800; color:#fff;">☀️ CHERRY AI DAILY (06:00:10–12:00, cherry1music-ra is szinkronizál):</span>
+        <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:0.70rem; color:#fff;">🍒 AI Daily délelőtti slágerprogram:</span><button class="btn-act active-toggle" id="btn-toggle-ai-daily" onclick="toggleAiDaily()" style="font-size:0.7rem; padding:3px 10px;">BE</button></div>
+        <span style="font-size:0.65rem; color:var(--text-muted);">Bekapcsolva újonnan generált napokon 06:00:10–12:00 között ismert magyar és külföldi világslágerek mennek (max 5 perces, a saját készletben és az AI Nightban nem szereplő dalok), 12:00-tól a saját rotáció. Rögzített napokat nem ír felül.</span>
+    </div>
     <button class="btn-act" style="background:var(--cherry-red); color:#fff; font-size:0.85rem; padding:10px; border:none; font-weight:800; border-radius:10px;" onclick="saveAllPositionsToCloud()">
         💾 Mentés és Felhő-Szinkronizálás
     </button>
@@ -1741,6 +1747,40 @@
     let enableAiNight = true;
     const AI_NIGHT_END_SEC = 21600; // 06:00:00
     let aiNightPoolPromise = null;
+    let enableAiDaily = true;
+    const AI_DAILY_START_SEC = 21610; // 06:00:10
+    const AI_DAILY_END_SEC = 43200; // 12:00:00
+    let aiDailyPoolPromise = null;
+    function aiBlockLabel(clip) {
+        if (!clip || !clip.aiPick) return 'MOST SZÓL';
+        return clip.aiBlock === 'Cherry AI Daily' ? '☀️ CHERRY AI DAILY' : 'AI VÁLASZT';
+    }
+    function applyAiDailyButton() {
+        const btn = document.getElementById('btn-toggle-ai-daily');
+        if (btn) { btn.textContent = enableAiDaily ? 'BE' : 'KI'; btn.className = enableAiDaily ? 'btn-act active-toggle' : 'btn-act'; }
+    }
+    function toggleAiDaily() {
+        enableAiDaily = !enableAiDaily;
+        applyAiDailyButton();
+        syncBroadcastSettingsToCloud();
+        log(enableAiDaily
+            ? '☀️ Cherry AI Daily BE: újonnan generált napokon 06:00:10–12:00 között ismert magyar és külföldi slágerek mennek, 12:00-tól a saját rotáció. Rögzített napokat nem írok felül.'
+            : '☀️ Cherry AI Daily KI: újonnan generált napokon délelőtt is a saját rotáció megy. A már beírt blokkot nem törlöm.', 'info');
+    }
+    function loadAiDailyPool() {
+        if (Array.isArray(window.C1_AI_DAILY_POOL) && window.C1_AI_DAILY_POOL.length > 0) {
+            return Promise.resolve(window.C1_AI_DAILY_POOL);
+        }
+        if (aiDailyPoolPromise) return aiDailyPoolPromise;
+        aiDailyPoolPromise = new Promise(resolve => {
+            const script = document.createElement('script');
+            script.src = 'ai-daily-pool.js?v=20261214h';
+            script.onload = () => resolve(Array.isArray(window.C1_AI_DAILY_POOL) ? window.C1_AI_DAILY_POOL : []);
+            script.onerror = () => { aiDailyPoolPromise = null; resolve([]); };
+            document.head.appendChild(script);
+        });
+        return aiDailyPoolPromise;
+    }
     function applyAiNightButton() {
         const btn = document.getElementById('btn-toggle-ai-night');
         if (btn) { btn.textContent = enableAiNight ? 'BE' : 'KI'; btn.className = enableAiNight ? 'btn-act active-toggle' : 'btn-act'; }
@@ -1926,7 +1966,12 @@
 
     const ageRatingContainer = document.getElementById('tv-age-rating-container');
     const aiPickBadge = document.getElementById('ai-pick-badge');
-    function updateAiPickBadge(clip) { if (aiPickBadge) aiPickBadge.classList.toggle('visible', Boolean(clip && clip.aiPick && isTvBroadcasting)); }
+    function updateAiPickBadge(clip) {
+        if (!aiPickBadge) return;
+        aiPickBadge.classList.toggle('visible', Boolean(clip && clip.aiPick && isTvBroadcasting));
+        const lbl = document.getElementById('ai-pick-badge-label');
+        if (lbl && clip && clip.aiPick) lbl.textContent = clip.aiBlock === 'Cherry AI Daily' ? '☀️ CHERRY AI DAILY' : '🌙 AI VÁLASZT';
+    }
     const nmhhRingBox = document.getElementById('nmhh-ring-box');
     const nmhhNumberText = document.getElementById('nmhh-number-text');
     const colorbarLayer = document.getElementById('tv-colorbar-layer');
@@ -2402,9 +2447,9 @@
         deckElement.volume = (targetVol === null ? deckTargetVolume(deckElement) : targetVol);
     }
 
-    function performAudioCrossfade(outDeck, inDeck, durationMs = 420) {
+    function performAudioCrossfade(outDeck, inDeck, durationMs = 900) {
         if (audioFadeInterval) clearInterval(audioFadeInterval);
-        const steps = 10;
+        const steps = 18;
         const stepTime = durationMs / steps;
         let step = 0;
 
@@ -2414,8 +2459,8 @@
         audioFadeInterval = setInterval(() => {
             step++;
             const progress = step / steps;
-            if (outDeck) outDeck.volume = Math.max(0, masterVolume * (1 - progress));
-            if (inDeck) inDeck.volume = Math.min(deckTargetVolume(inDeck), deckTargetVolume(inDeck) * progress);
+            if (outDeck) outDeck.volume = Math.max(0, masterVolume * Math.cos(progress * Math.PI / 2));
+            if (inDeck) inDeck.volume = Math.min(deckTargetVolume(inDeck), deckTargetVolume(inDeck) * Math.sin(progress * Math.PI / 2));
 
             if (step >= steps) {
                 clearInterval(audioFadeInterval);
@@ -2778,7 +2823,7 @@
             // 1. A klip elején 5 mp után beúszik a címkártya:
             if (curTime >= 5.0 && curTime < 13.0 && !introTriggeredForTrack) {
                 introTriggeredForTrack = true;
-                setCherryTrackCard(curClip.aiPick ? "AI VÁLASZT" : "MOST SZÓL", curClip.title, null, false);
+                setCherryTrackCard(aiBlockLabel(curClip), curClip.title, null, false);
                 showCherryTrackCard();
                 setTimeout(() => {
                     if (introTriggeredForTrack && outroStep === 0) hideCherryTrackCard();
@@ -2833,7 +2878,7 @@
         const nextClip = schedule[(currentClipIndex + 1) % schedule.length];
         const laterClip = schedule[(currentClipIndex + 2) % schedule.length];
 
-        setCherryTrackCard(curClip.aiPick ? "AI VÁLASZT" : "MOST SZÓL", curClip.title, null, false);
+        setCherryTrackCard(aiBlockLabel(curClip), curClip.title, null, false);
         showCherryTrackCard();
 
         outroStepTimer = setTimeout(() => {
@@ -2986,15 +3031,9 @@
 
             // A régi deck addig marad képen, amíg az új ténylegesen el nem indul.
             // Ha a régi klip már természetesen véget ért, nem halkítunk rá még 2-3 másodpercet.
-            if (currentDeck.ended || currentDeck.paused) {
-                if (audioFadeInterval) { clearInterval(audioFadeInterval); audioFadeInterval = null; }
-                incomingDeck.muted = false;
-                incomingDeck.volume = masterVolume;
-                currentDeck.volume = 0;
-                currentDeck.muted = true;
-            } else {
-                performAudioCrossfade(currentDeck, incomingDeck, 420);
-            }
+            // TV-szeru atusztatas: az uj kep a regi felett uszik be (opacity,
+            // nincs fekete), a hang egyenlo teljesitmenyu crossfade-del valt.
+            performAudioCrossfade(currentDeck, incomingDeck, 900);
 
             setTimeout(() => {
                 currentDeck.classList.remove('active'); incomingDeck.classList.remove('incoming-top');
@@ -3002,7 +3041,7 @@
                 isVideoTransitioning = false;
                 incomingDeckPreloaded = false;
                 applyDaypartTheme(newClip.cat || getDaypartKeyForHour(getBudapestNow().getHours()));
-            }, 720);
+            }, 950);
 
             if (stingerCurtain) {
                 stingerCurtain.className = 'stinger-wipe-curtain wipe-out';
@@ -3087,6 +3126,16 @@
             return;
         }
 
+        // Sima klipveg: az atusztatas kb. 1 mp-cel a faliora szerinti vege
+        // elott indul, igy a fade pontosan a valtasra fejezodik be, nincs
+        // hirtelen vagas es nincs fekete kep.
+        const nextClipEarly = schedule[(currentClipIndex + 1) % schedule.length];
+        if (!curClip.isLiveStream && !curClip.isNews && !curClip.isSpecialLink && activeDeck &&
+            nextClipEarly && !nextClipEarly.isNews && !nextClipEarly.isSpecialLink &&
+            curSec >= Number(curClip.endSec || 0) - 1 && curSec < Number(curClip.endSec || 0)) {
+            advanceToNextScheduledClip();
+            return;
+        }
         // Biztonsági őr az onended esemény mellé: csak a média tényleges végén vált.
         if (!curClip.isLiveStream && !curClip.isNews && !curClip.isSpecialLink && activeDeck &&
             ((activeDeck.ended && curSec >= Number(curClip.endSec || 0) - 1) ||
@@ -3669,7 +3718,7 @@
             introTriggeredForTrack = true;
             const clip = (weekSchedules[getSelectedDateKey(0)] || [])[currentClipIndex];
             if (clip) {
-                setCherryTrackCard(clip.aiPick ? "AI VÁLASZT" : "MOST SZÓL", clip.title, null, false);
+                setCherryTrackCard(aiBlockLabel(clip), clip.title, null, false);
                 showCherryTrackCard();
             }
             setTimeout(hideCherryTrackCard, 7000);
@@ -5157,6 +5206,34 @@
             if (aiPool.length > 0) log(`🤖 AI Night készlet: ${aiPool.length} dal (max 5:00, a normál készletben nem szerepelnek).`, 'success');
         }
 
+        // Cherry AI Daily keszlet: ismert magyar es kulfoldi slageerek,
+        // max 5 perces, a normal es az AI Night keszletben nem szereplo dalok.
+        let aiDailyPool = [];
+        if (enableAiDaily && startSec < AI_DAILY_END_SEC && generateEndSec > AI_DAILY_START_SEC) {
+            const rawDailyPool = await loadAiDailyPool();
+            const normalTitleKeys = new Set();
+            pool.forEach(c => { const tk = getClipTitleIdentity(c); if (tk) normalTitleKeys.add(tk); });
+            aiPool.forEach(c => { const tk = getClipTitleIdentity(c); if (tk) normalTitleKeys.add(tk); });
+            aiDailyPool = deduplicateRotationPool((rawDailyPool || [])
+                .filter(it => it && it.url && Number(it.duration) > 0 && Number(it.duration) <= 300)
+                .map(it => ({ ...it, rating: it.rating || '12', folder: 'ai', isHfKlip: false })))
+                .filter(it => { const tk = getClipTitleIdentity(it); return !tk || !normalTitleKeys.has(tk); });
+            aiDailyPool.forEach(c => {
+                c._identityKeys = getClipIdentityKeys(c);
+                c._artistKey = parseArtistAndTitle(c.title).artist.toLowerCase();
+                c._rotDuration = Math.max(30, Math.min(300, Number(c.duration) || 180));
+                let prev = null, next = null;
+                c._identityKeys.forEach(k => {
+                    if (prevAbsByKey[k] !== undefined && (prev === null || prevAbsByKey[k] > prev)) prev = prevAbsByKey[k];
+                    if (nextAbsByKey[k] !== undefined && (next === null || nextAbsByKey[k] < next)) next = nextAbsByKey[k];
+                });
+                c._prevAbs = prev;
+                c._nextAbs = next;
+                c._tie = createDateSeedPrng(seedVal + '|aidaily|' + (c._identityKeys[0] || c.url))();
+            });
+            if (aiDailyPool.length > 0) log(`☀️ AI Daily készlet: ${aiDailyPool.length} ismert sláger (max 5:00, a saját és AI Night készletben nem szerepelnek).`, 'success');
+        }
+
         let generatedCount = 0;
         while (startSec < generateEndSec) {
             const hour = Math.floor(startSec / 3600);
@@ -5181,13 +5258,40 @@
                 continue;
             }
 
+            // 06:00:00-06:00:10: rovid AI Daily azonosito, hogy a blokk
+            // pontosan 06:00:10-kor induljon (hirblokk eseten ez kimarad).
+            if (enableAiDaily && aiDailyPool.length > 0 && startSec >= AI_NIGHT_END_SEC && startSec < AI_DAILY_START_SEC) {
+                schedule.push({
+                    id: `aidaily_ident_${startSec}`,
+                    title: 'Cherry1 - Cherry AI Daily',
+                    url: customNewsBgVideoUrl,
+                    cat: getDaypartKeyForHour(6),
+                    rating: '12',
+                    duration: AI_DAILY_START_SEC - startSec,
+                    startSec: startSec,
+                    endSec: AI_DAILY_START_SEC,
+                    startTimeStr: formatSecToHMS(startSec),
+                    endTimeStr: formatSecToHMS(AI_DAILY_START_SEC),
+                    folder: 'ai',
+                    isHfKlip: false,
+                    aiPick: true,
+                    aiBlock: 'Cherry AI Daily',
+                    source: 'Internet Archive'
+                });
+                startSec = AI_DAILY_START_SEC;
+                continue;
+            }
             const inAiNightSlot = enableAiNight && aiPool.length > 0 && startSec < AI_NIGHT_END_SEC;
+            const inAiDailySlot = !inAiNightSlot && enableAiDaily && aiDailyPool.length > 0 &&
+                startSec >= AI_DAILY_START_SEC && startSec < AI_DAILY_END_SEC;
             const slotBoundarySec = inAiNightSlot
                 ? Math.min(getNextNewsBoundarySec(startSec), AI_NIGHT_END_SEC)
-                : getNextNewsBoundarySec(startSec);
+                : inAiDailySlot
+                    ? Math.min(getNextNewsBoundarySec(startSec), AI_DAILY_END_SEC)
+                    : getNextNewsBoundarySec(startSec);
             const remainingUntilFixedEvent = Math.max(1, Math.min(slotBoundarySec, generateEndSec) - startSec);
             const startAbs = targetStartAbs + startSec;
-            const sourcePool = inAiNightSlot ? aiPool : pool;
+            const sourcePool = inAiNightSlot ? aiPool : inAiDailySlot ? aiDailyPool : pool;
             // Aznap ismetles csak akkor lehet, ha a teljes keszlet mar lement aznap.
             let candidates = sourcePool.filter(clip => !clip._identityKeys.some(k => usedTodayKeys.has(k)));
             const reuseMode = candidates.length === 0;
@@ -5235,13 +5339,14 @@
 
             const realDur = Math.max(1, Math.min(chosenClip._rotDuration, remainingUntilFixedEvent));
             const clipEnd = startSec + realDur;
-            const isAiPick = Boolean(inAiNightSlot);
+            const isAiPick = Boolean(inAiNightSlot || inAiDailySlot);
+            const aiBlockName = inAiDailySlot ? 'Cherry AI Daily' : 'Cherry AI Night';
             schedule.push({
-                id: isAiPick ? `ai_${startSec}` : `c_${startSec}`,
+                id: inAiDailySlot ? `aidaily_${startSec}` : isAiPick ? `ai_${startSec}` : `c_${startSec}`,
                 ...(chosenClip.filename ? { filename: chosenClip.filename } : {}),
                 title: chosenClip.title,
                 url: getCanonicalStreamUrl(chosenClip.filename, chosenClip.url),
-                cat: isAiPick ? 'ejjel' : getDaypartKeyForHour(Math.min(23, Math.floor(startSec / 3600))),
+                cat: inAiNightSlot ? 'ejjel' : getDaypartKeyForHour(Math.min(23, Math.floor(startSec / 3600))),
                 rating: chosenClip.rating || '12',
                 duration: realDur,
                 startSec: startSec,
@@ -5250,7 +5355,7 @@
                 endTimeStr: formatSecToHMS(clipEnd),
                 folder: isAiPick ? 'ai' : (chosenClip.folder || (chosenClip.isHfKlip ? 'klippek' : 'r2')),
                 isHfKlip: isAiPick ? false : Boolean(chosenClip.isHfKlip),
-                ...(isAiPick ? { aiPick: true, aiBlock: 'Cherry AI Night', source: 'Internet Archive' } : {}),
+                ...(isAiPick ? { aiPick: true, aiBlock: aiBlockName, source: 'Internet Archive' } : {}),
                 ...(Number.isFinite(Number(chosenClip.loudnessGain)) && Number(chosenClip.loudnessGain) > 0
                     ? { loudnessGain: Number(chosenClip.loudnessGain) } : {})
             });
@@ -5378,7 +5483,10 @@
 
             let typeLabel = '';
             let typeColor = '';
-            if (item.isNews) {
+            if (item.aiPick) {
+                typeLabel = item.aiBlock === 'Cherry AI Daily' ? '☀️ AI DAILY' : '🤖 AI KLIP';
+                typeColor = item.aiBlock === 'Cherry AI Daily' ? '#fbbf24' : '#38bdf8';
+            } else if (item.isNews) {
                 typeLabel = '📰 HÍRADÓ';
                 typeColor = '#38bdf8';
             } else if (item.isSpecialLink) {
@@ -5710,6 +5818,7 @@ async function syncBroadcastSettingsToCloud() {
             enable_daytime_news: enableDaytimeNews,
             enable_midnight_news: enableMidnightNews,
             enable_ai_night: enableAiNight,
+            enable_ai_daily: enableAiDaily,
             news_start: newsStartTime,
             news_end: newsEndTime,
             rating_pos_b: document.getElementById('rng-pos-bottom')?.value || "2.0",
@@ -5809,6 +5918,10 @@ function applyLoadedBroadcastSettingsInner(data) {
     if (data.enable_ai_night !== undefined) {
         enableAiNight = Boolean(data.enable_ai_night);
         applyAiNightButton();
+    }
+    if (data.enable_ai_daily !== undefined) {
+        enableAiDaily = Boolean(data.enable_ai_daily);
+        applyAiDailyButton();
     }
     if (data.enable_daytime_news !== undefined) {
         enableDaytimeNews = Boolean(data.enable_daytime_news);
@@ -5972,6 +6085,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         renderBroadcastRundown();
     }
     applyAiNightButton();
+    applyAiDailyButton();
     // Csak ures ejszakai savot toltunk fel; beirt blokkot nem irunk felul.
     ensureAiNightSchedules().catch(() => {});
 
@@ -5990,7 +6104,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     setInterval(syncServerTimeWithWorker, 5 * 60 * 1000); // 5 percenként NTP újraszinkron
 });
 </script>
-<script src="overlay.js?v=20261214f"></script>
+<script src="overlay.js?v=20261214h"></script>
 
 
 <style>

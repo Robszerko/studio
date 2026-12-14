@@ -177,7 +177,7 @@ function bootSync(){
     document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")pollSettings();});
   }
 }
-function boot(){bootSync();apply();buildNewClock();raiseOsd();setInterval(tickNewClock,500);[300,1000,2500].forEach(function(t){setTimeout(function(){apply();raiseOsd();},t);});
+function boot(){bootSync();apply();buildNewClock();raiseOsd();setInterval(function(){var ov=document.getElementById("tv-station-clock-overlay");if(ov&&ov.classList.contains("active")&&document.visibilityState==="visible")tickNewClock();},250);[300,1000,2500].forEach(function(t){setTimeout(function(){apply();raiseOsd();},t);});
   ["fullscreenchange","webkitfullscreenchange"].forEach(function(ev){document.addEventListener(ev,function(){raiseOsd();requestAnimationFrame(raiseOsd);setTimeout(raiseOsd,120);});});
   document.querySelectorAll(".tv-video-deck").forEach(function(deck){
     new MutationObserver(function(){if(document.fullscreenElement||document.webkitFullscreenElement)raiseOsd();})
@@ -187,7 +187,13 @@ function boot(){bootSync();apply();buildNewClock();raiseOsd();setInterval(tickNe
     if(need&&!document.querySelector(".c1-card-notes"))apply();});
   if(document.body)obs.observe(document.body,{childList:true,subtree:true});}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
-window.CHERRY1_OVERLAY={apply:apply,applySettings:applySettings,pollSettings:pollSettings,version:"2026-12-14f-realtime"};
+var perfCss=document.createElement("style");perfCss.id="c1-perf-20261214h";perfCss.textContent=
+".tv-video-deck{background:transparent!important;transition:opacity .9s ease-in-out!important;will-change:auto!important}"+
+"body.c1-eco .tv-video-deck,body.eco-lite-mode .tv-video-deck{transition:opacity .45s linear!important}"+
+"body.c1-eco .tv-cherry-track-card,body.c1-eco .tv-epg-guide-banner,body.c1-eco .tv-bottom-news-crawler,body.c1-eco .weather-card-rich{box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}"+
+".tv-ambient-blur-canvas{display:none!important}";
+document.head.appendChild(perfCss);
+window.CHERRY1_OVERLAY={apply:apply,applySettings:applySettings,pollSettings:pollSettings,version:"2026-12-14h-aidaily-perf"};
 })();
 
 /* ===== 2026-12-13f: kartya-azonositas, uj ora, realtime idojaras ===== */
@@ -356,12 +362,12 @@ function watchNewsFade(){
 }
 function bootBig(){
   normalizeCard();buildClock();tickClock();
-  setInterval(function(){tickClock();watchNewsFade();
+  setInterval(function(){if(document.visibilityState!=="visible")return;tickClock();watchNewsFade();
     var clk=document.getElementById("tv-station-clock-overlay"),mag=document.getElementById("tv-hourly-news-magazine");
     var active=(clk&&clk.classList.contains("active"))||(mag&&mag.classList.contains("active"));
     if(active&&Date.now()-wxAt>120000)fetchWeather().then(renderWeather);
   },500);
-  setInterval(normalizeCard,4000);
+  setInterval(normalizeCard,8000);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bootBig);else bootBig();
 window.CHERRY1_BIGDEV={normalizeCard:normalizeCard,fetchWeather:fetchWeather,version:"2026-12-13g"};
@@ -553,7 +559,7 @@ function boot(){
  var saved=null;try{saved=localStorage.getItem("c1-seasonal-theme");}catch(e){}
  if(saved&&saved!=="alap"&&typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(saved);
  decorateAll();
- setInterval(function(){ensureThemes();wrapApply();injectButtons();decorateAll();},4000);
+ setInterval(function(){if(document.visibilityState!=="visible")return;ensureThemes();wrapApply();injectButtons();decorateAll();},15000);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 window.CHERRY1_HOLIDAY={decorateAll:decorateAll,version:"2026-12-14e"};
