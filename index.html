@@ -5605,6 +5605,7 @@ async function syncBroadcastSettingsToCloud() {
             show_card: osdVisibility.card,
             show_crawler: osdVisibility.crawler,
             show_clock: osdVisibility.clock,
+            seasonal_theme: window.c1SeasonalTheme || (function(){try{return localStorage.getItem('c1-seasonal-theme')||'alap';}catch(e){return 'alap';}})(),
             news_bg_url: customNewsBgVideoUrl,
             midnight_bg_url: customMidnightBgVideoUrl,
             updatedAt: new Date().toISOString()
@@ -5861,7 +5862,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     setInterval(syncServerTimeWithWorker, 5 * 60 * 1000); // 5 percenként NTP újraszinkron
 });
 </script>
-<script src="overlay.js?v=20261213i"></script>
+<script src="overlay.js?v=20261214d"></script>
 
 <script>
 (function(){function tick(){var c=document.getElementById('tv-cherry-track-card');if(!c)return;

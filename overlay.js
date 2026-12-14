@@ -466,3 +466,82 @@ function boot(){tickRealtime();setInterval(tickRealtime,1000);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 window.CHERRY1_PERFCARD={tickRealtime:tickRealtime,version:"2026-12-13i"};
 })();
+
+/* ===== 2026-12-14d: dalkartya javitas + unnepi logok mindenhol ===== */
+(function(){
+"use strict";
+var css=document.createElement("style");css.id="c1-cardfix-css";css.textContent=`
+.tv-cherry-track-card{overflow:hidden!important;align-items:center!important;right:max(11cqw,calc(var(--rating-right-val,2.8cqw) + var(--rating-size-val,3.8cqw) + 3.2cqw))!important}
+.tv-cherry-track-card>.c1-card-notes{position:relative!important;right:auto!important;top:auto!important;transform:none!important;order:2!important;width:9cqw!important;min-width:78px!important;max-width:150px!important;opacity:1!important;overflow:hidden!important;align-self:center!important}
+.tv-cherry-track-card>.c1-card-notes svg{display:block!important;width:100%!important;height:auto!important}
+.c1-card-meta-row{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:.5cqw!important;position:static!important;transform:none!important;overflow:visible!important}
+.c1-card-tag{position:static!important;transform:none!important;display:inline-flex!important;align-items:center!important;white-space:nowrap!important;font-size:clamp(.5rem,.65cqw,.75rem)!important;line-height:1.2!important;padding:.16cqw .6cqw!important;border-radius:999px!important}
+.c1-card-time{display:none!important}
+.c1-card-right{padding-right:.4cqw!important}
+.c1-card-realtime{display:block!important}
+body.c1-theme-husvet .tv-cherry-track-card{background:linear-gradient(100deg,rgba(46,32,8,.97),rgba(16,28,20,.96))!important}
+body.c1-theme-halloween .tv-cherry-track-card{background:linear-gradient(100deg,rgba(42,18,4,.97),rgba(14,10,28,.96))!important}
+@media(max-width:760px){.tv-cherry-track-card{right:max(5cqw,calc(var(--rating-right-val,2.8cqw) + var(--rating-size-val,3.8cqw) + 2.2cqw))!important}}
+`;
+document.head.appendChild(css);
+var BADGE={mikulas:"🎅",karacsony:"🎄",szilveszter:"🥂",valentin:"🌹",husvet:"🐣",halloween:"🎃"};
+function ensureThemes(){
+ if(!window.C1_SEASONAL)window.C1_SEASONAL={alap:{greet:"",decor:""}};
+ if(!window.C1_SEASONAL.husvet)window.C1_SEASONAL.husvet={greet:"Kellemes Húsvéti Ünnepeket!",decor:'<div style="position:absolute;right:-50%;bottom:0;font-size:3.6cqw">🐣</div><div style="position:absolute;left:-48%;bottom:4%;font-size:3cqw">🌷</div>'};
+ if(!window.C1_SEASONAL.halloween)window.C1_SEASONAL.halloween={greet:"Boldog Halloweent!",decor:'<div style="position:absolute;right:-50%;bottom:0;font-size:3.6cqw">🎃</div><div style="position:absolute;left:-48%;top:0;font-size:2.6cqw">🦇</div>'};
+}
+function decorateAll(){
+ var theme=window.c1SeasonalTheme||"alap";
+ document.querySelectorAll(".c1-master-logo-svg,.bnc-logo-box,.c1-card-emblem,.stinger-logo,.c1-epg-emblem").forEach(function(el){
+  var old=el.querySelector(".c1-holiday-badge");
+  if(!BADGE[theme]){if(old)old.remove();el.dataset.c1Holiday="alap";return;}
+  if(el.dataset.c1Holiday===theme&&old)return;
+  if(old)old.remove();
+  el.dataset.c1Holiday=theme;
+  el.insertAdjacentHTML("beforeend",'<text class="c1-holiday-badge" x="86" y="30" font-size="24" text-anchor="middle">'+BADGE[theme]+'</text>');
+ });
+}
+function wrapApply(){
+ if(typeof window.applySeasonalTheme!=="function"||window.applySeasonalTheme.c1Wrapped)return;
+ var orig=window.applySeasonalTheme;
+ var wrapped=function(name){
+  ensureThemes();
+  document.body.classList.remove("c1-theme-husvet","c1-theme-halloween");
+  orig(name);
+  if(window.c1SeasonalTheme==="husvet"||window.c1SeasonalTheme==="halloween")document.body.classList.add("c1-theme-"+window.c1SeasonalTheme);
+  try{localStorage.setItem("c1-seasonal-theme",window.c1SeasonalTheme);}catch(e){}
+  decorateAll();
+ };
+ wrapped.c1Wrapped=true;window.applySeasonalTheme=wrapped;
+}
+window.setSeasonalTheme=function(name){
+ ensureThemes();wrapApply();
+ if(typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(name);
+ if(typeof window.syncBroadcastSettingsToCloud==="function")window.syncBroadcastSettingsToCloud();
+};
+function injectButtons(){
+ var first=document.querySelector('[data-seasonal-btn="valentin"]');
+ if(!first||document.querySelector('[data-seasonal-btn="husvet"]'))return;
+ [["husvet","🐣 Húsvét"],["halloween","🎃 Halloween"]].forEach(function(p){
+  var b=document.createElement("button");b.className="btn-act";b.setAttribute("data-seasonal-btn",p[0]);
+  b.textContent=p[1];b.addEventListener("click",function(){window.setSeasonalTheme(p[0]);});
+  first.parentElement.appendChild(b);
+ });
+}
+var origSettings=window.CHERRY1_OVERLAY&&window.CHERRY1_OVERLAY.applySettings;
+if(window.CHERRY1_OVERLAY&&origSettings){
+ window.CHERRY1_OVERLAY.applySettings=function(st){
+  origSettings(st);
+  if(st&&st.seasonal_theme){ensureThemes();wrapApply();if(typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(st.seasonal_theme);}
+ };
+}
+function boot(){
+ ensureThemes();wrapApply();injectButtons();
+ var saved=null;try{saved=localStorage.getItem("c1-seasonal-theme");}catch(e){}
+ if(saved&&saved!=="alap"&&typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(saved);
+ decorateAll();
+ setInterval(function(){ensureThemes();wrapApply();injectButtons();decorateAll();},4000);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+window.CHERRY1_HOLIDAY={decorateAll:decorateAll,version:"2026-12-14d"};
+})();
