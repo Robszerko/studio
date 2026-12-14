@@ -2151,7 +2151,10 @@
             const item = schedule[i];
             if (!item || !Number.isFinite(Number(item.duration))) continue;
 
-            if (item.isNews) {
+            if (item.aiPick) {
+                typeLabel = '🤖 AI KLIP';
+                typeColor = '#38bdf8';
+            } else if (item.isNews) {
                 // A hírek kezdése fix esemény: az előző klip csak eddig tarthat.
                 const preferredStart = Number.isFinite(Number(item.startSec)) ? Number(item.startSec) : previousEnd;
                 item.startSec = Math.max(previousEnd, preferredStart);
