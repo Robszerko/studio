@@ -1076,6 +1076,8 @@
 .c1-card-progress{position:absolute!important;left:1.2cqw!important;right:1.2cqw!important;bottom:.45cqw!important;height:.32cqw!important;min-height:3px!important;border-radius:999px!important;background:rgba(255,255,255,.22)!important;overflow:hidden!important}
 .c1-card-progress-fill{height:100%!important;width:0;background:#e0113f!important;border-radius:999px!important}
 </style>
+
+<style>.c1-card-clock{font-family:'JetBrains Mono',monospace;font-weight:800;color:#fff;font-size:clamp(1rem,1.5cqw,1.4rem);letter-spacing:1px;white-space:nowrap}</style>
 </head>
 <body>
 
@@ -5851,5 +5853,15 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 </script>
 <script src="overlay.js?v=20261213i"></script>
+
+<script>
+(function(){function tick(){var c=document.getElementById('tv-cherry-track-card');if(!c)return;
+var el=c.querySelector('.c1-card-clock');
+if(!el){el=document.createElement('div');el.className='c1-card-clock';
+var notes=c.querySelector('.c1-card-notes');var right=c.querySelector('.c1-card-right');
+if(right){right.appendChild(el);}else if(notes){notes.innerHTML='';notes.appendChild(el);}else{c.appendChild(el);}}
+try{el.textContent=new Intl.DateTimeFormat('hu-HU',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Europe/Budapest'}).format(new Date());}catch(e){}}
+tick();setInterval(tick,1000);})();
+</script>
 </body>
 </html>
