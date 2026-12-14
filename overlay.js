@@ -119,7 +119,7 @@ function applySettings(st){
   }
   if(st.aspect_ratio_mode)document.body.classList.toggle("c1-aspect-zoom",st.aspect_ratio_mode==="zoom");
   var bpHour=0;try{bpHour=Number(new Date().toLocaleString("en-US",{timeZone:"Europe/Budapest",hour:"numeric",hour12:false}))%24;}catch(e){bpHour=new Date().getHours();}
-  var newsOff=bpHour===0?(st.enable_midnight_news!==undefined&&!st.enable_midnight_news):(st.enable_daytime_news!==undefined&&!st.enable_daytime_news);
+  var newsOff=bpHour<6; /* uj musorterv: hirek 06:00-23:00, regi felho-beallitas nem kapcsolhatja ki */
   document.body.classList.toggle("c1-hide-news",newsOff);
   if(newsOff&&!isStudio&&typeof window.endHourlyNewsBulletin==="function"){
     var mag=document.getElementById("tv-hourly-news-magazine");
@@ -563,4 +563,93 @@ function boot(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 window.CHERRY1_HOLIDAY={decorateAll:decorateAll,version:"2026-12-14e"};
+})();
+
+/* ===== 2026-12-14k: letisztult adasora, diszkret teljes dalkartya, habkonnyu player ===== */
+(function(){
+"use strict";
+var css=document.createElement("style");css.id="c1-clean-clock-card-css";css.textContent=`
+/* Konnyu kompozitalas mindket playeren, ablakban es teljes kepernyon */
+html body .tv-screen-wrapper .tv-ambient-blur-canvas{display:none!important}
+html body .tv-screen-wrapper .tv-cherry-track-card,
+html body .tv-screen-wrapper .tv-epg-guide-banner,
+html body .tv-screen-wrapper .tv-bottom-news-crawler,
+html body .tv-screen-wrapper .tv-hourly-news-magazine,
+html body .tv-screen-wrapper .tv-station-clock-overlay,
+html body .tv-screen-wrapper .weather-card-rich{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 4px 14px rgba(0,0,0,.45)!important}
+html body .tv-screen-wrapper .c1-master-logo-svg,
+html body .tv-screen-wrapper .bnc-logo-box,
+html body .tv-screen-wrapper .c1-card-emblem,
+html body .tv-screen-wrapper .stinger-logo,
+html body .tv-screen-wrapper .c1-epg-emblem,
+html body .tv-screen-wrapper .tv-age-rating-container,
+html body .tv-screen-wrapper .tv-watermark-anchor{filter:none!important;will-change:auto!important}
+html body .tv-screen-wrapper .epg-pulsing-dot,
+html body .tv-screen-wrapper .wm-sub-live-badge,
+html body .tv-screen-wrapper .bnc-live-dot,
+html body .tv-screen-wrapper .live-dot-static,
+html body .tv-screen-wrapper .pill-on-air{animation:none!important}
+html body .tv-screen-wrapper{contain:layout paint}
+html body .tv-screen-wrapper .tv-master-osd-layer{contain:layout paint}
+/* Letisztult adasora: csak analog ora + egy sor szoveg alatta */
+html body .tv-screen-wrapper .tv-station-clock-overlay{background:radial-gradient(ellipse at 50% 42%,rgba(70,6,26,.92),rgba(5,4,14,.97) 72%)!important}
+html body .tv-screen-wrapper .c1-cleanclock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4cqw;width:100%;height:100%;padding:2cqw;box-sizing:border-box}
+html body .tv-screen-wrapper .c1-cleanclock svg{height:min(72cqh,72cqw);width:auto;max-width:94cqw}
+html body .tv-screen-wrapper .c1-cleanclock-next{font:800 clamp(.95rem,2cqw,1.9rem)/1.25 'Outfit',sans-serif;color:#fff;letter-spacing:.04em;text-align:center}
+html body .tv-screen-wrapper .c1-newclock-brand,
+html body .tv-screen-wrapper .c1-newclock-digital,
+html body .tv-screen-wrapper .c1-newclock-date{display:none!important}
+/* Diszkret dalkartya: kisebb, beljebb, minden felirat teljesen latszik */
+html body .tv-screen-wrapper .tv-cherry-track-card{left:14cqw!important;right:max(14cqw,calc(var(--rating-right-val,2.8cqw) + var(--rating-size-val,3.8cqw) + 3.4cqw))!important;bottom:2.6cqw!important;width:auto!important;max-width:none!important;padding:.55cqw 1.1cqw .65cqw .9cqw!important;gap:.8cqw!important;border-radius:1cqw!important;overflow:hidden!important;align-items:center!important;flex-wrap:nowrap!important;background:linear-gradient(100deg,rgba(24,8,28,.94),rgba(8,12,24,.92) 55%,rgba(36,10,30,.94))!important}
+html body .tv-screen-wrapper .tv-cherry-track-card>.c1-card-emblem{width:3.6cqw!important;min-width:30px!important;max-width:50px!important}
+html body .tv-screen-wrapper .tv-cherry-track-card>.c1-card-notes{width:7cqw!important;min-width:58px!important;max-width:110px!important}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-body{gap:.8cqw!important;min-width:0!important;overflow:visible!important}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-field{min-width:0!important}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-label{font-size:clamp(.44rem,.52cqw,.6rem)!important;letter-spacing:1.8px!important;white-space:normal!important}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-artist{font-size:clamp(.72rem,1.12cqw,1.15rem)!important;line-height:1.18!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-title{font-size:clamp(.66rem,.95cqw,1rem)!important;line-height:1.2!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-right{flex:0 1 auto!important;max-width:26%!important;min-width:0!important;padding-right:0!important}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-meta-row{max-width:100%!important}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-tag{font-size:clamp(.46rem,.58cqw,.66rem)!important;line-height:1.25!important;padding:.14cqw .55cqw!important;white-space:normal!important;text-align:center!important;overflow-wrap:anywhere!important}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-channel-name{font-size:clamp(.62rem,.8cqw,.85rem)!important;white-space:normal!important;text-align:right!important}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-channel-sub{font-size:clamp(.42rem,.5cqw,.58rem)!important;white-space:normal!important;text-align:right!important}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-realtime{font-size:clamp(.6rem,.78cqw,.85rem)!important;white-space:normal!important}
+@media(max-width:760px){
+ html body .tv-screen-wrapper .tv-cherry-track-card{left:5cqw!important;right:max(5cqw,calc(var(--rating-right-val,2.8cqw) + var(--rating-size-val,3.8cqw) + 2.4cqw))!important;bottom:2.2cqw!important;padding:.5cqw .8cqw .6cqw .7cqw!important}
+ html body .tv-screen-wrapper .tv-cherry-track-card>.c1-card-notes{display:none!important}
+ html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-artist{font-size:clamp(.7rem,3cqw,.95rem)!important}
+ html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-title{font-size:clamp(.64rem,2.7cqw,.88rem)!important}
+}
+`;
+document.head.appendChild(css);
+function buildCleanClock(){
+ var ov=document.getElementById("tv-station-clock-overlay");
+ if(!ov||ov.dataset.c1CleanClock==="k")return;
+ var src=document.querySelector(".c1-master-logo-svg")||document.querySelector(".c1-card-emblem");
+ var logo=src?src.innerHTML:"";
+ logo=logo.replace(/<text class="c1-holiday-badge"[\s\S]*?<\/text>/g,"");
+ var ticks="";for(var i=0;i<60;i++){var a=i*6*Math.PI/180,big=i%5===0,r1=big?82:87;
+  ticks+='<line x1="'+(100+r1*Math.sin(a)).toFixed(1)+'" y1="'+(100-r1*Math.cos(a)).toFixed(1)+'" x2="'+(100+92*Math.sin(a)).toFixed(1)+'" y2="'+(100-92*Math.cos(a)).toFixed(1)+'" stroke="'+(big?"#f3d27a":"rgba(255,255,255,.45)")+'" stroke-width="'+(big?2.6:1.1)+'" stroke-linecap="round"/>';}
+ ov.dataset.c1CleanClock="k";
+ ov.innerHTML='<div class="c1-cleanclock">'+
+ '<svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="c1CleanClockFace" cx="50%" cy="38%" r="75%"><stop offset="0%" stop-color="#2a0a1e"/><stop offset="70%" stop-color="#12061a"/><stop offset="100%" stop-color="#07030f"/></radialGradient></defs>'+
+ '<circle cx="100" cy="100" r="96" fill="url(#c1CleanClockFace)" stroke="#d4af37" stroke-width="2.4"/>'+
+ '<circle cx="100" cy="100" r="91" fill="none" stroke="rgba(255,46,99,.55)" stroke-width="1.2"/>'+ticks+
+ '<g transform="translate(64,56) scale(0.72)" opacity=".97">'+logo+'</g>'+
+ '<line id="analog-hour-hand" x1="100" y1="100" x2="100" y2="56" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>'+
+ '<line id="analog-min-hand" x1="100" y1="100" x2="100" y2="30" stroke="#f3d27a" stroke-width="3.2" stroke-linecap="round"/>'+
+ '<g id="analog-sec-group"><line x1="100" y1="114" x2="100" y2="18" stroke="#ff2e63" stroke-width="2" stroke-linecap="round"/><circle cx="100" cy="18" r="3.6" fill="#ff2e63"/></g>'+
+ '<circle cx="100" cy="100" r="5" fill="#ff2e63" stroke="#fff" stroke-width="1.6"/></svg>'+
+ '<div class="c1-cleanclock-next">Következik: Hírek röviden</div></div>';
+}
+function tickHands(){var ov=document.getElementById("tv-station-clock-overlay");if(!ov||!ov.classList.contains("active")||document.visibilityState!=="visible")return;
+  var now=new Date();try{now=new Date(now.toLocaleString("en-US",{timeZone:"Europe/Budapest"}));}catch(e){}
+  var h=now.getHours()%12,m=now.getMinutes(),sec=now.getSeconds();
+  var hh=ov.querySelector("#analog-hour-hand"),mm=ov.querySelector("#analog-min-hand"),ss=ov.querySelector("#analog-sec-group");
+  if(hh)hh.setAttribute("transform","rotate("+(h*30+m*0.5)+", 100, 100)");
+  if(mm)mm.setAttribute("transform","rotate("+(m*6+sec*0.1)+", 100, 100)");
+  if(ss)ss.setAttribute("transform","rotate("+(sec*6)+", 100, 100)");}
+function boot(){buildCleanClock();[300,1000,2500].forEach(function(ms){setTimeout(buildCleanClock,ms);});setInterval(tickHands,1000);}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+window.CHERRY1_CLEAN={buildCleanClock:buildCleanClock,version:"2026-12-14k"};
 })();
