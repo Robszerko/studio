@@ -1242,7 +1242,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261215k"
+  version:"20261215l"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
@@ -1271,7 +1271,7 @@ function baseUrl(){
 function loadPool(){
   if(Array.isArray(window.C1_FILM_POOL)&&window.C1_FILM_POOL.length){pool=window.C1_FILM_POOL;readyResolve(pool);return;}
   var sc=document.createElement("script");
-  sc.src=baseUrl()+"film-pool.js?v=20261215k";
+  sc.src=baseUrl()+"film-pool.js?v=20261215l";
   sc.onload=function(){pool=Array.isArray(window.C1_FILM_POOL)?window.C1_FILM_POOL:[];readyResolve(pool);};
   sc.onerror=function(){pool=[];readyResolve(pool);};
   document.head.appendChild(sc);
@@ -1289,9 +1289,10 @@ function ratingOk(film,startSec){
   if(r==="16")return startSec>=20*3600;
   return true;
 }
-function pickFilm(dayNum,slot,startSec,used,films){
+function c1Hash(str){var h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function pickFilm(dayNum,slot,startSec,used,films,dateKey){
   var n=films.length;if(!n)return null;
-  var base=((dayNum*9+slot)%n+n)%n;
+  var base=c1Hash(String(dateKey||dayNum)+"|film|"+slot+"|"+startSec)%n;
   for(var k=0;k<n;k++){
     var f=films[(base+k)%n];
     if(used.has(f.url))continue;
@@ -1305,8 +1306,8 @@ function transformSchedule(dateKey,schedule){
   var ws=windowStart(dateKey);
   if(ws===null||!Array.isArray(schedule)||!schedule.length)return schedule;
   if(!pool||!pool.length)return schedule;
-  if(schedule.some(function(it){return it&&it.isFilm&&Number(it.startSec)>=ws;}))return schedule;
-  var films=pool.filter(function(f){return f&&f.url&&Number(f.duration)>=3300;});
+  var films=pool.filter(function(f){return f&&f.url&&Number(f.duration)>=3300;})
+    .slice().sort(function(a,b){return String(a.title).localeCompare(String(b.title),"hu")||String(a.url).localeCompare(String(b.url));});
   if(!films.length)return schedule;
   var kept=[];
   schedule.forEach(function(it){
@@ -1319,8 +1320,9 @@ function transformSchedule(dateKey,schedule){
   var own=schedule.filter(function(it){return it&&!it.isNews&&!it.isFilm&&!it.aiPick&&
     String(it.folder||"")!=="ai"&&it.url&&Number(it.duration)>=60&&Number(it.duration)<=420;});
   if(!own.length)own=schedule.filter(function(it){return it&&!it.isNews&&it.url&&Number(it.duration)>=60&&Number(it.duration)<=420;});
+  own=own.slice().sort(function(a,b){return String(a.url||a.title).localeCompare(String(b.url||b.title));});
   var dayNum=Math.floor(Date.parse(dateKey+"T00:00:00Z")/86400000);
-  var used=new Set(),out=kept.slice(),t=ws,slot=0,ownIdx=((dayNum%Math.max(1,own.length))+own.length)%Math.max(1,own.length);
+  var used=new Set(),out=kept.slice(),t=ws,slot=0,ownIdx=c1Hash(dateKey+"|fill")%Math.max(1,own.length);
   function fillUntil(until){
     var guard=0;
     while(t<until&&own.length&&guard++<300){
@@ -1339,14 +1341,15 @@ function transformSchedule(dateKey,schedule){
     if(t<until)t=until;
   }
   while(t<86400){
-    var film=(dateKey===TEST_DATE&&slot>0)?null:(dateKey===TEST_DATE?films.find(function(f){return ratingOk(f,t)&&t+Number(f.duration)<=86400+300;})||pickFilm(dayNum,slot,t,used,films):pickFilm(dayNum,slot,t,used,films));
+    var film=(dateKey===TEST_DATE&&slot>0)?null:(dateKey===TEST_DATE?films.find(function(f){return f.title==="Macskafogó";})||pickFilm(dayNum,slot,t,used,films,dateKey):pickFilm(dayNum,slot,t,used,films,dateKey));
     if(!film){fillUntil(86400);break;}
     used.add(film.url);
     var dur=Math.min(Number(film.duration),86400-t);
     out.push({id:"film_"+t,title:film.title,url:film.url,rating:String(film.rating||"12"),
       duration:dur,startSec:t,endSec:t+dur,startTimeStr:fmt(t),endTimeStr:fmt(t+dur),
       folder:"film",isFilm:true,block:"Cherry1 Film",blockKey:"film",
-      source:"Internet Archive",lang:"hu",year:film.year||undefined,
+      source:"Internet Archive",lang:"hu",year:film.year||undefined,altUrl:film.altUrl||undefined,
+      country:film.country||"",genre:film.genre||"",desc:film.desc||"",
       filmTest:dateKey===TEST_DATE||undefined});
     t+=dur;slot++;
     if(t>=86400)break;
@@ -1364,9 +1367,52 @@ css.textContent=
 "body.c1-film-mode .tv-cherry-track-card,body.c1-film-mode .tv-bottom-news-crawler,"+
 "body.c1-film-mode .c1-block-watermark,body.c1-film-mode .c1-program-promo,"+
 "body.c1-film-mode .tv-epg-guide-banner,body.c1-film-mode .tv-station-clock-overlay{display:none!important}"+
+"body.c1-film-mode .tv-watermark-anchor,body.c1-film-mode.c1-hide-logo .tv-watermark-anchor{display:flex!important;opacity:.95!important;visibility:visible!important;right:var(--logo-side-val,2.8cqw)!important;left:auto!important;top:var(--logo-top-val,2.5cqw)!important}"+
+".epg-item-film{grid-column:span 2;background:linear-gradient(135deg,rgba(224,17,63,.28),rgba(212,175,55,.16))!important;border:1px solid rgba(243,210,122,.55)!important}"+
+".epg-film-badge{font:900 clamp(.5rem,.62cqw,.72rem)/1 'Outfit',sans-serif;letter-spacing:1.6px;color:#f3d27a}"+
+".epg-film-meta{font-size:clamp(.56rem,.7cqw,.82rem);color:#fde68a;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
+".epg-film-desc{font-size:clamp(.56rem,.72cqw,.84rem);color:rgba(255,255,255,.88);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"+
+".epg-item-clips{background:rgba(56,189,248,.10)!important;border:1px dashed rgba(56,189,248,.45)!important}"+
+"@media(max-width:760px){.epg-item-film{grid-column:span 2}}"+
 ".nmhh-ring.ring-green{border-color:#22c55e!important}"+
 ".nmhh-ring.ring-orange{border-color:#f97316!important}";
 document.head.appendChild(css);
+window.C1_EPG={html:function(schedule,tomorrow,curSec,esc){
+  function fmt(sec){sec=((sec%86400)+86400)%86400;return String(Math.floor(sec/3600)).padStart(2,"0")+":"+String(Math.floor(sec%3600/60)).padStart(2,"0");}
+  var items=[];
+  (schedule||[]).forEach(function(it){if(it&&!it.isNews&&Number(it.endSec)>curSec)items.push({it:it,start:Number(it.startSec),end:Number(it.endSec)});});
+  (tomorrow||[]).forEach(function(it){if(it&&!it.isNews)items.push({it:it,start:86400+Number(it.startSec),end:86400+Number(it.endSec)});});
+  items.sort(function(a,b){return a.start-b.start;});
+  var entries=[],films=0;
+  for(var i=0;i<items.length&&entries.length<6;i++){
+    var e=items[i];
+    if(e.it.isFilm){
+      entries.push({type:"film",start:Math.max(e.start,curSec),end:e.end,it:e.it});films++;
+      if(films>=2&&entries.length>=3)break;
+    }else{
+      var last=entries[entries.length-1];
+      if(last&&last.type==="clips"&&e.start-last.end<=120){last.end=e.end;}
+      else entries.push({type:"clips",start:Math.max(e.start,curSec),end:e.end});
+    }
+    if(e.start-curSec>4*3600)break;
+  }
+  if(!entries.length)return null;
+  var html=entries.map(function(en,idx){
+    var range=fmt(en.start)+"\u2013"+fmt(en.end);
+    if(en.type==="clips"){
+      return '<div class="epg-item epg-item-clips"><div class="epg-item-header"><span class="epg-time">'+(idx===0?"\u25b6 ":"")+range+'</span></div>'+
+        '<div class="epg-artist">\ud83c\udfb5 Klipek</div><div class="epg-title">Zenei klipek</div></div>';
+    }
+    var f=en.it,mins=Math.round((en.end-en.start)/60);
+    var meta=[f.year,f.country,f.genre,mins+" perc",f.rating?("korhat\u00e1r: "+f.rating):""].filter(Boolean).join(" \u00b7 ");
+    return '<div class="epg-item epg-item-film"><div class="epg-item-header"><span class="epg-time">'+(idx===0?"\u25b6 ":"")+range+'</span>'+
+      '<span class="epg-film-badge">\ud83c\udfac FILM</span></div>'+
+      '<div class="epg-artist">'+esc(f.title||"")+'</div>'+
+      '<div class="epg-film-meta">'+esc(meta)+'</div>'+
+      (f.desc?'<div class="epg-film-desc">'+esc(f.desc)+'</div>':"")+'</div>';
+  }).join("");
+  return {html:html,count:entries.length};
+}};
 window.C1_FILM={ready:ready,transformSchedule:transformSchedule,isFilmTime:isFilmTime,
   pool:function(){return pool||[];},version:"2026-12-15h"};
 loadPool();
