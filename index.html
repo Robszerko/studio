@@ -1802,7 +1802,7 @@
         if (aiNightPoolPromise) return aiNightPoolPromise;
         aiNightPoolPromise = new Promise(resolve => {
             const script = document.createElement('script');
-            script.src = 'ai-night-pool.js?v=20261214g';
+            script.src = 'ai-night-pool.js?v=20261215a';
             script.onload = () => resolve(Array.isArray(window.C1_AI_NIGHT_POOL) ? window.C1_AI_NIGHT_POOL : []);
             script.onerror = () => { aiNightPoolPromise = null; resolve([]); };
             document.head.appendChild(script);
