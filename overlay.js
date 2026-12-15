@@ -119,9 +119,9 @@ function applySettings(st){
   }
   if(st.aspect_ratio_mode)document.body.classList.toggle("c1-aspect-zoom",st.aspect_ratio_mode==="zoom");
   var bpHour=0;try{bpHour=Number(new Date().toLocaleString("en-US",{timeZone:"Europe/Budapest",hour:"numeric",hour12:false}))%24;}catch(e){bpHour=new Date().getHours();}
-  var newsOff=bpHour<6; /* uj musorterv: hirek 06:00-23:00, regi felho-beallitas nem kapcsolhatja ki */
+  var newsOff=bpHour<6||st.enable_daytime_news===false; /* hirek 06:00-23:00, studio-kapcsoloval kikapcsolhato */
   document.body.classList.toggle("c1-hide-news",newsOff);
-  if(newsOff&&!isStudio&&typeof window.endHourlyNewsBulletin==="function"){
+  if(newsOff&&typeof window.endHourlyNewsBulletin==="function"){
     var mag=document.getElementById("tv-hourly-news-magazine");
     var clk=document.getElementById("tv-station-clock-overlay");
     if((mag&&mag.classList.contains("active"))||(clk&&clk.classList.contains("active")))window.endHourlyNewsBulletin();
@@ -735,19 +735,21 @@ function hhmm(h){return String(((h%24)+24)%24).padStart(2,"0")+":00";}
 
 var css=document.createElement("style");css.id="c1-program-20261215-css";css.textContent=`
 /* Logo kicsivel nagyobb mindket oldalon, forma valtozatlan */
-html body .tv-screen-wrapper .wm-logo-col{width:6.1cqw!important;min-width:52px!important;max-width:88px!important}
-html body .tv-screen-wrapper .bnc-logo-box{width:4.5cqw!important;min-width:38px!important}
-html body .tv-screen-wrapper .tv-cherry-track-card>.c1-card-emblem{width:5.2cqw!important;min-width:42px!important;max-width:72px!important}
-html body .tv-screen-wrapper .c1-epg-emblem{width:3.3cqw!important;min-width:32px!important;max-width:52px!important}
-html body .tv-screen-wrapper .stinger-logo{width:8.6cqw!important;min-width:66px!important;max-width:120px!important}
-/* Blokk-vizjel: jobb felul, a logo alatt, diszkreten */
-.c1-block-watermark{position:absolute;right:var(--logo-side-val,2.8cqw);top:calc(var(--logo-top-val,2.5cqw) + 8.3cqw);z-index:56;display:flex;align-items:center;gap:.45cqw;
- padding:.32cqw .8cqw .36cqw .65cqw;border-radius:999px;background:rgba(8,10,22,.62);
- border:1px solid rgba(255,255,255,.22);border-left:.32cqw solid var(--c1-block-color,#ff2e63);
- color:#fff;font:800 clamp(.55rem,.78cqw,.85rem)/1.2 'Outfit',sans-serif;letter-spacing:1.1px;
- text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:.92;
+html body .tv-screen-wrapper .wm-logo-col{width:6.8cqw!important;min-width:58px!important;max-width:98px!important}
+html body .tv-screen-wrapper .bnc-logo-box{width:4.9cqw!important;min-width:42px!important}
+html body .tv-screen-wrapper .tv-cherry-track-card>.c1-card-emblem{width:5.7cqw!important;min-width:46px!important;max-width:78px!important}
+html body .tv-screen-wrapper .c1-epg-emblem{width:3.6cqw!important;min-width:34px!important;max-width:56px!important}
+html body .tv-screen-wrapper .stinger-logo{width:9.3cqw!important;min-width:72px!important;max-width:130px!important}
+/* Blokk-vizjel: layer nelkul, sima szovegkent a logo alatt, jobbra
+   igazitva a logo lockup reszekent. Nem utkozik logoval (alatta van),
+   dalkartyaval (lent) es korhatarkarikaval (jobb lent). */
+.c1-block-watermark{position:absolute;right:var(--logo-side-val,2.8cqw);top:calc(var(--logo-top-val,2.5cqw) + 8.75cqw);z-index:56;display:flex;align-items:center;justify-content:flex-end;gap:.4cqw;
+ padding:0;border:none;background:transparent;box-shadow:none;
+ color:#fff;font:800 clamp(.5rem,.68cqw,.75rem)/1.2 'Outfit',sans-serif;letter-spacing:1px;
+ text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:.8;
+ text-shadow:0 1px 4px rgba(0,0,0,.7),0 0 10px rgba(0,0,0,.45);
  transition:opacity .35s linear;contain:layout paint}
-.c1-block-watermark .c1-bw-icon{font-size:1.15em;line-height:1}
+.c1-block-watermark .c1-bw-icon{font-size:1em;line-height:1;opacity:.9}
 body.c1-offair .c1-block-watermark,body.c1-hide-logo .c1-block-watermark,
 body.c1-offair .c1-program-promo{display:none!important}
 body.c1-eco .c1-block-watermark,body.c1-eco .c1-program-promo{box-shadow:none!important}
@@ -768,7 +770,7 @@ html body .tv-screen-wrapper .c1-card-year{display:inline-block;margin-left:.4cq
  border-radius:999px;border:1px solid rgba(243,210,122,.85);background:rgba(20,14,4,.8);color:#f3d27a;
  font:900 clamp(.5rem,.66cqw,.78rem)/1.2 'Outfit',sans-serif;letter-spacing:1px;vertical-align:middle}
 @media(max-width:760px){
- .c1-block-watermark{top:calc(var(--logo-top-val,2.5cqw) + 10.5cqw);right:3cqw}
+ .c1-block-watermark{top:calc(var(--logo-top-val,2.5cqw) + 12cqw);right:3cqw;font-size:.55rem}
  .c1-program-promo{left:4cqw;bottom:16cqw;max-width:72cqw}
 }`;
 document.head.appendChild(css);
@@ -818,7 +820,7 @@ function tick(){
     lastWmKey=wmKey;
     wmEl.style.setProperty("--c1-block-color",cur.color);
     wmEl.innerHTML='<span class="c1-bw-icon">'+cur.icon+'</span><span>'+esc(cur.name)+'</span>';
-    wmEl.style.opacity=busy?"0":".92";
+    wmEl.style.opacity=busy?"0":".8";
   }
   /* Ajanlo: orankent egyszer (:20) es blokkvaltas elott 10 perccel (:50,
      ha a kovetkezo oraban uj blokk indul), 12 masodpercig. Hirek/adasora,
@@ -935,5 +937,5 @@ function boot(){ensureEls();tick();setInterval(tick,1000);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 window.CHERRY1_PROGRAM={blocks:BLOCKS,blockAtHour:blockAtHour,nextBlocks:nextBlocks,
   setCardYear:setCardYear,getWeatherStories:getWeatherStories,
-  buildInfoStories:buildInfoStories,version:"2026-12-15-ujmusor"};
+  buildInfoStories:buildInfoStories,version:"2026-12-15-hirkapcsolo"};
 })();
