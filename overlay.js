@@ -740,10 +740,10 @@ html body .tv-screen-wrapper .bnc-logo-box{width:4.9cqw!important;min-width:42px
 html body .tv-screen-wrapper .tv-cherry-track-card>.c1-card-emblem{width:5.7cqw!important;min-width:46px!important;max-width:78px!important}
 html body .tv-screen-wrapper .c1-epg-emblem{width:3.6cqw!important;min-width:34px!important;max-width:56px!important}
 html body .tv-screen-wrapper .stinger-logo{width:9.3cqw!important;min-width:72px!important;max-width:130px!important}
-/* Blokk-vizjel: layer nelkul, sima szovegkent a logo alatt, jobbra
-   igazitva a logo lockup reszekent. Nem utkozik logoval (alatta van),
-   dalkartyaval (lent) es korhatarkarikaval (jobb lent). */
-.c1-block-watermark{position:absolute;right:var(--logo-side-val,2.8cqw);top:calc(var(--logo-top-val,2.5cqw) + 8.75cqw);z-index:56;display:flex;align-items:center;justify-content:flex-end;gap:.4cqw;
+/* Blokk-vizjel: layer nelkul, sima szovegkent a bal felso reszben,
+   diszkret vizjelkent. Logo (jobb felul), dalkartya (lent) es
+   korhatarkarika (jobb lent) nem utkozik vele. */
+.c1-block-watermark{position:absolute;left:var(--logo-side-val,2.8cqw);right:auto;top:var(--logo-top-val,2.5cqw);z-index:56;display:flex;align-items:center;justify-content:flex-start;gap:.4cqw;
  padding:0;border:none;background:transparent;box-shadow:none;
  color:#fff;font:800 clamp(.5rem,.68cqw,.75rem)/1.2 'Outfit',sans-serif;letter-spacing:1px;
  text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:.8;
@@ -770,7 +770,7 @@ html body .tv-screen-wrapper .c1-card-year{display:inline-block;margin-left:.4cq
  border-radius:999px;border:1px solid rgba(243,210,122,.85);background:rgba(20,14,4,.8);color:#f3d27a;
  font:900 clamp(.5rem,.66cqw,.78rem)/1.2 'Outfit',sans-serif;letter-spacing:1px;vertical-align:middle}
 @media(max-width:760px){
- .c1-block-watermark{top:calc(var(--logo-top-val,2.5cqw) + 12cqw);right:3cqw;font-size:.55rem}
+ .c1-block-watermark{top:var(--logo-top-val,2.5cqw);left:3cqw;right:auto;font-size:.55rem}
  .c1-program-promo{left:4cqw;bottom:16cqw;max-width:72cqw}
 }`;
 document.head.appendChild(css);
