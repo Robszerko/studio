@@ -1216,11 +1216,132 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261215g"
+  version:"20261215h"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
 window.CHERRY1_PROGRAM={blocks:BLOCKS,blockAtHour:blockAtHour,nextBlocks:nextBlocks,stallGuard:CHERRY1_STALL_GUARD,
   setCardYear:setCardYear,getWeatherStories:getWeatherStories,
   buildInfoStories:buildInfoStories,version:"2026-12-15-hirkapcsolo"};
+})();
+
+/* ===== 2026-12-15h: Cherry1 Film (magyar szinkronos filmek) =====
+   2026-12-15 22:00-24:00 teszt film, 2026-12-16-tol minden nap
+   06:00-24:00 filmek; 00:00-06:00 tovabbra is AI klipek.
+   Film ora 00-kor indul; ha vege elott er veget, sajat klipek toltik
+   ki a kovetkezo oraig. Determinisztikus valasztas: studio es viewer
+   ugyanazt szamolja, szinkronban marad. Habkonnyu: csak betolteskor
+   es menetrend-atalakitasnal fut, lejatszas kozben nincs munka. */
+(function(){
+"use strict";
+var TEST_DATE="2026-12-15", FILM_FROM="2026-12-16";
+var pool=null, readyResolve=null;
+var ready=new Promise(function(r){readyResolve=r;});
+function baseUrl(){
+  var s=document.querySelector('script[src*="overlay.js"]');
+  if(s&&s.src)return s.src.replace(/overlay\.js.*$/,"");
+  return "https://robszerko.github.io/studio/";
+}
+function loadPool(){
+  if(Array.isArray(window.C1_FILM_POOL)&&window.C1_FILM_POOL.length){pool=window.C1_FILM_POOL;readyResolve(pool);return;}
+  var sc=document.createElement("script");
+  sc.src=baseUrl()+"film-pool.js?v=20261215h";
+  sc.onload=function(){pool=Array.isArray(window.C1_FILM_POOL)?window.C1_FILM_POOL:[];readyResolve(pool);};
+  sc.onerror=function(){pool=[];readyResolve(pool);};
+  document.head.appendChild(sc);
+}
+function fmt(sec){sec=Math.max(0,Math.floor(sec));var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");}
+function windowStart(dateKey){
+  if(dateKey===TEST_DATE)return 79200; /* ma 22:00 teszt */
+  if(dateKey>=FILM_FROM)return 21600; /* 06:00 */
+  return null;
+}
+function ratingOk(film,startSec){
+  var r=String(film.rating||"12");
+  if(r==="18")return startSec>=21*3600;
+  if(r==="16")return startSec>=20*3600;
+  return true;
+}
+function pickFilm(dayNum,slot,startSec,used,films){
+  var n=films.length;if(!n)return null;
+  var base=((dayNum*9+slot)%n+n)%n;
+  for(var k=0;k<n;k++){
+    var f=films[(base+k)%n];
+    if(used.has(f.url))continue;
+    if(!ratingOk(f,startSec))continue;
+    if(startSec+Number(f.duration)>86400+300)continue; /* ejfel utan nem nyulik */
+    return f;
+  }
+  return null;
+}
+function transformSchedule(dateKey,schedule){
+  var ws=windowStart(dateKey);
+  if(ws===null||!Array.isArray(schedule)||!schedule.length)return schedule;
+  if(!pool||!pool.length)return schedule;
+  if(schedule.some(function(it){return it&&it.isFilm&&Number(it.startSec)>=ws;}))return schedule;
+  var films=pool.filter(function(f){return f&&f.url&&Number(f.duration)>=3300;});
+  if(!films.length)return schedule;
+  var kept=[];
+  schedule.forEach(function(it){
+    if(!it||Number(it.startSec)>=ws)return;
+    var c=Object.assign({},it);
+    if(Number(c.endSec)>ws){c.endSec=ws;c.duration=Math.max(1,ws-Number(c.startSec));c.endTimeStr=fmt(ws);}
+    kept.push(c);
+  });
+  /* Saját klipek a kitöltéshez: nem AI, nem hír, 1-7 perces */
+  var own=schedule.filter(function(it){return it&&!it.isNews&&!it.isFilm&&!it.aiPick&&
+    String(it.folder||"")!=="ai"&&it.url&&Number(it.duration)>=60&&Number(it.duration)<=420;});
+  if(!own.length)own=schedule.filter(function(it){return it&&!it.isNews&&it.url&&Number(it.duration)>=60&&Number(it.duration)<=420;});
+  var dayNum=Math.floor(Date.parse(dateKey+"T00:00:00Z")/86400000);
+  var used=new Set(),out=kept.slice(),t=ws,slot=0,ownIdx=((dayNum%Math.max(1,own.length))+own.length)%Math.max(1,own.length);
+  function fillUntil(until){
+    var guard=0;
+    while(t<until&&own.length&&guard++<300){
+      var remain=until-t,best=null;
+      for(var k=0;k<own.length;k++){
+        var c=own[(ownIdx+k)%own.length];
+        if(Number(c.duration)<=remain+30){best=c;ownIdx=(ownIdx+k+1)%own.length;break;}
+      }
+      if(!best){best=own[ownIdx%own.length];ownIdx++;}
+      var dur=Math.min(remain,Math.max(30,Number(best.duration)||180));
+      out.push(Object.assign({},best,{id:"filmfill_"+t,isFilmFiller:true,isNews:false,
+        block:"Cherry1 Film",blockKey:"film",duration:dur,startSec:t,endSec:t+dur,
+        startTimeStr:fmt(t),endTimeStr:fmt(t+dur)}));
+      t+=dur;
+    }
+    if(t<until)t=until;
+  }
+  while(t<86400){
+    var film=(dateKey===TEST_DATE&&slot>0)?null:(dateKey===TEST_DATE?films.find(function(f){return ratingOk(f,t)&&t+Number(f.duration)<=86400+300;})||pickFilm(dayNum,slot,t,used,films):pickFilm(dayNum,slot,t,used,films));
+    if(!film){fillUntil(86400);break;}
+    used.add(film.url);
+    var dur=Math.min(Number(film.duration),86400-t);
+    out.push({id:"film_"+t,title:film.title,url:film.url,rating:String(film.rating||"12"),
+      duration:dur,startSec:t,endSec:t+dur,startTimeStr:fmt(t),endTimeStr:fmt(t+dur),
+      folder:"film",isFilm:true,block:"Cherry1 Film",blockKey:"film",
+      source:"Internet Archive",lang:"hu",year:film.year||undefined,
+      filmTest:dateKey===TEST_DATE||undefined});
+    t+=dur;slot++;
+    if(t>=86400)break;
+    var nextHour=Math.ceil(t/3600)*3600;
+    if(nextHour>t)fillUntil(Math.min(nextHour,86400));
+  }
+  return out;
+}
+function isFilmTime(dateKey,hour){
+  var ws=windowStart(dateKey);return ws!==null&&hour*3600>=ws;
+}
+var css=document.createElement("style");css.id="c1-film-20261215-css";
+css.textContent=
+/* Film kozben csak logo + korhatarkarika */
+"body.c1-film-mode .tv-cherry-track-card,body.c1-film-mode .tv-bottom-news-crawler,"+
+"body.c1-film-mode .c1-block-watermark,body.c1-film-mode .c1-program-promo,"+
+"body.c1-film-mode .tv-epg-guide-banner,body.c1-film-mode .tv-station-clock-overlay{display:none!important}"+
+".nmhh-ring.ring-green{border-color:#22c55e!important}"+
+".nmhh-ring.ring-orange{border-color:#f97316!important}";
+document.head.appendChild(css);
+window.C1_FILM={ready:ready,transformSchedule:transformSchedule,isFilmTime:isFilmTime,
+  pool:function(){return pool||[];},version:"2026-12-15h"};
+loadPool();
 })();
