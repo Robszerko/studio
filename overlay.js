@@ -1194,7 +1194,7 @@ function c1StallCreateTracker(){
         st.triggered=true;return {reason:"count",count:st.count};
       }
     }
-    if(frozenFor>=10000&&!st.triggered){
+    if(frozenFor>=(s.film?45000:10000)&&!st.triggered){
       st.triggered=true;return {reason:"continuous",count:st.count};
     }
     return null;
@@ -1207,7 +1207,33 @@ function c1StallCreateTracker(){
     reset:function(){st=null;}
   };
 }
+function c1IsArchiveUrl(u){return /archive\.org\//i.test(String(u||""));}
+function c1BufferedAhead(deck){
+  try{
+    if(!deck||!deck.buffered||!deck.buffered.length)return 0;
+    var t=deck.currentTime||0,best=0;
+    for(var i=0;i<deck.buffered.length;i++){
+      if(deck.buffered.start(i)<=t+0.5&&deck.buffered.end(i)>t)
+        best=Math.max(best,deck.buffered.end(i)-t);
+    }
+    return best;
+  }catch(e){return 0;}
+}
+function c1AudioDecoded(deck){
+  try{
+    if(!deck)return null;
+    if(typeof deck.mozHasAudio==="boolean")return deck.mozHasAudio;
+    if(typeof deck.webkitAudioDecodedByteCount==="number")
+      return deck.webkitAudioDecodedByteCount>0;
+    if(deck.audioTracks&&typeof deck.audioTracks.length==="number")
+      return deck.audioTracks.length>0;
+  }catch(e){}
+  return null;
+}
 var CHERRY1_STALL_GUARD={
+  isArchiveUrl:c1IsArchiveUrl,
+  bufferedAhead:c1BufferedAhead,
+  audioDecoded:c1AudioDecoded,
   createTracker:c1StallCreateTracker,
   planFill:c1StallPlanFill,
   applyPlan:c1StallApplyPlan,
@@ -1216,7 +1242,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261215j"
+  version:"20261215k"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
@@ -1245,7 +1271,7 @@ function baseUrl(){
 function loadPool(){
   if(Array.isArray(window.C1_FILM_POOL)&&window.C1_FILM_POOL.length){pool=window.C1_FILM_POOL;readyResolve(pool);return;}
   var sc=document.createElement("script");
-  sc.src=baseUrl()+"film-pool.js?v=20261215j";
+  sc.src=baseUrl()+"film-pool.js?v=20261215k";
   sc.onload=function(){pool=Array.isArray(window.C1_FILM_POOL)?window.C1_FILM_POOL:[];readyResolve(pool);};
   sc.onerror=function(){pool=[];readyResolve(pool);};
   document.head.appendChild(sc);
