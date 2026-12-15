@@ -1216,7 +1216,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261215h"
+  version:"20261215i"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
@@ -1245,7 +1245,7 @@ function baseUrl(){
 function loadPool(){
   if(Array.isArray(window.C1_FILM_POOL)&&window.C1_FILM_POOL.length){pool=window.C1_FILM_POOL;readyResolve(pool);return;}
   var sc=document.createElement("script");
-  sc.src=baseUrl()+"film-pool.js?v=20261215h";
+  sc.src=baseUrl()+"film-pool.js?v=20261215i";
   sc.onload=function(){pool=Array.isArray(window.C1_FILM_POOL)?window.C1_FILM_POOL:[];readyResolve(pool);};
   sc.onerror=function(){pool=[];readyResolve(pool);};
   document.head.appendChild(sc);
