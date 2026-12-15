@@ -220,7 +220,7 @@
     .tv-video-deck {
         position: absolute; top: 0; left: 0; width: 100%; height: 100%;
         object-fit: contain; background: transparent; z-index: 2; opacity: 0;
-        pointer-events: none; transition: opacity .6s ease-out;
+        pointer-events: none; transition: opacity .6s ease-in-out;
         will-change: opacity; border: none !important; outline: none !important;
     }
     .tv-video-deck.incoming-top { opacity: 1; z-index: 6; }
@@ -534,9 +534,6 @@
         transition: bottom 0.2s ease, right 0.2s ease, opacity 0.4s ease, transform 0.4s ease; z-index: 2147483647 !important;
     }
     .tv-age-rating-container.rating-visible { opacity: var(--rating-opacity-val, 0.95); transform: scale(1); }
-    .ai-pick-badge { position:absolute; top:18px; left:18px; z-index:60; display:none; align-items:center; gap:9px; padding:7px 15px 7px 10px; border-radius:999px; background:rgba(10,10,24,.42); border:1px solid rgba(56,189,248,.45); text-shadow:0 1px 4px rgba(0,0,0,.8); color:#fff; font-family:'Outfit',sans-serif; font-size:15px; font-weight:900; letter-spacing:1.6px; pointer-events:none; }
-    .ai-pick-badge.visible { display:flex; }
-    .ai-pick-badge svg { width:24px; height:24px; flex:0 0 auto; }
     .nmhh-ring {
         width: var(--rating-size-val, 3.8cqw); height: var(--rating-size-val, 3.8cqw); min-width: 28px; min-height: 28px;
         border-radius: 50%; display: flex; align-items: center; justify-content: center; background: transparent;
@@ -806,7 +803,7 @@
     body.eco-lite-mode .master-header,
     body.eco-lite-mode .tv-screen-wrapper { box-shadow: none !important; }
     body.eco-lite-mode .tv-ambient-blur-canvas { display: none !important; }
-    body.eco-lite-mode .tv-video-deck { transition: opacity .08s linear !important; }
+    body.eco-lite-mode .tv-video-deck { transition: opacity .45s linear !important; }
     body.eco-lite-mode .tv-cherry-track-card,
     body.eco-lite-mode .tv-epg-guide-banner,
     body.eco-lite-mode .tv-bottom-news-crawler,
@@ -1077,7 +1074,6 @@
 .c1-card-progress-fill{height:100%!important;width:0;background:#e0113f!important;border-radius:999px!important}
 </style>
 
-<style>.c1-card-clock{font-family:'JetBrains Mono',monospace;font-weight:800;color:#fff;font-size:clamp(1rem,1.5cqw,1.4rem);letter-spacing:1px;white-space:nowrap}</style>
 <style>/* hangjegyek elrejtve, ora a jobb infoban */.c1-card-notes{display:none!important}</style></head>
 <body>
 
@@ -1274,7 +1270,6 @@
                     <div class="c1-card-right">
                         <div class="c1-card-meta-row">
                             <span class="c1-card-tag" id="c1-card-tag">MOST SZÓL</span>
-                            <span class="c1-card-time" id="c1-card-time">14:00</span>
                         </div>
                         <div class="c1-card-channel-name">CHERRY<span>1</span></div>
                         <div class="c1-card-channel-sub">MUSIC TELEVISION</div>
@@ -1283,7 +1278,6 @@
             </div>
 
             <!-- 🟡 KORHATÁRKARIKA -->
-            <div class="ai-pick-badge" id="ai-pick-badge"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 13c1-5 5-8 10-9-1 5-4 8-9 9" fill="#22c55e"/><path d="M24 14c0-4 2-7 5-9" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/><rect x="7" y="14" width="34" height="27" rx="13" fill="#e11d48"/><rect x="12" y="19" width="24" height="17" rx="8" fill="#111827"/><circle cx="19" cy="27" r="3" fill="#38bdf8"/><circle cx="29" cy="27" r="3" fill="#38bdf8"/><path d="M20 33c2.5 1.8 5.5 1.8 8 0" fill="none" stroke="#fda4af" stroke-width="2" stroke-linecap="round"/><rect x="3" y="24" width="4" height="9" rx="2" fill="#9f1239"/><rect x="41" y="24" width="4" height="9" rx="2" fill="#9f1239"/></svg>AI VÁLASZT</div>
             <div class="tv-age-rating-container" id="tv-age-rating-container">
                 <div class="nmhh-ring ring-yellow" id="nmhh-ring-box"><span class="nmhh-number" id="nmhh-number-text">12</span></div>
             </div>
@@ -1298,7 +1292,7 @@
             <button class="btn-act" style="color:var(--accent-cyan); border-color:var(--accent-cyan);" onclick="triggerTrackCardTest()">🎴 Dalinfó Teszt</button>
             <button class="btn-act" style="color:var(--cherry-green); border-color:var(--cherry-green);" onclick="triggerBottomNewsCrawlerTest()">📰 Hírsáv Teszt</button>
             <button class="btn-act" style="color:var(--accent-amber); border-color:var(--accent-amber);" onclick="triggerHourlyNewsTest(false)">📰 Hírek röviden Teszt</button>
-            <button class="btn-act" style="color:#7dd3fc; border-color:#7dd3fc;" onclick="triggerGoogleWeatherTest()">⛅ Google Weather Teszt</button>
+            <button class="btn-act" style="color:#7dd3fc; border-color:#7dd3fc;" onclick="triggerOpenMeteoTest()">⛅ Open-Meteo Teszt</button>
             <button class="btn-act" id="btn-logo-pos-toggle" onclick="toggleLogoCornerPosition()">📍 Logó: JOBB FELSŐ</button>
             <button class="btn-act active-toggle" onclick="togglePositionModal()">⚙️ Beállítások & Finomhangolás</button>
             <button class="btn-act" onclick="toggleCustomFullscreen()">⛶ Teljes Képernyő</button>
@@ -1652,6 +1646,18 @@
         <button class="btn-act" data-seasonal-btn="szilveszter" onclick="setSeasonalTheme('szilveszter')">🥂 Szilveszter</button>
         <button class="btn-act" data-seasonal-btn="valentin" onclick="setSeasonalTheme('valentin')">🌹 Valentin</button>
         </div></div>
+
+    <div style="background:var(--card-sub); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:8px;">
+        <span style="font-size:0.75rem; font-weight:800; color:#fff;">🤖 AI NIGHT KÉSZLET (Cherry1 Éjszaka 00:00–06:00 + évtized/Hungary/rock blokkok, cherry1music-ra is szinkronizál):</span>
+        <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:0.70rem; color:#fff;">🌙 AI Night éjszakai program:</span><button class="btn-act active-toggle" id="btn-toggle-ai-night" onclick="toggleAiNight()" style="font-size:0.7rem; padding:3px 10px;">BE</button></div>
+        <span style="font-size:0.65rem; color:var(--text-muted);">Bekapcsolva újonnan generált napokon 00:00–06:00 Cherry1 Éjszaka megy az AI Night készletből (keményebb vonal előnyben), és ez a készlet adja az évtized-, Hungary- és rockblokkok AI-részét is. Kikapcsolva ezek saját készletből mennek. Rögzített napokat nem ír felül.</span>
+    </div>
+
+    <div style="background:var(--card-sub); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:8px;">
+        <span style="font-size:0.75rem; font-weight:800; color:#fff;">☀️ AI DAILY KÉSZLET (Reggel vegyes, 80-asok/90-esek, Hungary, RockCseresznye, cherry1music-ra is szinkronizál):</span>
+        <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:0.70rem; color:#fff;">🍒 AI Daily készlet az új műsorblokkokhoz:</span><button class="btn-act active-toggle" id="btn-toggle-ai-daily" onclick="toggleAiDaily()" style="font-size:0.7rem; padding:3px 10px;">BE</button></div>
+        <span style="font-size:0.65rem; color:var(--text-muted);">Új műsormenet újonnan generált napokon: 06:00–08:00 Cherry1 Reggel, 08:00 80-asok 8-kor, 09:00 90-esek 9-kor, 10:00–12:00 Cherry1 Mix (saját), 12:00–18:00 Cherry1 Délután (saját), 18:00–20:00 Cherry1 Hungary, 20:00 80-asok, 21:00 90-esek, 22:00–00:00 RockCseresznye. Óránként hírek 06:00–23:00, ha a hírblokk kapcsoló BE állásban van; KI állásban a menetrend azonnal hírek nélkül korrigálódik. Rögzített napokat egyébként nem ír felül.</span>
+    </div>
     <button class="btn-act" style="background:var(--cherry-red); color:#fff; font-size:0.85rem; padding:10px; border:none; font-weight:800; border-radius:10px;" onclick="saveAllPositionsToCloud()">
         💾 Mentés és Felhő-Szinkronizálás
     </button>
@@ -1659,10 +1665,9 @@
 
 <script>
     const WORKER_URL = "https://kepbenoszlop.androjid21.workers.dev";
-    // A Google Weather adatokat a Cloudflare Worker proxyzza; API-kulcs nincs a HTML-ben.
-    const GOOGLE_WEATHER_ENDPOINT = `${WORKER_URL}/api/tv/google-weather`;
-    const GOOGLE_WEATHER_CACHE_KEY = "cherry1_google_weather_cache_v1";
-    const GOOGLE_WEATHER_CACHE_TTL_MS = 55 * 60 * 1000;
+    // Idojaras: Open-Meteo, ingyenes, kulcs nelkul, realtime tizedes adatok.
+    const OPEN_METEO_CACHE_KEY = "cherry1_open_meteo_cache_v1";
+    const OPEN_METEO_CACHE_TTL_MS = 5 * 60 * 1000;
     const BUDAPEST_WALLCLOCK_FORMATTER = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit', day: '2-digit',
         hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
@@ -1734,12 +1739,139 @@
     let enableDaytimeNews = true;
     let enableMidnightNews = false;
     let osdVisibility = { logo:true, rating:true, card:true, crawler:true, clock:true };
+    let enableAiNight = true;
+    const AI_NIGHT_END_SEC = 21600; // 06:00:00
+    let aiNightPoolPromise = null;
+    let enableAiDaily = true;
+    const AI_DAILY_START_SEC = 21600; // 06:00 hir, utana azonnal Daily
+    const AI_DAILY_END_SEC = 43200; // 12:00:00
+    const AI_EVENING_START_SEC = 75600; // 21:00 hir, utana AI valogatas
+    const AI_EVENING_END_SEC = 86400; // 23:59:59
+    let aiDailyPoolPromise = null;
+    /* Uj musormenet blokkjai (kozos overlay vizjel/ajanlo ugyanezt hasznalja) */
+    const PROGRAM_BLOCKS = [
+        { start: 0,     end: 21600, key: 'ejszaka', name: 'Cherry1 Éjszaka', icon: '🌙', color: '#38bdf8' },
+        { start: 21600, end: 28800, key: 'reggel',  name: 'Cherry1 Reggel',  icon: '🌅', color: '#fbbf24' },
+        { start: 28800, end: 32400, key: '80as',    name: '80-asok 8-kor',   icon: '📼', color: '#f472b6' },
+        { start: 32400, end: 36000, key: '90es',    name: '90-esek 9-kor',   icon: '💿', color: '#a78bfa' },
+        { start: 36000, end: 43200, key: 'mix',     name: 'Cherry1 Mix',     icon: '🍒', color: '#ff2e63' },
+        { start: 43200, end: 64800, key: 'delutan', name: 'Cherry1 Délután', icon: '☀️', color: '#fb923c' },
+        { start: 64800, end: 72000, key: 'hungary', name: 'Cherry1 Hungary', icon: '🇭🇺', color: '#22c55e' },
+        { start: 72000, end: 75600, key: '80as',    name: '80-asok 8-kor',   icon: '📼', color: '#f472b6' },
+        { start: 75600, end: 79200, key: '90es',    name: '90-esek 9-kor',   icon: '💿', color: '#a78bfa' },
+        { start: 79200, end: 86400, key: 'rock',    name: 'RockCseresznye',  icon: '🎸', color: '#ef4444' }
+    ];
+    function programBlockForSec(sec) {
+        const s = ((Number(sec) || 0) % 86400 + 86400) % 86400;
+        return PROGRAM_BLOCKS.find(b => s >= b.start && s < b.end) || PROGRAM_BLOCKS[0];
+    }
+    function aiBlockLabel(clip) {
+        if (!clip) return 'MOST SZÓL';
+        const legacy = { 'Cherry AI Night': 'Cherry1 Éjszaka', 'Cherry AI Daily': 'Cherry1 Reggel', 'Cherry AI Evening': '90-esek 9-kor' };
+        let name = clip.block || (clip.aiBlock ? (legacy[clip.aiBlock] || clip.aiBlock) : null);
+        let blk = PROGRAM_BLOCKS.find(b => b.name === name);
+        if (!blk && Number.isFinite(Number(clip.startSec))) blk = programBlockForSec(Number(clip.startSec));
+        if (blk) name = blk.name;
+        if (!name) return 'MOST SZÓL';
+        return `${blk ? blk.icon + ' ' : ''}${name.toUpperCase()}${clip.aiPick ? ' · AI ÁLTAL SZERKESZTETT' : ''}`;
+    }
+    function cardMetaForClip(clip) {
+        if (!clip) return null;
+        const blk = PROGRAM_BLOCKS.find(b => b.name === (clip.block || '')) ||
+            programBlockForSec(Number(clip.startSec) || 0);
+        return { year: clip.year || null, color: blk ? blk.color : null };
+    }
+    function applyAiDailyButton() {
+        const btn = document.getElementById('btn-toggle-ai-daily');
+        if (btn) { btn.textContent = enableAiDaily ? 'BE' : 'KI'; btn.className = enableAiDaily ? 'btn-act active-toggle' : 'btn-act'; }
+    }
+    function toggleAiDaily() {
+        enableAiDaily = !enableAiDaily;
+        applyAiDailyButton();
+        syncBroadcastSettingsToCloud();
+        log(enableAiDaily
+            ? '☀️ AI Daily készlet BE: újonnan generált napokon a Reggel, 80-asok/90-esek, Hungary és RockCseresznye blokkok AI-részét adja. Rögzített napokat nem írok felül.'
+            : '☀️ AI Daily készlet KI: újonnan generált napokon az AI-blokkok csak az AI Night készletből, illetve saját tartalékból mennek. A már beírt blokkot nem törlöm.', 'info');
+    }
+    function loadAiDailyPool() {
+        if (Array.isArray(window.C1_AI_DAILY_POOL) && window.C1_AI_DAILY_POOL.length > 0) {
+            return Promise.resolve(window.C1_AI_DAILY_POOL);
+        }
+        if (aiDailyPoolPromise) return aiDailyPoolPromise;
+        aiDailyPoolPromise = new Promise(resolve => {
+            const script = document.createElement('script');
+            script.src = 'ai-daily-pool.js?v=20261215f';
+            script.onload = () => resolve(Array.isArray(window.C1_AI_DAILY_POOL) ? window.C1_AI_DAILY_POOL : []);
+            script.onerror = () => { aiDailyPoolPromise = null; resolve([]); };
+            document.head.appendChild(script);
+        });
+        return aiDailyPoolPromise;
+    }
+    function applyAiNightButton() {
+        const btn = document.getElementById('btn-toggle-ai-night');
+        if (btn) { btn.textContent = enableAiNight ? 'BE' : 'KI'; btn.className = enableAiNight ? 'btn-act active-toggle' : 'btn-act'; }
+    }
+    function toggleAiNight() {
+        enableAiNight = !enableAiNight;
+        applyAiNightButton();
+        syncBroadcastSettingsToCloud();
+        log(enableAiNight
+            ? '🤖 AI Night készlet BE: újonnan generált napokon 00:00–06:00 Cherry1 Éjszaka megy belőle, és az évtized/Hungary/rock blokkokhoz is hozzájárul. A már beírt blokk változatlan marad.'
+            : '🤖 AI Night készlet KI: újonnan generált napokon éjjel is saját rotáció megy. A már beírt éjszakai blokkot nem törlöm.', 'info');
+        if (enableAiNight) ensureAiNightSchedules().catch(() => {});
+    }
+    function loadAiNightPool() {
+        if (Array.isArray(window.C1_AI_NIGHT_POOL) && window.C1_AI_NIGHT_POOL.length > 0) {
+            return Promise.resolve(window.C1_AI_NIGHT_POOL);
+        }
+        if (aiNightPoolPromise) return aiNightPoolPromise;
+        aiNightPoolPromise = new Promise(resolve => {
+            const script = document.createElement('script');
+            script.src = 'ai-night-pool.js?v=20261215f';
+            script.onload = () => resolve(Array.isArray(window.C1_AI_NIGHT_POOL) ? window.C1_AI_NIGHT_POOL : []);
+            script.onerror = () => { aiNightPoolPromise = null; resolve([]); };
+            document.head.appendChild(script);
+        });
+        return aiNightPoolPromise;
+    }
+    let aiNightFillInFlight = false;
+    async function ensureAiNightSchedules() {
+        // Utkozes-elkerules: csak HIANYZO vagy URES ejszakai savot toltunk fel.
+        // Ha barmilyen musor (AI blokk vagy normal rotacio) mar be van irva
+        // 00:00-06:00 koze, azt valtozatlanul hagyjuk, nem irjuk felul.
+        if (!enableAiNight || !scheduleInitialLoadDone || aiNightFillInFlight) return;
+        const targets = [];
+        for (let off = 0; off <= 6; off++) {
+            const k = getSelectedDateKey(off);
+            const sched = weekSchedules[k];
+            if (!Array.isArray(sched) || sched.length === 0) continue; // hianyzo nap: a heti generalas tolti
+            if (off === 0 && getBudapestNow().getHours() >= 6) continue; // a mai ejszaka mar elmult
+            const nightItems = sched.filter(it => it && !it.isNews && !it.isContinuation &&
+                Number(it.startSec) < AI_NIGHT_END_SEC && Number(it.endSec) > 0);
+            const coveredSec = nightItems.reduce((sum, it) =>
+                sum + Math.max(0, Math.min(AI_NIGHT_END_SEC, Number(it.endSec) || 0) - Math.max(0, Number(it.startSec) || 0)), 0);
+            if (coveredSec < 600) targets.push(off); // gyakorlatilag ures ejszakai sav
+        }
+        if (targets.length === 0) return;
+        aiNightFillInFlight = true;
+        try {
+            for (const off of targets) {
+                log(`🤖 AI Night: üres éjszakai sáv feltöltése (${getSelectedDateKey(off)} 00:00–06:00), a nappali műsor változatlan marad.`, 'info');
+                await autoGenerateDaySchedule(off, true, false,
+                    { nightOnly: true, skipLibraryLoad: true, deferSave: true, deferRender: true });
+            }
+            await saveWeekSchedules();
+            renderBroadcastRundown();
+        } finally {
+            aiNightFillInFlight = false;
+        }
+    }
     let isApplyingLoadedSettings = false;
     let settingsSyncTimer = null;
     function scheduleSettingsSync() {
         if (isApplyingLoadedSettings) return;
         clearTimeout(settingsSyncTimer);
-        settingsSyncTimer = setTimeout(() => syncBroadcastSettingsToCloud(), 700);
+        settingsSyncTimer = setTimeout(() => syncBroadcastSettingsToCloud(), 150);
     }
     function applyOsdVisibility() {
         const map = { logo:'c1-hide-logo', rating:'c1-hide-rating', card:'c1-hide-card', crawler:'c1-hide-crawler', clock:'c1-hide-clock' };
@@ -1789,16 +1921,16 @@
     let nextDayGenerationInFlightKey = "";
     let nextDayGenerationLastAttemptMs = 0;
     let isDayRolloverSyncing = false;
-    let googleWeatherCacheTimestamp = 0;
-    let googleWeatherFetchPromise = null;
+    let openMeteoCacheTimestamp = 0;
+    let openMeteoFetchPromise = null;
     let activeWeatherTier = 0;
     let renderActiveWeatherPage = null;
     let weatherFinalFadeStarted = false;
     let newsBlockUsesCustomClip = false;
-    let googleWeatherLastAttemptFailed = false;
-    let googleWeatherLastAttemptPartial = false;
-    let googleWeatherLastError = "";
-    let googleWeatherLastUpdatedCount = 0;
+    let openMeteoLastAttemptFailed = false;
+    let openMeteoLastAttemptPartial = false;
+    let openMeteoLastError = "";
+    let openMeteoLastUpdatedCount = 0;
     let audioFadeInterval = null;
 
     // 🇭🇺 HAZAI KÖZPONTOK
@@ -1859,8 +1991,6 @@
     const c1CardTitle = document.getElementById('c1-card-title');
 
     const ageRatingContainer = document.getElementById('tv-age-rating-container');
-    const aiPickBadge = document.getElementById('ai-pick-badge');
-    function updateAiPickBadge(clip) { if (aiPickBadge) aiPickBadge.classList.toggle('visible', Boolean(clip && clip.aiPick && isTvBroadcasting)); }
     const nmhhRingBox = document.getElementById('nmhh-ring-box');
     const nmhhNumberText = document.getElementById('nmhh-number-text');
     const colorbarLayer = document.getElementById('tv-colorbar-layer');
@@ -2118,6 +2248,8 @@
             deck.pause();
             deck.removeAttribute('src');
             deck.__c1PreparedSrc = '';
+            deck.__c1PendingOffset = 0;
+            deck.__c1SeekDone = false;
             deck.load();
         } catch(e){}
 
@@ -2332,24 +2464,34 @@
     function deckTargetVolume(deck) { return Math.min(1, masterVolume * clipLoudnessGain(deck)); }
     function ensureDeckAudio(deckElement, targetVol = null) {
         if (!deckElement) return;
+        // A kovetkezo (inaktiv) deck hangja soha nem szolalhat meg a kepvaltas
+        // elott: nemitva marad, amig a performDeckSwap a keppel egyutt engedi el.
+        if ((deckElement === deckA || deckElement === deckB) && deckElement !== getActiveVideoElement()) {
+            deckElement.muted = true; deckElement.volume = 0; return;
+        }
         deckElement.muted = false;
         deckElement.volume = (targetVol === null ? deckTargetVolume(deckElement) : targetVol);
     }
 
-    function performAudioCrossfade(outDeck, inDeck, durationMs = 420) {
+    function performAudioCrossfade(outDeck, inDeck, durationMs = 600) {
         if (audioFadeInterval) clearInterval(audioFadeInterval);
-        const steps = 10;
+        // A regi klip a termeszetes vegeig teljes hangerovel szol; a fade
+        // csak a valtas pillanataban indul, a tenyleges hangerorol.
+        const outStartVolume = (outDeck && !outDeck.ended && !outDeck.paused)
+            ? Math.max(0, outDeck.volume || 0) : 0;
+        const steps = 12;
         const stepTime = durationMs / steps;
         let step = 0;
 
-        inDeck.muted = false;
+        // Csak a kepvaltassal egyutt szolalhat meg az uj klip hangja.
         inDeck.volume = 0;
+        inDeck.muted = Boolean(outDeck && outDeck.muted);
 
         audioFadeInterval = setInterval(() => {
             step++;
             const progress = step / steps;
-            if (outDeck) outDeck.volume = Math.max(0, masterVolume * (1 - progress));
-            if (inDeck) inDeck.volume = Math.min(deckTargetVolume(inDeck), deckTargetVolume(inDeck) * progress);
+            if (outDeck) outDeck.volume = Math.max(0, outStartVolume * Math.cos(progress * Math.PI / 2));
+            if (inDeck) inDeck.volume = Math.min(deckTargetVolume(inDeck), deckTargetVolume(inDeck) * Math.sin(progress * Math.PI / 2));
 
             if (step >= steps) {
                 clearInterval(audioFadeInterval);
@@ -2386,16 +2528,7 @@
     function playMediaSource(deckElement, streamUrl, offsetSec = 0, isLive = false) {
         try { deckElement.__c1ClipUrl = streamUrl; } catch(e) {}
         const isDeckA = (deckElement === deckA);
-        
-        if (isDeckA && hlsInstanceA) { hlsInstanceA.destroy(); hlsInstanceA = null; }
-        if (!isDeckA && hlsInstanceB) { hlsInstanceB.destroy(); hlsInstanceB = null; }
-
-        if (window.location.protocol === 'file:') {
-            deckElement.removeAttribute('crossorigin');
-        }
-
-        const isHls = streamUrl.includes('.m3u8') || streamUrl.includes('.m3u');
-        deckElement.__c1PreparedSrc = streamUrl;
+        const nowMs = Date.now();
 
         const tryPlay = () => {
             const playPromise = deckElement.play();
@@ -2407,6 +2540,63 @@
                     deckElement.play().catch(() => {});
                     if (unmuteBanner) unmuteBanner.style.display = 'flex';
                 });
+            }
+        };
+
+        /* Belepes/refresh fekete kep javitasa: ugyanazt a forrast SOHA nem
+           allitjuk be ujra, amig toltodik vagy seekel. Korabban a faliora
+           drift-ellenorzes masodpercenkent ujrainditotta a betoltest
+           (currentTime=0, wallOffset>5), ezert a klip sosem indult el. */
+        if (deckElement.__c1PreparedSrc === streamUrl && (deckElement.currentSrc || deckElement.src)) {
+            if (deckElement.error && nowMs - (deckElement.__c1LastLoadAt || 0) < 10000) return;
+            if (!deckElement.error) {
+                deckElement.__c1PendingOffset = offsetSec;
+                deckElement.__c1PendingOffsetAt = nowMs;
+                if (deckElement.readyState >= 2 && !deckElement.seeking) {
+                    if (!isLive && offsetSec > 0.75 && Math.abs((deckElement.currentTime || 0) - offsetSec) > 2.5) {
+                        try { deckElement.currentTime = offsetSec; } catch(e){}
+                    }
+                    if (deckElement.paused && !deckElement.ended) tryPlay();
+                }
+                return;
+            }
+        }
+
+        if (isDeckA && hlsInstanceA) { hlsInstanceA.destroy(); hlsInstanceA = null; }
+        if (!isDeckA && hlsInstanceB) { hlsInstanceB.destroy(); hlsInstanceB = null; }
+
+        if (window.location.protocol === 'file:') {
+            deckElement.removeAttribute('crossorigin');
+        }
+
+        const isHls = streamUrl.includes('.m3u8') || streamUrl.includes('.m3u');
+        deckElement.__c1PreparedSrc = streamUrl;
+        deckElement.__c1PendingOffset = offsetSec;
+        deckElement.__c1PendingOffsetAt = nowMs;
+        deckElement.__c1LastLoadAt = nowMs;
+        deckElement.__c1SeekDone = false;
+        deckElement.preload = 'auto';
+
+        const targetOffset = () => isLive ? 0 : Math.max(0,
+            (Number(deckElement.__c1PendingOffset) || 0) +
+            (Date.now() - (deckElement.__c1PendingOffsetAt || nowMs)) / 1000);
+
+        const startAtOffset = () => {
+            if (deckElement.__c1PreparedSrc !== streamUrl) return;
+            detectVideoAspectRatio(deckElement);
+            reconcileClipDurationFromDeck(deckElement);
+            const target = targetOffset();
+            if (target > 0.75 && !deckElement.__c1SeekDone &&
+                Math.abs((deckElement.currentTime || 0) - target) > 0.75) {
+                deckElement.__c1SeekDone = true;
+                let played = false;
+                const go = () => { if (played) return; played = true; tryPlay(); };
+                deckElement.addEventListener('seeked', go, { once: true });
+                deckElement.addEventListener('canplay', go, { once: true });
+                setTimeout(go, 4000);
+                try { deckElement.currentTime = target; } catch(e){ go(); }
+            } else {
+                tryPlay();
             }
         };
 
@@ -2424,12 +2614,7 @@
             hls.loadSource(streamUrl);
             hls.attachMedia(deckElement);
 
-            hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                if (!isLive && offsetSec > 0) {
-                    try { deckElement.currentTime = offsetSec; } catch(e){}
-                }
-                tryPlay();
-            });
+            hls.on(Hls.Events.MANIFEST_PARSED, startAtOffset);
 
             hls.on(Hls.Events.ERROR, (evt, data) => {
                 if (data.fatal) {
@@ -2440,26 +2625,10 @@
                     }
                 }
             });
-        } else if (deckElement.canPlayType('application/vnd.apple.mpegurl') && isHls) {
-            deckElement.src = streamUrl;
-            deckElement.onloadedmetadata = () => {
-                if (!isLive && offsetSec > 0) {
-                    try { deckElement.currentTime = offsetSec; } catch(e){}
-                }
-                tryPlay();
-            };
         } else {
             deckElement.src = streamUrl;
-            deckElement.onloadedmetadata = () => {
-                detectVideoAspectRatio(deckElement);
-
-                reconcileClipDurationFromDeck(deckElement);
-
-                if (!isLive && offsetSec > 0) {
-                    try { deckElement.currentTime = offsetSec; } catch(e){}
-                }
-                tryPlay();
-            };
+            deckElement.onloadedmetadata = startAtOffset;
+            if (deckElement.readyState >= 1) startAtOffset();
         }
     }
 
@@ -2502,6 +2671,7 @@
     }
 
     function startAmbientBlurLoop() {
+        return; // habkonnyu player: nincs ambient blur rajzolas, mint a cherry1music-on
         if (ambientBlurAnimFrame) return;
         let lastFrameTime = 0;
         const renderLoop = (time) => {
@@ -2608,7 +2778,7 @@
     }
 
     /* 🍒 TISZTÍTOTT LOWER-THIRD ZENEKÁRTYA */
-    function setCherryTrackCard(badgeText, rawTitle, timeStr = null, isFlip = false) {
+    function setCherryTrackCard(badgeText, rawTitle, timeStr = null, isFlip = false, meta = null) {
         const parsed = parseArtistAndTitle(rawTitle);
         if (c1CardTag) {
             c1CardTag.textContent = badgeText;
@@ -2619,7 +2789,11 @@
             } else {
                 c1CardTag.style.background = "#a855f7";
             }
+            if (meta && meta.color && !badgeText.startsWith("KÖVETKEZIK") && !badgeText.startsWith("KÉSŐBB")) {
+                c1CardTag.style.background = meta.color;
+            }
         }
+        if (window.CHERRY1_PROGRAM) window.CHERRY1_PROGRAM.setCardYear(meta ? meta.year : null);
         if (timeStr && c1CardTime) {
             c1CardTime.textContent = timeStr;
             c1CardTime.style.display = "inline-block";
@@ -2712,7 +2886,7 @@
             // 1. A klip elején 5 mp után beúszik a címkártya:
             if (curTime >= 5.0 && curTime < 13.0 && !introTriggeredForTrack) {
                 introTriggeredForTrack = true;
-                setCherryTrackCard(curClip.aiPick ? "AI VÁLASZT" : "MOST SZÓL", curClip.title, null, false);
+                setCherryTrackCard(aiBlockLabel(curClip), curClip.title, null, false, cardMetaForClip(curClip));
                 showCherryTrackCard();
                 setTimeout(() => {
                     if (introTriggeredForTrack && outroStep === 0) hideCherryTrackCard();
@@ -2734,6 +2908,20 @@
                     incomingDeckPreloaded = preloadDeckForClip(incDeck, nextClip);
                 }
             }
+
+            // Profi TV-segue: az atmenet a klip TENYLEGES vegen indul, nem a
+            // menetrend szerinti vege elott. Ha a media hosszabb a tervezett
+            // idosavnal, megvarjuk a valodi veget (max +12 mp biztonsagi
+            // korlat a health-checkben), igy a vege sosem vagodik le.
+            const segueNext = schedule[(currentClipIndex + 1) % schedule.length];
+            const segueNow = getBudapestNow();
+            const segueWall = segueNow.getHours()*3600 + segueNow.getMinutes()*60 + segueNow.getSeconds() + segueNow.getMilliseconds()/1000;
+            if (remaining <= 0.10 && remaining >= -0.5 && !deckElement.paused &&
+                segueWall >= Number(curClip.endSec || 0) - 0.35 &&
+                segueNext && !segueNext.isNews && !segueNext.isSpecialLink && !segueNext.isLiveStream &&
+                !isVideoTransitioning) {
+                advanceToNextScheduledClip();
+            }
         };
 
         deckElement.onended = () => {
@@ -2746,9 +2934,9 @@
             // nem lepunk elore idoben. A kovetkezo klip pontosan a menetrend
             // szerinti masodpercben indul (updateClock szinkronizal).
             const nowHold = getBudapestNow();
-            const curSecHold = nowHold.getHours() * 3600 + nowHold.getMinutes() * 60 + nowHold.getSeconds();
+            const curSecHold = nowHold.getHours() * 3600 + nowHold.getMinutes() * 60 + nowHold.getSeconds() + nowHold.getMilliseconds() / 1000;
             if (curClip && !curClip.isNews && !curClip.isSpecialLink &&
-                curSecHold < Number(curClip.endSec || 0) - 1 &&
+                curSecHold < Number(curClip.endSec || 0) - 0.35 &&
                 Date.now() > (window.__c1ManualPreviewUntil || 0)) return;
 
             if (!isVideoTransitioning) advanceToNextScheduledClip();
@@ -2767,21 +2955,21 @@
         const nextClip = schedule[(currentClipIndex + 1) % schedule.length];
         const laterClip = schedule[(currentClipIndex + 2) % schedule.length];
 
-        setCherryTrackCard(curClip.aiPick ? "AI VÁLASZT" : "MOST SZÓL", curClip.title, null, false);
+        setCherryTrackCard(aiBlockLabel(curClip), curClip.title, null, false, cardMetaForClip(curClip));
         showCherryTrackCard();
 
         outroStepTimer = setTimeout(() => {
             if (sessionId !== playbackSessionId) return;
             outroStep = 2;
             if (nextClip && isTvBroadcasting) {
-                setCherryTrackCard("KÖVETKEZIK", nextClip.title, nextClip.startTimeStr, true);
+                setCherryTrackCard("KÖVETKEZIK", nextClip.title, nextClip.startTimeStr, true, cardMetaForClip(nextClip));
             }
 
             outroStepTimer = setTimeout(() => {
                 if (sessionId !== playbackSessionId) return;
                 outroStep = 3;
                 if (laterClip && isTvBroadcasting) {
-                    setCherryTrackCard("KÉSŐBB", laterClip.title, laterClip.startTimeStr, true);
+                    setCherryTrackCard("KÉSŐBB", laterClip.title, laterClip.startTimeStr, true, cardMetaForClip(laterClip));
                 }
 
                 outroStepTimer = setTimeout(() => {
@@ -2863,8 +3051,17 @@
         }
 
         const previousClipIndex = currentClipIndex;
+        // Ha az elozo klip valodi vege tulnyult az idosavon, a kovetkezo
+        // klip faliora-pozicioban csatlakozik (join in progress), igy a
+        // menetrend es a szinkron nem csuszik el.
+        const joinNow = getBudapestNow();
+        const joinWall = joinNow.getHours()*3600 + joinNow.getMinutes()*60 + joinNow.getSeconds() + joinNow.getMilliseconds()/1000;
+        let joinOffsetSec = 0;
+        if (customTargetIndex === -1 && newClip && !newClip.isNews && !newClip.isSpecialLink && !newClip.isLiveStream &&
+            joinWall >= Number(newClip.startSec || 0) + 1.2 && joinWall < Number(newClip.endSec || 0) - 5) {
+            joinOffsetSec = joinWall - Number(newClip.startSec || 0);
+        }
         currentClipIndex = nextIdx;
-        updateAiPickBadge(newClip);
 
         currentAgeRating = newClip.rating || '12';
         updateAgeRatingBadgeUI();
@@ -2884,17 +3081,21 @@
         const nextSrc = getCanonicalStreamUrl(newClip.filename, newClip.url);
         const sourceAlreadyPrepared = incomingDeck.__c1PreparedSrc === nextSrc && !incomingDeck.error;
         incomingDeck.preload = 'auto';
-        incomingDeck.muted = false;
+        incomingDeck.muted = true;
         incomingDeck.volume = 0;
         if (!sourceAlreadyPrepared) {
             // Csak akkor törlünk és töltünk újra, ha valóban más forrás kell.
             purgeDeckMemory(incomingDeck);
             incomingDeck.preload = 'auto';
-            incomingDeck.muted = false;
+            incomingDeck.muted = true;
             incomingDeck.volume = 0;
         } else {
             // A már előtöltött MP4 forrását nem állítjuk be újra, mert az eldobná a puffert.
-            try { if (incomingDeck.readyState >= 1 && incomingDeck.currentTime > 0.05) incomingDeck.currentTime = 0; } catch (e) {}
+            try {
+                const seekTarget = (Number.isFinite(incomingDeck.duration) && incomingDeck.duration > 10)
+                    ? Math.min(joinOffsetSec, Math.max(0, incomingDeck.duration - 2)) : joinOffsetSec;
+                if (incomingDeck.readyState >= 1 && Math.abs((incomingDeck.currentTime || 0) - seekTarget) > 0.05) incomingDeck.currentTime = seekTarget;
+            } catch (e) {}
             if (incomingDeck.readyState >= 1) {
                 reconcileClipDurationFromDeck(incomingDeck, newClip, todayKey);
             } else {
@@ -2920,15 +3121,9 @@
 
             // A régi deck addig marad képen, amíg az új ténylegesen el nem indul.
             // Ha a régi klip már természetesen véget ért, nem halkítunk rá még 2-3 másodpercet.
-            if (currentDeck.ended || currentDeck.paused) {
-                if (audioFadeInterval) { clearInterval(audioFadeInterval); audioFadeInterval = null; }
-                incomingDeck.muted = false;
-                incomingDeck.volume = masterVolume;
-                currentDeck.volume = 0;
-                currentDeck.muted = true;
-            } else {
-                performAudioCrossfade(currentDeck, incomingDeck, 420);
-            }
+            // TV-szeru atusztatas: az uj kep a regi felett uszik be (opacity,
+            // nincs fekete), a hang egyenlo teljesitmenyu crossfade-del valt.
+            performAudioCrossfade(currentDeck, incomingDeck, 600);
 
             setTimeout(() => {
                 currentDeck.classList.remove('active'); incomingDeck.classList.remove('incoming-top');
@@ -2936,7 +3131,7 @@
                 isVideoTransitioning = false;
                 incomingDeckPreloaded = false;
                 applyDaypartTheme(newClip.cat || getDaypartKeyForHour(getBudapestNow().getHours()));
-            }, 720);
+            }, 650);
 
             if (stingerCurtain) {
                 stingerCurtain.className = 'stinger-wipe-curtain wipe-out';
@@ -2958,7 +3153,7 @@
                 });
             }
         } else {
-            playMediaSource(incomingDeck, nextSrc, 0, Boolean(newClip.isLiveStream));
+            playMediaSource(incomingDeck, nextSrc, joinOffsetSec, Boolean(newClip.isLiveStream));
         }
 
         // Ha az új forrás hibás vagy nem indul, a régi utolsó képe megmarad; nincs fekete villanás.
@@ -3021,9 +3216,26 @@
             return;
         }
 
+        // Profi TV-segue: az atusztatas a klip TENYLEGES vegen indul
+        // (remaining <= 0.10 mp vagy ended), nem a menetrend szerinti vege
+        // elott. A regi klip teljes hangerovel, keppel a valodi vegeig
+        // szol; a 600 ms-os dissolve az utolso kepkockarol indul, fekete
+        // nelkul. Hosszabb media eseten max +12 mp tulnyulas engedett.
+        const nextClipEarly = schedule[(currentClipIndex + 1) % schedule.length];
+        const segueNowH = getBudapestNow();
+        const segueWallH = curSec + segueNowH.getMilliseconds() / 1000;
+        const mediaRemaining = (Number.isFinite(activeDeck && activeDeck.duration) && activeDeck.duration > 10)
+            ? activeDeck.duration - (activeDeck.currentTime || 0) : null;
+        if (!curClip.isLiveStream && !curClip.isNews && !curClip.isSpecialLink && activeDeck &&
+            nextClipEarly && !nextClipEarly.isNews && !nextClipEarly.isSpecialLink &&
+            segueWallH >= Number(curClip.endSec || 0) - 0.35 &&
+            (activeDeck.ended || (mediaRemaining !== null && mediaRemaining <= 0.10 && !activeDeck.paused))) {
+            advanceToNextScheduledClip();
+            return;
+        }
         // Biztonsági őr az onended esemény mellé: csak a média tényleges végén vált.
         if (!curClip.isLiveStream && !curClip.isNews && !curClip.isSpecialLink && activeDeck &&
-            ((activeDeck.ended && curSec >= Number(curClip.endSec || 0) - 1) ||
+            ((activeDeck.ended && segueWallH >= Number(curClip.endSec || 0) - 0.35) ||
              curSec >= Number(curClip.endSec || 0) + 12)) {
             // Rovid klip: utolso kepkocka tart a valtasig, nincs elorelepes
             // es visszaugras. Hosszu klip: max 12 mp tulnyulas a valodi vegig.
@@ -3127,7 +3339,7 @@
     /* 📰 ALSÓ HÍRSÁV (3 HÍR EGYMÁS UTÁN) */
     function startBottomNewsCrawlerBlock() {
         if (!isTvBroadcasting || isHourlyNewsRunning || isTrackCardOpen || isEpgActive || isCrawlerActive) return;
-        const freshStories = rawNewsStories.slice(0, 3);
+        const freshStories = window.CHERRY1_PROGRAM ? window.CHERRY1_PROGRAM.buildInfoStories(rawNewsStories) : rawNewsStories.slice(0, 3);
         if (freshStories.length === 0) {
             log("📰 Hírsáv kihagyva: nincs ellenőrzött, megjeleníthető hír.", 'warn');
             return;
@@ -3220,8 +3432,10 @@
     }
 
     function isNewsEnabledForHour(hour) {
-        if (hour === 0) return Boolean(enableMidnightNews);
-        return Boolean(enableDaytimeNews && isHourInsideNewsWindow(hour));
+        // Hirek orankent 06:00-23:00 kozott, de csak ha a studioban a
+        // hirblokk-kapcsolo BE allasban van. KI allasban sehol nem
+        // szamolunk hirblokkokkal: a menetrendet is korrigaljuk.
+        return enableDaytimeNews && hour >= 6 && hour <= 23;
     }
 
     function getNextNewsBoundarySec(fromSec) {
@@ -3252,9 +3466,8 @@
         renderActiveWeatherPage = null;
         weatherFinalFadeStarted = false;
         // Az időjárást már a visszaszámlálás alatt frissítjük és az ikonokat előre melegítjük.
-        primeGoogleWeatherIcons();
         fetchLiveNewsAndWeather().catch(() => {});
-        refreshGoogleWeatherData(true).catch(() => {});
+        refreshOpenMeteoData(true).catch(() => {});
         resetTrackGraphicsState();
         endBottomNewsCrawler();
         if (tvEpgGuideBanner) tvEpgGuideBanner.classList.remove('comb-in');
@@ -3289,14 +3502,6 @@
         return true;
     }
 
-    function primeGoogleWeatherIcons() {
-        const all = [...(cachedWeatherData || []), ...(cachedWorldWeatherData || []), ...(cachedExtremeWeatherData || [])];
-        all.slice(0, 48).forEach(city => {
-            const src = city && typeof city.iconUrl === 'string' ? city.iconUrl : '';
-            if (!/^https:\/\/maps\.gstatic\.com\/weather\/v1\//i.test(src)) return;
-            try { const image = new Image(); image.decoding = 'async'; image.fetchPriority = 'low'; image.src = src; } catch (_) {}
-        });
-    }
 
     function fadeFinalWeatherCard() {
         if (!isHourlyNewsRunning || weatherFinalFadeStarted || !magWeatherDashboard) return;
@@ -3319,7 +3524,7 @@
 
     function launchNewsMagazinePlayback() {
         if (!hourlyNewsMagazine) return;
-        refreshGoogleWeatherData(false).catch(() => {});
+        refreshOpenMeteoData(false).catch(() => {});
         const customTargetSrc = isMidnightEdition
             ? (customMidnightBgVideoUrl || customNewsBgVideoUrl)
             : customNewsBgVideoUrl;
@@ -3493,41 +3698,39 @@
             activeWeatherTier = tier;
             magWeatherDashboard.style.display = 'flex';
             weatherRichCardsContainer.innerHTML = '';
-            let titleTxt = '⛅ GOOGLE WEATHER · MAGYARORSZÁG';
+            let titleTxt = '⛅ IDŐJÁRÁS · MAGYARORSZÁG';
             let dataList = cachedWeatherData;
-            if (tier === 2) { titleTxt = '⛅ GOOGLE WEATHER · VILÁGVÁROSOK'; dataList = cachedWorldWeatherData; }
-            else if (tier === 3) { titleTxt = '🌋 GOOGLE WEATHER · EXTRÉM PONTOK'; dataList = cachedExtremeWeatherData; }
+            if (tier === 2) { titleTxt = '⛅ IDŐJÁRÁS · VILÁGVÁROSOK'; dataList = cachedWorldWeatherData; }
+            else if (tier === 3) { titleTxt = '🌋 IDŐJÁRÁS · EXTRÉM PONTOK'; dataList = cachedExtremeWeatherData; }
             if (weatherDashTitleTxt) weatherDashTitleTxt.textContent = titleTxt;
-            const updateLabel = googleWeatherCacheTimestamp
-                ? new Date(googleWeatherCacheTimestamp).toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' })
+            const updateLabel = openMeteoCacheTimestamp
+                ? new Date(openMeteoCacheTimestamp).toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' })
                 : 'nincs korábbi adat';
             if (weatherDashClock) {
-                weatherDashClock.textContent = googleWeatherLastAttemptFailed
+                weatherDashClock.textContent = openMeteoLastAttemptFailed
                     ? `FRISSÍTÉS SIKERTELEN · UTOLSÓ ADAT: ${updateLabel}`
-                    : googleWeatherLastAttemptPartial ? `RÉSZLEGES FRISSÍTÉS · ${updateLabel}` : `GOOGLE WEATHER · FRISSÍTVE: ${updateLabel}`;
-                weatherDashClock.title = googleWeatherLastError || (googleWeatherLastAttemptPartial ? 'Néhány helyszín nem frissült; a korábbi valódi adatot tartjuk meg.' : 'Google Weather-adatok a Cherry1 Workeren keresztül.');
+                    : openMeteoLastAttemptPartial ? `RÉSZLEGES FRISSÍTÉS · ${updateLabel}` : `REALTIME · OPEN-METEO · FRISSÍTVE: ${updateLabel}`;
+                weatherDashClock.title = openMeteoLastError || (openMeteoLastAttemptPartial ? 'Néhány helyszín nem frissült; a korábbi valódi adatot tartjuk meg.' : 'Open-Meteo realtime adatok, ingyenes, kulcs nélkül.');
             }
 
             if (!Array.isArray(dataList) || dataList.length === 0) {
                 const empty = document.createElement('div');
                 empty.className = 'weather-empty-state';
-                empty.textContent = 'Jelenleg nincs elérhető Google Weather-adat ezen a nézeten. Nem jelenítünk meg becsült időjárást.';
+                empty.textContent = 'Jelenleg nincs elérhető Open-Meteo adat ezen a nézeten. Nem jelenítünk meg becsült időjárást.';
                 weatherRichCardsContainer.appendChild(empty);
             } else {
                 dataList.slice(0, 8).forEach(c => {
                     const card = document.createElement('div');
                     card.className = 'weather-card-rich';
-                    const value = v => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? '—' : String(v);
+                    const value = v => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('hu-HU', { maximumFractionDigits: 1 });
                     const tempValue = c.temp !== null && c.temp !== undefined && Number.isFinite(Number(c.temp)) ? Number(c.temp) : null;
                     const tempText = tempValue === null ? '—' : `${tempValue > 0 ? '+' : ''}${tempValue.toLocaleString('hu-HU', { maximumFractionDigits: 1 })}°C`;
-                    const iconMarkup = c.iconUrl
-                        ? `<img class="wcr-icon-img" src="${escapeHtml(c.iconUrl)}" alt="" loading="eager" decoding="async">`
-                        : `<span class="wcr-emoji-icon">${escapeHtml(c.icon || '🌡️')}</span>`;
+                    const iconMarkup = `<span class="wcr-emoji-icon">${escapeHtml(c.icon || '🌡️')}</span>`;
                     card.innerHTML = `
                         <div class="wcr-city">${escapeHtml(String(c.name || '').toUpperCase())}</div>
                         <div class="wcr-main-row"><div class="wcr-icon-desc">${iconMarkup}<span>${escapeHtml(c.desc || 'Időjárási állapot')}</span></div><div class="wcr-temp">${tempText}</div></div>
                         <div class="wcr-feels">Hőérzet <strong>${value(c.feelsLike)}${c.feelsLike == null ? '' : '°C'}</strong></div>
-                        <div class="wcr-details-grid"><span>Felhőzet <strong>${value(c.cloudCover)}${c.cloudCover == null ? '' : '%'}</strong></span><span>Pára <strong>${value(c.humidity)}${c.humidity == null ? '' : '%'}</strong></span><span>Szél <strong>${value(c.wind)}${c.wind == null ? '' : ' km/h'}</strong></span><span>Nyomás <strong>${value(c.pressure)}${c.pressure == null ? '' : ' hPa'}</strong></span><span>Csapadék esélye <strong>${value(c.precipitation)}${c.precipitation == null ? '' : '%'}</strong></span><span>UV-index <strong>${value(c.uvIndex)}</strong></span></div>`;
+                        <div class="wcr-details-grid"><span>Felhőzet <strong>${value(c.cloudCover)}${c.cloudCover == null ? '' : '%'}</strong></span><span>Pára <strong>${value(c.humidity)}${c.humidity == null ? '' : '%'}</strong></span><span>Szél <strong>${value(c.wind)}${c.wind == null ? '' : ' km/h'}</strong></span><span>Lökés <strong>${value(c.gust)}${c.gust == null ? '' : ' km/h'}</strong></span><span>Nyomás <strong>${value(c.pressure)}${c.pressure == null ? '' : ' hPa'}</strong></span><span>Csapadék <strong>${value(c.precipitation)}${c.precipitation == null ? '' : ' mm'}</strong></span><span>Csap. esély <strong>${value(c.precipitationProb)}${c.precipitationProb == null ? '' : '%'}</strong></span><span>UV-index <strong>${value(c.uvIndex)}</strong></span></div>`;
                     weatherRichCardsContainer.appendChild(card);
                 });
             }
@@ -3594,7 +3797,7 @@
         const curSecAfterNews = nowAfterNews.getHours() * 3600 + nowAfterNews.getMinutes() * 60 + nowAfterNews.getSeconds();
         const wallItem = (weekSchedules[getSelectedDateKey(0)] || [])
             .find(item => item && curSecAfterNews >= Number(item.startSec || 0) && curSecAfterNews < Number(item.endSec || 0));
-        const waitMs = (wallItem && wallItem.isNews)
+        const waitMs = (enableDaytimeNews && wallItem && wallItem.isNews)
             ? Math.min(600000, Math.max(0, (Number(wallItem.endSec) - curSecAfterNews) * 1000))
             : 0;
         if (waitMs > 0) setTimeout(() => { syncToCurrentWallClockTime().catch(() => {}); }, waitMs);
@@ -3603,7 +3806,7 @@
             introTriggeredForTrack = true;
             const clip = (weekSchedules[getSelectedDateKey(0)] || [])[currentClipIndex];
             if (clip) {
-                setCherryTrackCard(clip.aiPick ? "AI VÁLASZT" : "MOST SZÓL", clip.title, null, false);
+                setCherryTrackCard(aiBlockLabel(clip), clip.title, null, false, cardMetaForClip(clip));
                 showCherryTrackCard();
             }
             setTimeout(hideCherryTrackCard, 7000);
@@ -3616,13 +3819,13 @@
         startHourlyNewsBulletin(true, isMidnight);
     }
 
-    async function triggerGoogleWeatherTest() {
-        log('⛅ Google Weather-kapcsolat tesztelése a Workeren keresztül…', 'info');
-        const ok = await refreshGoogleWeatherData(true);
+    async function triggerOpenMeteoTest() {
+        log('⛅ Open-Meteo kapcsolat tesztelése…', 'info');
+        const ok = await refreshOpenMeteoData(true);
         if (ok) {
-            alert(`Google Weather válasz érkezett.\nMost frissült helyszínek: ${googleWeatherLastUpdatedCount}.\n${googleWeatherLastAttemptPartial ? 'Részleges frissítés történt; a hiányzó helyeken az utolsó valódi adat marad.' : 'A kért időjárási adatok frissültek.'}`);
+            alert(`Open-Meteo válasz érkezett.\nMost frissült helyszínek: ${openMeteoLastUpdatedCount}.\n${openMeteoLastAttemptPartial ? 'Részleges frissítés történt; a hiányzó helyeken az utolsó valódi adat marad.' : 'A kért időjárási adatok frissültek.'}`);
         } else {
-            alert(`Google Weather teszt sikertelen.\n\n${googleWeatherLastError || 'Ismeretlen hiba'}\n\nEllenőrizd a Worker telepítését, a GOOGLE_WEATHER_API_KEY beállítást, a Google Weather API engedélyezését és a számlázást.`);
+            alert(`Open-Meteo teszt sikertelen.\n\n${openMeteoLastError || 'Ismeretlen hiba'}`);
         }
     }
 
@@ -3637,122 +3840,127 @@
         return { icon: isDay ? "☀️" : "🌙", desc: "Változékony" };
     }
 
-    function loadGoogleWeatherCache() {
+    function loadOpenMeteoCache() {
         try {
-            const cached = JSON.parse(localStorage.getItem(GOOGLE_WEATHER_CACHE_KEY) || 'null');
+            const cached = JSON.parse(localStorage.getItem(OPEN_METEO_CACHE_KEY) || 'null');
             if (!cached || typeof cached !== 'object') return;
-            googleWeatherCacheTimestamp = Number(cached.timestamp) || 0;
+            openMeteoCacheTimestamp = Number(cached.timestamp) || 0;
             if (Array.isArray(cached.hu)) cachedWeatherData = cached.hu;
             if (Array.isArray(cached.world)) cachedWorldWeatherData = cached.world;
             if (Array.isArray(cached.extreme)) cachedExtremeWeatherData = cached.extreme;
         } catch (e) {}
     }
 
-    function normalizeGoogleWeather(city, data) {
-        if (!data || !data.temperature || !Number.isFinite(Number(data.temperature.degrees))) return null;
-        const condition = data.weatherCondition || {};
-        const temperature = Number(data.temperature.degrees);
-        const feels = Number(data.feelsLikeTemperature && data.feelsLikeTemperature.degrees);
-        const wind = Number(data.wind && data.wind.speed && data.wind.speed.value);
-        const pressure = Number(data.airPressure && data.airPressure.meanSeaLevelMillibars);
-        const precip = Number(data.precipitation && data.precipitation.probability && data.precipitation.probability.percent);
-        const cloudCover = Number(data.cloudCover);
-        const iconBase = typeof condition.iconBaseUri === 'string' && condition.iconBaseUri.startsWith('https://maps.gstatic.com/weather/v1/')
-            ? condition.iconBaseUri : '';
+    // Open-Meteo helyszinek: ingyenes, kulcs nelkul, tizedes pontos pillanatnyi adatok.
+    const OPEN_METEO_CITIES = [
+        { name: "Budapest", lat: 47.4979, lon: 19.0402 }, { name: "Debrecen", lat: 47.5316, lon: 21.6273 },
+        { name: "Szeged", lat: 46.2530, lon: 20.1414 }, { name: "Miskolc", lat: 48.1035, lon: 20.7784 },
+        { name: "Pécs", lat: 46.0727, lon: 18.2323 }, { name: "Győr", lat: 47.6875, lon: 17.6504 },
+        { name: "Nyíregyháza", lat: 47.9554, lon: 21.7167 }, { name: "Kecskemét", lat: 46.9075, lon: 19.6917 },
+        { name: "London", lat: 51.5074, lon: -0.1278 }, { name: "Párizs", lat: 48.8566, lon: 2.3522 },
+        { name: "New York", lat: 40.7128, lon: -74.0060 }, { name: "Róma", lat: 41.9028, lon: 12.4964 },
+        { name: "Berlin", lat: 52.5200, lon: 13.4050 }, { name: "Bécs", lat: 48.2082, lon: 16.3738 },
+        { name: "Madrid", lat: 40.4168, lon: -3.7038 }, { name: "Tokió", lat: 35.6762, lon: 139.6503 },
+        { name: "Ojmjakon", lat: 63.4641, lon: 142.7737 }, { name: "Death Valley", lat: 36.5323, lon: -116.9325 },
+        { name: "Atacama", lat: -23.8634, lon: -69.1328 }, { name: "Mawsynram", lat: 25.2975, lon: 91.5826 },
+        { name: "Déli-sark", lat: -89.9999, lon: 0.0000 }, { name: "Dubaj", lat: 25.2048, lon: 55.2708 },
+        { name: "Reykjavík", lat: 64.1466, lon: -21.9426 }, { name: "Zugspitze", lat: 47.4211, lon: 10.9853 }
+    ];
+    function openMeteoCondition(code, isDay) {
+        if (code === 0) return { icon: isDay ? "☀️" : "🌙", desc: "Tiszta idő" };
+        if (code === 1) return { icon: isDay ? "🌤️" : "🌙", desc: "Derült" };
+        if (code === 2) return { icon: "⛅", desc: "Közepesen felhős" };
+        if (code === 3) return { icon: "☁️", desc: "Borult" };
+        if (code === 45 || code === 48) return { icon: "🌫️", desc: "Köd" };
+        if (code >= 51 && code <= 57) return { icon: "🌦️", desc: "Szitálás" };
+        if (code >= 61 && code <= 67) return { icon: "🌧️", desc: "Eső" };
+        if (code >= 71 && code <= 77) return { icon: "🌨️", desc: "Havazás" };
+        if (code >= 80 && code <= 82) return { icon: "🌦️", desc: "Zápor" };
+        if (code === 85 || code === 86) return { icon: "🌨️", desc: "Hózápor" };
+        if (code >= 95) return { icon: "⛈️", desc: "Zivatar" };
+        return { icon: "🌡️", desc: "Változékony" };
+    }
+    function normalizeOpenMeteo(city, data) {
+        const c = data && data.current;
+        if (!c || !Number.isFinite(Number(c.temperature_2m))) return null;
+        const h = data.hourly || {};
+        let hi = 0;
+        if (Array.isArray(h.time) && c.time) { const ix = h.time.indexOf(String(c.time).slice(0, 13) + ":00"); if (ix >= 0) hi = ix; }
+        const num = (v, d) => Number.isFinite(Number(v)) ? Math.round(Number(v) * Math.pow(10, d)) / Math.pow(10, d) : null;
+        const cond = openMeteoCondition(Number(c.weather_code), Number(c.is_day) === 1);
         return {
             name: city.name,
-            temp: Math.round(temperature * 10) / 10,
-            feelsLike: Number.isFinite(feels) ? Math.round(feels * 10) / 10 : null,
-            humidity: Number.isFinite(Number(data.relativeHumidity)) ? Number(data.relativeHumidity) : null,
-            wind: Number.isFinite(wind) ? Math.round(wind) : null,
-            pressure: Number.isFinite(pressure) ? Math.round(pressure) : null,
-            cloudCover: Number.isFinite(cloudCover) ? Math.max(0, Math.min(100, Math.round(cloudCover))) : null,
-            precipitation: Number.isFinite(precip) ? Math.max(0, Math.min(100, Math.round(precip))) : null,
-            uvIndex: Number.isFinite(Number(data.uvIndex)) ? Number(data.uvIndex) : null,
-            desc: (condition.description && condition.description.text) || condition.type || 'Időjárási állapot',
-            iconUrl: iconBase ? `${iconBase}.svg` : '',
-            icon: data.isDaytime ? '☀️' : '🌙',
-            currentTime: data.currentTime || '',
-            isGoogleWeather: true
+            temp: num(c.temperature_2m, 1),
+            feelsLike: num(c.apparent_temperature, 1),
+            humidity: num(c.relative_humidity_2m, 0),
+            wind: num(c.wind_speed_10m, 1),
+            gust: num(c.wind_gusts_10m, 1),
+            pressure: num(c.pressure_msl, 1),
+            cloudCover: num(c.cloud_cover, 0),
+            precipitation: num(c.precipitation, 1),
+            precipitationProb: Array.isArray(h.precipitation_probability) ? num(h.precipitation_probability[hi], 0) : null,
+            uvIndex: Array.isArray(h.uv_index) ? num(h.uv_index[hi], 1) : null,
+            desc: cond.desc, icon: cond.icon, currentTime: c.time || '', isOpenMeteo: true
         };
     }
+    async function fetchOpenMeteoGroups() {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=" + OPEN_METEO_CITIES.map(c => c.lat).join(",")
+            + "&longitude=" + OPEN_METEO_CITIES.map(c => c.lon).join(",")
+            + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_gusts_10m"
+            + "&hourly=uv_index,precipitation_probability&forecast_days=1&timezone=auto";
+        const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        const timeout = controller ? setTimeout(() => controller.abort(), 12000) : null;
+        try {
+            const response = await fetch(url, controller ? { cache: 'no-store', signal: controller.signal } : { cache: 'no-store' });
+            if (!response.ok) throw new Error("Open-Meteo HTTP " + response.status);
+            const payload = await response.json();
+            const arr = Array.isArray(payload) ? payload : [payload];
+            const items = OPEN_METEO_CITIES.map((city, i) => normalizeOpenMeteo(city, arr[i]));
+            return { hu: items.slice(0, 8).filter(Boolean), world: items.slice(8, 16).filter(Boolean), extreme: items.slice(16, 24).filter(Boolean) };
+        } finally { if (timeout) clearTimeout(timeout); }
+    }
 
-    async function refreshGoogleWeatherData(force = false) {
-        loadGoogleWeatherCache();
+    async function refreshOpenMeteoData(force = false) {
+        loadOpenMeteoCache();
         const cachedExists = cachedWeatherData.length || cachedWorldWeatherData.length || cachedExtremeWeatherData.length;
-        if (!force && cachedExists && googleWeatherCacheTimestamp && Date.now() - googleWeatherCacheTimestamp < GOOGLE_WEATHER_CACHE_TTL_MS) return true;
-        if (googleWeatherFetchPromise) return googleWeatherFetchPromise;
-
-        googleWeatherFetchPromise = (async () => {
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 35000);
+        if (!force && cachedExists && openMeteoCacheTimestamp && Date.now() - openMeteoCacheTimestamp < OPEN_METEO_CACHE_TTL_MS) return true;
+        if (openMeteoFetchPromise) return openMeteoFetchPromise;
+        openMeteoFetchPromise = (async () => {
             try {
-                const endpoint = new URL(GOOGLE_WEATHER_ENDPOINT);
-                if (force) endpoint.searchParams.set('refresh', '1');
-                endpoint.searchParams.set('_t', String(Date.now()));
-                const response = await fetch(endpoint.toString(), {
-                    method: 'GET', mode: 'cors', cache: 'no-store', signal: controller.signal,
-                    headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache' }
-                });
-                let payload = {};
-                try { payload = await response.json(); } catch (_) {}
-                if (!response.ok || !payload || !payload.groups) {
-                    const detail = payload && (payload.error || (payload.diagnostics && payload.diagnostics[0]))
-                        ? `: ${payload.error || payload.diagnostics[0]}` : '';
-                    throw new Error(`Google Weather Worker HTTP ${response.status}${detail}`);
-                }
-
-                const nextHu = Array.isArray(payload.groups.hu) ? payload.groups.hu : [];
-                const nextWorld = Array.isArray(payload.groups.world) ? payload.groups.world : [];
-                const nextExtreme = Array.isArray(payload.groups.extreme) ? payload.groups.extreme : [];
-                const successCount = nextHu.length + nextWorld.length + nextExtreme.length;
-                if (!successCount) throw new Error(payload.error || 'A Google Weather nem adott vissza használható adatot.');
-
-                // A meglévő valós adatok helyben maradnak, ha egyetlen város frissítése sikertelen.
+                const groups = await fetchOpenMeteoGroups();
+                const successCount = groups.hu.length + groups.world.length + groups.extreme.length;
+                if (!successCount) throw new Error('Az Open-Meteo nem adott vissza használható adatot.');
                 const mergeByName = (oldList, freshList, sourceList) => {
                     const oldMap = new Map((oldList || []).map(item => [item.name, item]));
                     const freshMap = new Map((freshList || []).map(item => [item.name, item]));
                     return sourceList.map(city => freshMap.get(city.name) || oldMap.get(city.name)).filter(Boolean);
                 };
-                cachedWeatherData = mergeByName(cachedWeatherData, nextHu, HUNGARIAN_CITIES);
-                cachedWorldWeatherData = mergeByName(cachedWorldWeatherData, nextWorld, WORLD_CITIES);
-                cachedExtremeWeatherData = mergeByName(cachedExtremeWeatherData, nextExtreme, EXTREME_CITIES);
-                googleWeatherCacheTimestamp = Number(payload.timestamp) || Date.now();
-                googleWeatherLastUpdatedCount = successCount;
-                googleWeatherLastAttemptPartial = Boolean(payload.partial) || successCount < (HUNGARIAN_CITIES.length + WORLD_CITIES.length + EXTREME_CITIES.length);
-                googleWeatherLastAttemptFailed = false;
-                googleWeatherLastError = '';
-
+                cachedWeatherData = mergeByName(cachedWeatherData, groups.hu, OPEN_METEO_CITIES.slice(0, 8));
+                cachedWorldWeatherData = mergeByName(cachedWorldWeatherData, groups.world, OPEN_METEO_CITIES.slice(8, 16));
+                cachedExtremeWeatherData = mergeByName(cachedExtremeWeatherData, groups.extreme, OPEN_METEO_CITIES.slice(16, 24));
+                openMeteoCacheTimestamp = Date.now();
+                openMeteoLastUpdatedCount = successCount;
+                openMeteoLastAttemptPartial = successCount < OPEN_METEO_CITIES.length;
+                openMeteoLastAttemptFailed = false;
+                openMeteoLastError = '';
                 try {
-                    localStorage.setItem(GOOGLE_WEATHER_CACHE_KEY, JSON.stringify({
-                        timestamp: googleWeatherCacheTimestamp,
-                        hu: cachedWeatherData,
-                        world: cachedWorldWeatherData,
-                        extreme: cachedExtremeWeatherData
+                    localStorage.setItem(OPEN_METEO_CACHE_KEY, JSON.stringify({
+                        timestamp: openMeteoCacheTimestamp,
+                        hu: cachedWeatherData, world: cachedWorldWeatherData, extreme: cachedExtremeWeatherData
                     }));
                 } catch (_) {}
-                // Az ikonok még az adás alatt, a következő kártyaoldal előtt bekerülhetnek a cache-be.
-                // A látható oldalt frissítés közben nem rajzoljuk újra, hogy ne villanjon meg a kép.
-                primeGoogleWeatherIcons();
-
-                const requested = Number(payload.requested) || (HUNGARIAN_CITIES.length + WORLD_CITIES.length + EXTREME_CITIES.length);
-                log(`⛅ Google Weather: ${successCount}/${requested} helyszín frissült${googleWeatherLastAttemptPartial ? ' · részleges frissítés' : ''}.`, googleWeatherLastAttemptPartial ? 'warn' : 'success');
-                if (payload.diagnostics && payload.diagnostics.length) {
-                    log(`⛅ Google Weather részlet: ${payload.diagnostics.slice(0, 2).join(' | ')}`, 'warn');
-                }
+                log(`⛅ Open-Meteo: ${successCount}/${OPEN_METEO_CITIES.length} helyszín frissült${openMeteoLastAttemptPartial ? ' · részleges frissítés' : ''}.`, openMeteoLastAttemptPartial ? 'warn' : 'success');
                 return true;
             } catch (error) {
-                googleWeatherLastAttemptFailed = true;
-                googleWeatherLastError = error && error.name === 'AbortError'
-                    ? 'A Google Weather Worker 35 másodpercen belül nem válaszolt. Ellenőrizd a Worker telepítését és a Google API-kvótát.'
-                    : (error && error.message ? error.message : 'Ismeretlen Google Weather-hiba');
-                log(`⛅ Google Weather frissítés nem sikerült: ${googleWeatherLastError}`, 'warn');
+                openMeteoLastAttemptFailed = true;
+                openMeteoLastError = error && error.name === 'AbortError'
+                    ? 'Az Open-Meteo 12 másodpercen belül nem válaszolt.'
+                    : (error && error.message ? error.message : 'Ismeretlen Open-Meteo hiba');
+                log(`⛅ Open-Meteo frissítés nem sikerült: ${openMeteoLastError}`, 'warn');
                 return false;
-            } finally {
-                clearTimeout(timeout);
             }
-        })().finally(() => { googleWeatherFetchPromise = null; });
-        return googleWeatherFetchPromise;
+        })().finally(() => { openMeteoFetchPromise = null; });
+        return openMeteoFetchPromise;
     }
 
     function safeNewsImageUrl(value) {
@@ -4000,7 +4208,12 @@
             const endedEarlyHold = Boolean(deckNow && deckNow.ended && inSlot);
             const overrunHold = Boolean(deckNow && !deckNow.ended && !deckNow.paused &&
                 curSec >= Number(curClip.endSec || 0) && curSec < Number(curClip.endSec || 0) + 12);
-            if (!endedEarlyHold && !overrunHold && (!inSlot || drift > 5)) {
+            // Betoltes/seek kozben a currentTime meg 0: ez nem drift.
+            // 20 mp turelmi ido, utana a kovetkezo idosav mar valt.
+            const loadingHold = Boolean(deckNow && !deckNow.error &&
+                (deckNow.readyState < 2 || deckNow.seeking) &&
+                Date.now() - (deckNow.__c1LastLoadAt || 0) < 20000);
+            if (!endedEarlyHold && !overrunHold && !loadingHold && (!inSlot || drift > 5)) {
                 syncToCurrentWallClockTime().catch(() => {});
             }
         }
@@ -4033,8 +4246,8 @@
         if (isTvBroadcasting && !isHourlyNewsRunning) {
             syncToCurrentWallClockTime().catch(error => log(`⚠️ Visszatérés utáni szinkronhiba: ${error.message || error}`, 'warn'));
         }
-        if (Date.now() - googleWeatherCacheTimestamp >= GOOGLE_WEATHER_CACHE_TTL_MS) {
-            refreshGoogleWeatherData(false).catch(() => {});
+        if (Date.now() - openMeteoCacheTimestamp >= OPEN_METEO_CACHE_TTL_MS) {
+            refreshOpenMeteoData(false).catch(() => {});
         }
     });
     window.addEventListener('pageshow', () => {
@@ -4087,16 +4300,20 @@
         if (foundIdx === currentClipIndex && !clip.isLiveStream) {
             const deckNow = getActiveVideoElement();
             const srcNow = getCanonicalStreamUrl(clip.filename, clip.url);
-            if (deckNow && deckNow.__c1PreparedSrc === srcNow && deckNow.readyState >= 2) {
-                const drift = Math.abs((deckNow.currentTime || 0) - offset);
-                if (drift > 2.5) { try { deckNow.currentTime = offset; } catch(e){} }
-                if (deckNow.paused) deckNow.play().catch(() => {});
+            if (deckNow && deckNow.__c1PreparedSrc === srcNow && !deckNow.error) {
+                // Betoltes/seek kozben is ez a klip keszul: nem inditjuk ujra.
+                deckNow.__c1PendingOffset = offset;
+                deckNow.__c1PendingOffsetAt = Date.now();
+                if (deckNow.readyState >= 2 && !deckNow.seeking) {
+                    const drift = Math.abs((deckNow.currentTime || 0) - offset);
+                    if (drift > 2.5) { try { deckNow.currentTime = offset; } catch(e){} }
+                    if (deckNow.paused && !deckNow.ended) deckNow.play().catch(() => {});
+                }
                 evaluateAgeRatingVisibility();
                 return;
             }
         }
         currentClipIndex = foundIdx;
-        updateAiPickBadge(clip);
         playbackSessionId++;
         resetTrackGraphicsState();
 
@@ -4219,7 +4436,7 @@
         scheduleSettingsSync();
     }
 
-    function toggleDaytimeNewsConfig() {
+    async function toggleDaytimeNewsConfig() {
         enableDaytimeNews = !enableDaytimeNews;
         const btn = document.getElementById('btn-toggle-daytime-news');
         if (btn) {
@@ -4227,7 +4444,35 @@
             btn.className = enableDaytimeNews ? "btn-act active-toggle" : "btn-act";
         }
         if (!enableDaytimeNews && isHourlyNewsRunning && !isMidnightEdition) endHourlyNewsBulletin();
-        syncBroadcastSettingsToCloud(); // kapcsolo nem irja at a fix adasmenetet
+        // Azonnal kozzetesszuk, hogy a cherry1music is atalljon (1-2 mp).
+        await syncBroadcastSettingsToCloud();
+        // Az adasmenet azonnal korrigalodik: KI allasban a hirek helyet is
+        // zenek toltik ki, BE allasban orankent 06:00-23:00 ujra hirek
+        // kerulnek a tervbe. A mar lement mai resz es a szolo klip marad,
+        // csak a hatralevo resz generalodik ujra, faliora-szinkronnal.
+        try {
+            log(enableDaytimeNews
+                ? '📰 Hírblokk BE: adásmenet korrigálása óránkénti hírekkel (06:00–23:00)…'
+                : '📰 Hírblokk KI: adásmenet korrigálása hírek nélkül, zenék töltik ki a hírek helyét is…', 'info');
+            await autoGenerateDaySchedule(0, true);
+            let futureCorrected = 0;
+            for (let off = 1; off <= 6; off++) {
+                const k = getSelectedDateKey(off);
+                if (Array.isArray(weekSchedules[k]) && weekSchedules[k].length > 0) {
+                    await autoGenerateDaySchedule(off, true, false, { deferSave: true, deferRender: true });
+                    futureCorrected++;
+                }
+            }
+            if (futureCorrected > 0) {
+                await saveWeekSchedules();
+                renderBroadcastRundown();
+            }
+            log(enableDaytimeNews
+                ? '✅ Hírblokk BE: a menetrendben újra óránként hírek vannak 06:00–23:00 között.'
+                : '✅ Hírblokk KI: a menetrendben sehol nincs hírblokk, végig zene megy.', 'success');
+        } catch (error) {
+            log(`⚠️ Adásmenet-korrekció hiba: ${error && error.message ? error.message : error}`, 'warn');
+        }
     }
 
     function toggleMidnightNewsConfig() {
@@ -4961,7 +5206,7 @@
             return;
         }
 
-        if (force) {
+        if (force && !opts.skipLibraryLoad) {
             log('🎲 24 órás rotáció frissítése indul…', 'info');
             await Promise.allSettled([loadR2Library(true), loadExternalLibrary()]);
         }
@@ -4974,12 +5219,16 @@
         const usedTodayKeys = new Set();
         const todayLastStartByKey = {};
         const lastArtistPlayedSec = {};
+        const recentGenres = []; // mufaji valtozatossag: az utolso ket mufaj kerulese
         if (force && dayOffset === 0 && isTvBroadcasting &&
             Array.isArray(weekSchedules[dateKey]) && weekSchedules[dateKey].length > 0) {
             const now = getBudapestNow();
             const curSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
             schedule = cloneScheduleData(weekSchedules[dateKey])
-                .filter(item => item && Number(item.startSec) < curSec && !item.isContinuation);
+                .filter(item => item && Number(item.startSec) < curSec && !item.isContinuation &&
+                    // Kikapcsolt hirblokknál a folyamatban levo hiridosav sem
+                    // marad a tervben: a helyere az ora elejetol zene generalodik.
+                    !(!enableDaytimeNews && item.isNews && Number(item.endSec) > curSec));
             if (schedule.length > 0) {
                 startSec = Math.min(86400, Math.max(...schedule.map(item => Number(item.endSec) || 0)));
                 schedule.forEach(item => {
@@ -4994,6 +5243,16 @@
             }
         }
 
+        const generateEndSec = opts.nightOnly ? AI_NIGHT_END_SEC : 86400;
+        let preservedDaytime = [];
+        if (opts.nightOnly && Array.isArray(weekSchedules[dateKey])) {
+            preservedDaytime = cloneScheduleData(weekSchedules[dateKey])
+                .filter(item => item && Number(item.startSec) >= Math.max(AI_NIGHT_END_SEC, startSec) && !item.isContinuation && !item.isCarryOver);
+            preservedDaytime.forEach(item => {
+                if (item.isNews) return;
+                getClipIdentityKeys(item).forEach(key => usedTodayKeys.add(key));
+            });
+        }
         const seedVal = force ? (`cherry1_rnd_${Date.now()}_${Math.random()}`) : (`cherry1_${dateKey}`);
         const masterPool = r2Library.filter(it => !it.isSpecialLink && !it.isLiveStream &&
             !rotationExcludedEntries.has(getRotationEntryKey(it, 'master'))).map(it => ({
@@ -5054,8 +5313,141 @@
         log(`🎲 Rotációs készlet: ${pool.length} egyedi klip, összesen ${catalogueHours.toFixed(1)} óra. ` +
             `Ez a leghosszabb elérhető átlagos ismétlési távolság.`, 'success');
 
+        // Cherry AI Night keszlet: csak max 5 perces, a normal keszletben
+        // (eloado+dalcim) nem szereplo dalok, Internet Archive forrasbol.
+        let aiPool = [];
+        if (enableAiNight) {
+            const rawAiPool = await loadAiNightPool();
+            const normalTitleKeys = new Set();
+            pool.forEach(c => { const tk = getClipTitleIdentity(c); if (tk) normalTitleKeys.add(tk); });
+            aiPool = deduplicateRotationPool((rawAiPool || [])
+                .filter(it => it && it.url && Number(it.duration) > 0 && Number(it.duration) <= 300)
+                .map(it => ({ ...it, rating: it.rating || '12', folder: 'ai', isHfKlip: false })))
+                .filter(it => { const tk = getClipTitleIdentity(it); return !tk || !normalTitleKeys.has(tk); });
+            aiPool.forEach(c => {
+                c._identityKeys = getClipIdentityKeys(c);
+                c._artistKey = parseArtistAndTitle(c.title).artist.toLowerCase();
+                c._rotDuration = Math.max(30, Math.min(300, Number(c.duration) || 180));
+                let prev = null, next = null;
+                c._identityKeys.forEach(k => {
+                    if (prevAbsByKey[k] !== undefined && (prev === null || prevAbsByKey[k] > prev)) prev = prevAbsByKey[k];
+                    if (nextAbsByKey[k] !== undefined && (next === null || nextAbsByKey[k] < next)) next = nextAbsByKey[k];
+                });
+                c._prevAbs = prev;
+                c._nextAbs = next;
+                c._tie = createDateSeedPrng(seedVal + '|ai|' + (c._identityKeys[0] || c.url))();
+            });
+            if (aiPool.length > 0) log(`🤖 AI Night készlet: ${aiPool.length} dal (max 5:00, a normál készletben nem szerepelnek).`, 'success');
+        }
+
+        // Cherry AI Daily keszlet: ismert magyar es kulfoldi slageerek,
+        // max 5 perces, a normal es az AI Night keszletben nem szereplo dalok.
+        let aiDailyPool = [];
+        if (enableAiDaily && generateEndSec > AI_NIGHT_END_SEC) {
+            const rawDailyPool = await loadAiDailyPool();
+            const normalTitleKeys = new Set();
+            pool.forEach(c => { const tk = getClipTitleIdentity(c); if (tk) normalTitleKeys.add(tk); });
+            aiPool.forEach(c => { const tk = getClipTitleIdentity(c); if (tk) normalTitleKeys.add(tk); });
+            aiDailyPool = deduplicateRotationPool((rawDailyPool || [])
+                .filter(it => it && it.url && Number(it.duration) > 0 && Number(it.duration) <= 300)
+                .map(it => ({ ...it, rating: it.rating || '12', folder: 'ai', isHfKlip: false })))
+                .filter(it => { const tk = getClipTitleIdentity(it); return !tk || !normalTitleKeys.has(tk); });
+            aiDailyPool.forEach(c => {
+                c._identityKeys = getClipIdentityKeys(c);
+                c._artistKey = parseArtistAndTitle(c.title).artist.toLowerCase();
+                c._rotDuration = Math.max(30, Math.min(300, Number(c.duration) || 180));
+                let prev = null, next = null;
+                c._identityKeys.forEach(k => {
+                    if (prevAbsByKey[k] !== undefined && (prev === null || prevAbsByKey[k] > prev)) prev = prevAbsByKey[k];
+                    if (nextAbsByKey[k] !== undefined && (next === null || nextAbsByKey[k] < next)) next = nextAbsByKey[k];
+                });
+                c._prevAbs = prev;
+                c._nextAbs = next;
+                c._tie = createDateSeedPrng(seedVal + '|aidaily|' + (c._identityKeys[0] || c.url))();
+            });
+            if (aiDailyPool.length > 0) log(`☀️ AI Daily készlet: ${aiDailyPool.length} ismert sláger (max 5:00, a saját és AI Night készletben nem szerepelnek).`, 'success');
+        }
+
+                // ===== Uj musormenet blokk-keszletei (csak ujrageneralt napokra;
+        // rogzített napok nem valtoznak) =====
+        pool.forEach(c => { c._src = 'own'; });
+        aiPool.forEach(c => { c._src = 'aiNight'; });
+        aiDailyPool.forEach(c => { c._src = 'aiDaily'; });
+        const genreOf = c => String(c.genre || '').toLowerCase();
+        const yearOf = c => { const y = Number(c.year || (window.C1_OWN_YEAR && window.C1_OWN_YEAR[c.title])); return Number.isFinite(y) && y >= 1900 && y <= 2100 ? Math.floor(y) : null; };
+        const hardRe = /metal|punk|hip[-\s]?hop|rap|electronic|dance|techno|house|edm|industrial|hardcore|grunge/;
+        const lightRe = /pop|soft|acoustic|soul|ballad|r&b|rnb|jazz|reggae/;
+        const rockRe = /rock|metal|punk|alternative|indie|grunge/;
+        const titleSetFrom = list => {
+            const s = new Set();
+            (Array.isArray(list) ? list : []).forEach(t => {
+                const k = getClipTitleIdentity({ title: String(t || '') });
+                if (k) s.add(k);
+                s.add(String(t || '').trim().toLowerCase());
+            });
+            return s;
+        };
+        // A szulo tolti classification.json alapjan (sajat keszlet magyar /
+        // rock listaja); hianyaban a lang/genre mezok dontenek.
+        const HUNGARY_TITLES = titleSetFrom(window.C1_HUNGARY_TITLES);
+        const ROCK_TITLES = titleSetFrom(window.C1_ROCK_TITLES);
+        const inTitleSet = (c, s) => {
+            const k = getClipTitleIdentity(c);
+            return Boolean((k && s.has(k)) || s.has(String(c.title || '').trim().toLowerCase()));
+        };
+        const isHu = c => String(c.lang || '').toLowerCase() === 'hu' || inTitleSet(c, HUNGARY_TITLES);
+        const isRock = c => rockRe.test(genreOf(c)) || inTitleSet(c, ROCK_TITLES);
+        const aiAll = aiDailyPool.concat(aiPool);
+        const decadeTiers = (y0, y1, genreRe) => {
+            const t1 = aiAll.filter(c => { const y = yearOf(c); return y !== null && y >= y0 && y <= y1; });
+            const inT1 = new Set(t1);
+            const t2 = aiAll.filter(c => !inT1.has(c) && yearOf(c) === null && genreRe.test(genreOf(c)));
+            const inT12 = new Set([...t1, ...t2]);
+            const t3 = aiAll.filter(c => !inT12.has(c));
+            return [
+                { label: 'évszám', items: t1 },
+                { label: 'műfaj-tartalék (évszám nélkül)', items: t2 },
+                { label: 'AI-tartalék', items: t3 },
+                { label: 'saját tartalék', items: pool }
+            ];
+        };
+        const huPool = aiAll.filter(isHu).concat(pool.filter(isHu));
+        const rockPool = aiAll.filter(isRock).concat(pool.filter(isRock));
+        const PROGRAM_GENERATION_BLOCKS = [
+            { key: 'ejszaka', name: 'Cherry1 Éjszaka', start: 0, end: 21600,
+              tiers: [{ label: 'AI Night', items: aiPool.length ? aiPool : pool }],
+              weight: c => hardRe.test(genreOf(c)) ? 2 * 86400 : 0 },
+            { key: 'reggel', name: 'Cherry1 Reggel', start: 21600, end: 28800,
+              tiers: [{ label: 'saját+AI vegyes', items: pool.concat(aiAll) }],
+              weight: c => hardRe.test(genreOf(c)) ? -4 * 86400 : (lightRe.test(genreOf(c)) ? 86400 : 0) },
+            { key: '80as', name: '80-asok 8-kor', start: 28800, end: 32400,
+              tiers: decadeTiers(1980, 1989, /80|retro|disco|italo|new[-\s]?wave|synth/) },
+            { key: '90es', name: '90-esek 9-kor', start: 32400, end: 36000,
+              tiers: decadeTiers(1990, 1999, /90|eurodance|dance|pop|hip[-\s]?hop|rap|r&b|rnb/) },
+            { key: 'mix', name: 'Cherry1 Mix', start: 36000, end: 43200,
+              tiers: [{ label: 'saját', items: pool }] },
+            { key: 'delutan', name: 'Cherry1 Délután', start: 43200, end: 64800,
+              tiers: [{ label: 'saját', items: pool }] },
+            { key: 'hungary', name: 'Cherry1 Hungary', start: 64800, end: 72000,
+              tiers: huPool.length ? [{ label: 'magyar', items: huPool }]
+                                   : [{ label: 'tartalék (nincs magyar készlet)', items: pool }] },
+            { key: '80as', name: '80-asok 8-kor', start: 72000, end: 75600,
+              tiers: decadeTiers(1980, 1989, /80|retro|disco|italo|new[-\s]?wave|synth/) },
+            { key: '90es', name: '90-esek 9-kor', start: 75600, end: 79200,
+              tiers: decadeTiers(1990, 1999, /90|eurodance|dance|pop|hip[-\s]?hop|rap|r&b|rnb/) },
+            { key: 'rock', name: 'RockCseresznye', start: 79200, end: 86400,
+              tiers: rockPool.length ? [{ label: 'rock', items: rockPool }]
+                                     : [{ label: 'tartalék (nincs rock készlet)', items: pool.concat(aiAll) }] }
+        ];
+        const blockPickStats = {};
+        PROGRAM_GENERATION_BLOCKS.forEach(b => {
+            if (!blockPickStats[b.key]) blockPickStats[b.key] = {};
+            log(`🎵 ${b.name}: ` + b.tiers.map(t => `${t.label} ${t.items.length} dal`).join(', ') + '.', 'info');
+        });
+        if (!huPool.length) log('⚠️ Cherry1 Hungary: nincs magyar készlet (lang=hu vagy C1_HUNGARY_TITLES), saját rotáció megy tartalékként.', 'warn');
+        if (!rockPool.length) log('⚠️ RockCseresznye: nincs rock készlet (genre vagy C1_ROCK_TITLES), vegyes tartalék megy.', 'warn');
         let generatedCount = 0;
-        while (startSec < 86400) {
+        while (startSec < generateEndSec) {
             const hour = Math.floor(startSec / 3600);
             if (startSec === hour * 3600 && isNewsEnabledForHour(hour)) {
                 const isMidnight = (hour === 0);
@@ -5078,12 +5470,28 @@
                 continue;
             }
 
-            const remainingUntilFixedEvent = Math.max(1, getNextNewsBoundarySec(startSec) - startSec);
+            const genBlock = PROGRAM_GENERATION_BLOCKS.find(b => startSec >= b.start && startSec < b.end) || PROGRAM_GENERATION_BLOCKS[0];
+            const slotBoundarySec = Math.min(getNextNewsBoundarySec(startSec), genBlock.end);
+            const remainingUntilFixedEvent = Math.max(1, Math.min(slotBoundarySec, generateEndSec) - startSec);
             const startAbs = targetStartAbs + startSec;
+            // Szintenkenti tartalek: eloszor a blokkhoz illo keszlet, csak
+            // kimeruleskor lepunk a kovetkezo szintre.
+            let sourcePool = null;
+            let tierLabel = '';
+            for (const tier of genBlock.tiers) {
+                if (tier.items.some(clip => !clip._identityKeys.some(k => usedTodayKeys.has(k)))) {
+                    sourcePool = tier.items; tierLabel = tier.label; break;
+                }
+            }
+            if (!sourcePool) {
+                const lastTier = genBlock.tiers[genBlock.tiers.length - 1];
+                sourcePool = lastTier.items; tierLabel = lastTier.label + ' (ismétlés)';
+            }
+            blockPickStats[genBlock.key][tierLabel] = (blockPickStats[genBlock.key][tierLabel] || 0) + 1;
             // Aznap ismetles csak akkor lehet, ha a teljes keszlet mar lement aznap.
-            let candidates = pool.filter(clip => !clip._identityKeys.some(k => usedTodayKeys.has(k)));
+            let candidates = sourcePool.filter(clip => !clip._identityKeys.some(k => usedTodayKeys.has(k)));
             const reuseMode = candidates.length === 0;
-            if (reuseMode) candidates = pool.slice();
+            if (reuseMode) candidates = sourcePool.slice();
 
             candidates.forEach(clip => {
                 if (reuseMode) {
@@ -5098,6 +5506,9 @@
                     clip._score = Math.min(gapBefore, gapAfter);
                 }
             });
+            if (genBlock.weight) {
+                candidates.forEach(clip => { clip._score += genBlock.weight(clip) / (reuseMode ? 100 : 1); });
+            }
             candidates.sort((a, b) => (b._score - a._score) || (a._tie - b._tie));
 
             let chosenClip = null;
@@ -5117,30 +5528,58 @@
                 }
             }
             if (!chosenClip) {
-                // Eloado-tavolsag csak a legregebben jatszottak szűk elmezonye
-                // belul ervenyesulhet, nem hozhat elore frissen jatszott klipet.
-                chosenClip = candidates.slice(0, 10).find(clip => {
+                // Valtozatos randomizalas a legregebben jatszottak elmezonye
+                // belul: az elmezo legfeljebb 14 nappal frissebb dalokat enged
+                // elore, igy egy dal a lehetos legkesobb ter vissza (1000 dalnal
+                // es napi ~92 delelotti dallal atlagosan 10-11 naponta), de a
+                // sorrend nem merev ciklus. Eloado legalabb 90 percig, mufaj
+                // ket dalig nem ismetlodik, ha van valasztek.
+                const topScore = candidates[0]._score;
+                const eliteThreshold = topScore === Infinity ? Infinity : topScore - 14 * 86400;
+                let elite = candidates.filter(clip => clip._score >= eliteThreshold).slice(0, 64);
+                if (elite.length === 0) elite = candidates.slice(0, 64);
+                const artistOk = clip => {
                     const lastArtist = lastArtistPlayedSec[clip._artistKey];
-                    return lastArtist === undefined || (startSec - lastArtist) >= 3600;
-                }) || candidates[0];
+                    return lastArtist === undefined || (startSec - lastArtist) >= 5400;
+                };
+                let filtered = elite.filter(clip => artistOk(clip) &&
+                    (!clip.genre || !recentGenres.includes(clip.genre)));
+                if (filtered.length === 0) filtered = elite.filter(artistOk);
+                if (filtered.length === 0) filtered = elite;
+                const pickRnd = createDateSeedPrng(seedVal + '|pick|' + startSec + '|' + sourcePool.length)();
+                chosenClip = filtered[Math.floor(Math.pow(pickRnd, 1.6) * filtered.length)] || candidates[0];
+            }
+            if (chosenClip && chosenClip.genre) {
+                recentGenres.push(chosenClip.genre);
+                if (recentGenres.length > 2) recentGenres.shift();
             }
 
             const realDur = Math.max(1, Math.min(chosenClip._rotDuration, remainingUntilFixedEvent));
             const clipEnd = startSec + realDur;
+            const isAiPick = Boolean(chosenClip._src && chosenClip._src !== 'own');
+            const chosenYear = yearOf(chosenClip);
             schedule.push({
-                id: `c_${startSec}`,
-                filename: chosenClip.filename,
+                id: `${genBlock.key}_${startSec}`,
+                ...(chosenClip.filename ? { filename: chosenClip.filename } : {}),
                 title: chosenClip.title,
                 url: getCanonicalStreamUrl(chosenClip.filename, chosenClip.url),
-                cat: getDaypartKeyForHour(Math.min(23, Math.floor(startSec / 3600))),
+                cat: genBlock.key === 'ejszaka' ? 'ejjel' : getDaypartKeyForHour(Math.min(23, Math.floor(startSec / 3600))),
                 rating: chosenClip.rating || '12',
                 duration: realDur,
                 startSec: startSec,
                 endSec: clipEnd,
                 startTimeStr: formatSecToHMS(startSec),
                 endTimeStr: formatSecToHMS(clipEnd),
-                folder: chosenClip.folder || (chosenClip.isHfKlip ? 'klippek' : 'r2'),
-                isHfKlip: Boolean(chosenClip.isHfKlip)
+                folder: isAiPick ? 'ai' : (chosenClip.folder || (chosenClip.isHfKlip ? 'klippek' : 'r2')),
+                isHfKlip: isAiPick ? false : Boolean(chosenClip.isHfKlip),
+                block: genBlock.name,
+                blockKey: genBlock.key,
+                ...(isAiPick ? { aiPick: true, aiBlock: genBlock.name, aiEdited: true, source: 'Internet Archive' } : {}),
+                ...(chosenYear ? { year: chosenYear } : {}),
+                ...(chosenClip.genre ? { genre: chosenClip.genre } : {}),
+                ...(chosenClip.lang ? { lang: chosenClip.lang } : {}),
+                ...(Number.isFinite(Number(chosenClip.loudnessGain)) && Number(chosenClip.loudnessGain) > 0
+                    ? { loudnessGain: Number(chosenClip.loudnessGain) } : {})
             });
             chosenClip._identityKeys.forEach(k => {
                 usedTodayKeys.add(k);
@@ -5151,6 +5590,12 @@
             generatedCount++;
             if (generatedCount % 25 === 0) await new Promise(r => setTimeout(r, 0));
         }
+
+        Object.keys(blockPickStats).forEach(k => {
+            const parts = Object.entries(blockPickStats[k]).map(([label, n]) => `${label}: ${n}`);
+            if (parts.length) log(`🎵 Blokk ${k} választások: ${parts.join(', ')}.`, 'info');
+        });
+        if (preservedDaytime.length > 0) schedule = schedule.concat(preservedDaytime);
 
         // Ellenorzes: aznapi ismetles csak keszlet-kimerulesnel fordulhat elo.
         const seenTitles = new Set();
@@ -5264,7 +5709,12 @@
 
             let typeLabel = '';
             let typeColor = '';
-            if (item.isNews) {
+            if (item.block || item.aiPick) {
+                const blk = PROGRAM_BLOCKS.find(b => b.name === (item.block || item.aiBlock)) ||
+                    programBlockForSec(Number(item.startSec) || 0);
+                typeLabel = `${blk.icon} ${blk.name.toUpperCase()}${item.aiPick ? ' · AI' : ''}${item.year ? ' · ' + item.year : ''}`;
+                typeColor = blk.color;
+            } else if (item.isNews) {
                 typeLabel = '📰 HÍRADÓ';
                 typeColor = '#38bdf8';
             } else if (item.isSpecialLink) {
@@ -5543,10 +5993,10 @@ function getSelectedDateKey(offset) {
 
 function setTvVolume(val) {
     masterVolume = parseFloat(val);
-    deckA.volume = masterVolume;
-    deckB.volume = masterVolume;
-    deckA.muted = false;
-    deckB.muted = false;
+    const activeDeck = getActiveVideoElement();
+    if (activeDeck) { activeDeck.volume = masterVolume; activeDeck.muted = false; }
+    const inactiveDeck = getInactiveVideoElement();
+    if (inactiveDeck) { inactiveDeck.volume = 0; inactiveDeck.muted = true; }
     document.getElementById('tv-vol-text').textContent = Math.round(val * 100) + '%';
 }
 
@@ -5558,8 +6008,6 @@ function handleUserUnmuteClick() {
         activeDeck.volume = masterVolume; 
         activeDeck.play().catch(()=>{}); 
     }
-    deckA.muted = false;
-    deckB.muted = false;
     if (unmuteBanner) unmuteBanner.style.display = 'none';
 }
 
@@ -5594,9 +6042,11 @@ async function syncBroadcastSettingsToCloud() {
             rating_start: ratingStartTime,
             rating_end: ratingEndTime,
             enable_daytime_news: enableDaytimeNews,
-            enable_midnight_news: enableMidnightNews,
-            news_start: newsStartTime,
-            news_end: newsEndTime,
+            enable_midnight_news: false,
+            enable_ai_night: enableAiNight,
+            enable_ai_daily: enableAiDaily,
+            news_start: "06:00",
+            news_end: "23:00",
             rating_pos_b: document.getElementById('rng-pos-bottom')?.value || "2.0",
             rating_pos_r: document.getElementById('rng-pos-right')?.value || "2.8",
             rating_pos_s: document.getElementById('rng-pos-size')?.value || "3.8",
@@ -5605,6 +6055,8 @@ async function syncBroadcastSettingsToCloud() {
             show_card: osdVisibility.card,
             show_crawler: osdVisibility.crawler,
             show_clock: osdVisibility.clock,
+            schedule_rev: window.c1ScheduleRev || (function(){try{return localStorage.getItem('c1-schedule-rev')||'';}catch(e){return '';}})(),
+            seasonal_theme: window.c1SeasonalTheme || (function(){try{return localStorage.getItem('c1-seasonal-theme')||'alap';}catch(e){return 'alap';}})(),
             news_bg_url: customNewsBgVideoUrl,
             midnight_bg_url: customMidnightBgVideoUrl,
             updatedAt: new Date().toISOString()
@@ -5689,6 +6141,14 @@ function applyLoadedBroadcastSettingsInner(data) {
         }
         if (wrap) wrap.style.opacity = isRating24hMode ? "0.4" : "1.0";
     }
+    if (data.enable_ai_night !== undefined) {
+        enableAiNight = Boolean(data.enable_ai_night);
+        applyAiNightButton();
+    }
+    if (data.enable_ai_daily !== undefined) {
+        enableAiDaily = Boolean(data.enable_ai_daily);
+        applyAiDailyButton();
+    }
     if (data.enable_daytime_news !== undefined) {
         enableDaytimeNews = Boolean(data.enable_daytime_news);
         const btn = document.getElementById('btn-toggle-daytime-news');
@@ -5763,6 +6223,11 @@ async function saveWeekSchedules() {
         });
         dirtyScheduleDays.clear();
         try { localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(canonicalWeekSchedules)); } catch(e){}
+        // Realtime jelzes a nezonek: uj adasmenet-verzio a beallitasokban,
+        // igy a cherry1music 1 mp-en belul ujraolvassa a menetrendet.
+        window.c1ScheduleRev = String(Date.now());
+        try { localStorage.setItem('c1-schedule-rev', window.c1ScheduleRev); } catch(e){}
+        syncBroadcastSettingsToCloud();
         return true;
     } catch(e) {
         return false;
@@ -5773,7 +6238,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     try { hasExplicitMidnightNewsPreference = localStorage.getItem(STORAGE_KEY_MIDNIGHT_NEWS_CONFIGURED) === '1'; } catch (e) {}
     enableLiteModeForWeakDevices();
     if (shouldAutoUseEcoLiteMode()) setEcoLiteMode(true, true);
-    loadGoogleWeatherCache();
+    loadOpenMeteoCache();
     buildClockFaceTicks();
     loadCachedDurations();
     attachDeckTimeMonitor(deckA);
@@ -5845,6 +6310,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     } else {
         renderBroadcastRundown();
     }
+    applyAiNightButton();
+    applyAiDailyButton();
+    // Csak ures ejszakai savot toltunk fel; beirt blokkot nem irunk felul.
+    ensureAiNightSchedules().catch(() => {});
 
     fetchLiveNewsAndWeather();
     pingViewerHeartbeat();
@@ -5861,17 +6330,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     setInterval(syncServerTimeWithWorker, 5 * 60 * 1000); // 5 percenként NTP újraszinkron
 });
 </script>
-<script src="overlay.js?v=20261213i"></script>
+<script>window.C1_HUNGARY_TITLES=["4F-Club - Balatoni Láz (480p)", "4S Street - Mesélek a bornak", "Adri - Szinglik éjszakája (480p)", "B.Boys - Szerelem volt", "Baby Sisters Égben írt szerelem (1999)", "Back ll Black feat. Oroszlán Szonja - Micsoda nő ez a férfi", "Bagossy Brothers  - Company Olyan Ő", "Bagossy Brothers Company - Visszajövök", "Balkan Fanatik Feljött a nap ( official roadmovie )", "Barbee Szivtörő", "Begi Lotfi - Csillagtalan ft. Margaret Island", "Belga - Zsolti a béka", "Bereczki Zoltán - Kerek egész", "Bery & Váczi Eszter - Egyedül", "Bestiák - Nem kérek mást", "Bon-Bon - Holnaptól", "Bonanza Banzai Induljon a banzáj! (hivatalos videóklip)", "Bruti - Ne gondolkodj annyit!", "Bubble Gum - Angyalt Küldtem Érted (480p)", "Carpe Diem - Bonyolult lány '97 (480p)", "Carpe Diem - Álomhajó (480p)", "Children of Distance - Emlékezz rám 2 ft. Patty", "Children of Distance - Nem menekülök el", "Crystal - Fújja El A Szél", "Crystal - Két Utazó", "Crystal - Te Vagy A Jel (Remastered Music Video)", "Crystal Menj tovább (Official clip)", "Cserpes Laura - Élj pont úgy! - Official - Mistral Music", "Csonka András - Állj meg kislány", "DJ PLASTIC & AUGUSZT BÁRIÓ – Nyári eső 2K21 Official Music Video", "DJ Szatmári x Szakos Andi - Dam Dam Dam", "DJ. Szatmári X Szakos Andi feat. Auguszt Bárió - Páratlan páros", "DR BRS X Fekete Vonat feat. Halott Pénz - Hol van az a lány", "DR BRS X VARGA VIKTOR feat. BIGA  - Koccintós", "DR BRS x ManGoRise - Éjjel ott várok rád", "DR BRS x Zalatnay Cini - Várlak még", "Demjén - Szerelemvonat", "Desperado - Táncolj (360p)", "Dj Szatmári feat Jucus - Súgj egy titkot", "Dj Szatmári feat Jucus - Égess el", "Dred - Változnak az idők (360p)", "Emergency House - Dübörög a ház (480p)", "Emergency House - Nyakig ér a holiday (480p)", "Erős vs Spigiboy - Valami véget ért", "FILO - Hajnalok a gangon", "FLM - Ráncok a szemem alatt (Official Lyric Video)", "Fresh - Én is imádlak I (480p)", "Groovehouse - Ha újra látom", "Groovehouse - Hajnal (Music Video)", "Groovehouse - Szívvel - lélekkel (Music Video)", "Groovehouse - Vándor", "Halott Pénz - Amikor feladnád", "Halott Pénz - Darabokra törted a szívem", "Halott Pénz - Valami van a levegőben", "Help - Igazi szerelem (480p)", "Holdviola - Erdő, erdő", "Homonyik Sándor - Álmodj királylány (1988.)", "Honeybeast – Bódottá Official Music Video", "IRIGY HÓNALJMIRIGY - Halott Pénz – Darabokra törted a számom", "IRIGY HÓNALJMIRIGY Nincs fuxa jáj (No roxa áj paródia)", "Irigy Hónaljmirigy - Balatoni Ház (Mixion Impossible) (480p)", "Irigy Hónaljmirigy Az éjjel soha nem érhet véget paródia", "Irigy Hónaljmirigy JÓISTEN (Valmar Úristen paródia)", "Irigy Hónaljmirigy Reptér paródia", "Ismerős Arcok Nélküled", "Josh feat Jutta - Zakatol a szívem (360p)", "Josh és Betti ft. Dj.Szatmári - Te csak játszol velem", "Josh és Jutta - Az élet, mint homokszem (Music Video)", "Josh és Jutta - Elszakított Régi Emlék (Music Video)", "Josh és Jutta - Vár Rám Az Ismeretlen (Music Video)", "Josh és Jutta - Zakatol A Szívem (Music Video)", "KOWALSKY MEG A VEGA - MINDENEM", "KOWALSKY MEG A VEGA - TÁGAS VIZEKEN", "KOWALSKY MEG A VEGA - ÉGIGÉRŐ", "KOWALSKY MEG A VEGA MIT MONDJAK MÉG", "KOWALSKY MEG A VEGA TOMBOLD KI!", "Kati Wolf - Szerelem, miért múlsz", "Kell egy jobb ország! We need a better land!", "Kerozin - Kismalac (club mix '98", "Kerozin feat. Abaházi Csaba (ex-SingSing) - Halál a májra! (club mix 2001", "Kollányi Zsuzsi x Lotfi Begi feat. Majka Valahonnan", "Konyha feat. Fábián Juli Film Allstars - Földrevaló", "Kowalsky meg a Vega - Egy világon át", "Kowalsky meg a Vega - Fehér Holló", "Kozmix - Holnapután (480p)", "L'art pour l'art(lila liba) - A nyálon lőtt lány balladája", "LIL G x NEMAZALÁNY - PETŐFI SÁNDOR", "Liza - Záporeső 2004", "Lola - Hallja meg a világ (360p)", "Lola-Álomtánc (360p)", "Manhattan - Rossz vagyok", "Margaret Island - Hóvirág (HIVATALOS VIDEOKLIP)", "Margaret Island – Eső (HIVATALOS VIDEOKLIP)", "Margaret Island – Nem voltál jó (HIVATALOS VIDEOKLIP)", "Mark Ronson - Uptown Funk ft. Bruno Mars", "Megasztár 2 - Ne Ébressz Fel! (Új Csillagdal)", "Miller David Süt a nap", "Mronk - Balla György Komcsi Tempó ⚒️ #zenésítve", "Mronk - Hülyét csináltak belőlem az interneten #zenésítve", "Mronk - Jön a Kommenthad 🥁 #zenésítve", "Mronk - Még Mindig Látom 👁 Paláver best of #zenésítve", "Márk - Ments meg szerelem S.O.S. szerelem", "Nagy Bogi x DESH - Jól leszek újra (Hűtlen Délibáb)", "Nagy Nati - Balatoni Nyár", "Neoton Família - Holnap Hajnalig (Music Video)", "Nox - Forogj, világ!", "Ocho Macho Jó nekem", "Orsi - Ha lemegy a Nap", "PICASSO BRANCH - Gyere még", "Peat Jr. & Fernando ft. Sheela - Hiányzol [2004]", "Picasso Branch - Belehalok, ha te nem szeretsz (480p)", "Platinum - Hazudós lány", "Platinum Álmodj velem 2002 (360p)", "Péterfy Bori & Love Band - Hajolj bele a hajamba (Labamba)", "Rapülők - Holiday rap (3 05)", "Republic - 16 Tonna Fekete Szén", "Republic - A 67 - es Út", "Republic - Engedj Közelebb", "Republic - Ha Itt Lennél Velem", "Republic - Ha Mégegyszer Láthatnám", "Republic - Jó Reggelt Kívánok", "Republic - Kék És Narancssárga", "Republic - Nagy Kő Zuhan", "Republic - Repül A Bálna", "Republic - Szeretni Valakit Valamiért", "Republic - Szállj El Kismadár (480p)", "Rony - Még sohasem 2019", "Rony - Árva fiú (480p)", "Rácz Gergő - Csak állj mellém!", "Rácz Gergő x Orsovai Reni - Mostantól (A Dal 2020 győztes dala)", "SODORJON – Kowalsky meg a Vega - (km. )Szebényi Dani", "SPYTHEGHOST - Éjjel érkezem (480p)", "Soho Party - Kéz a kézben (480p)", "Soulwave - Kalandor", "Soulwave - Kalandor (2)", "Soulwave - Senki Se Hullajt Könnyet", "Splash - Lázad a szívem (480p)", "Splash - Tedd fel a kezedet (480p)", "Sprint együttes - Postakocsi (480p)", "Sugar & Spice - Szíved Börtönében", "Sziasztok Lányok - Szőke", "Szűcs Judith - Mondd, mit tegyek, hogy érezd", "Tibor Kocsis - Lásd a csodát", "Tolvai Renáta - Hagylak menni", "Tóth Gabi - Fekete virág (480p)", "UNISEX - RÁD TALÁLOK", "Unique - Mozaik (Music Video)", "United - Hófehér jaguár", "V.I.P. - Szükségem van rád", "V.I.P. - Tedd meg velem", "VIHARBAN SZIVÁRVÁNY - KOWALSKY meg a VEGA", "VIVA AllStars — Ha Zene Szól 2011 (Hivatalos Videoklip)", "Varga Feri - Balássy Betty Egy bolond százat csinál", "Vision - Bárcsak Újra Itt Lennél! (480p)", "Vision - Nem kérek mást (360p)", "ZANZIBAR - Vágyom rád", "Zséda - A mindenségen át (Official Lyric Video)", "Zséda - Szeress most!"];window.C1_ROCK_TITLES=["4 Non Blondes - What's Up", "Alanis Morissette - Ironic (Official Music Video)", "Alannah Myles - Black Velvet", "Alien Ant Farm - Smooth Criminal", "Avril Lavigne - Complicated", "Avril Lavigne - Sk8er Boi", "Bon Jovi - It's My Life", "Bon Jovi - Livin' On A Prayer", "Bon Jovi - You Give Love A Bad Name", "Bonnie Tyler - Holding Out For A Hero", "Chris Rea - The Road to Hell", "Coldplay - Viva La Vida", "Coldplay X BTS - My Universe", "Crazy Town - Butterfly (480p)", "Deep Blue Something - Breakfast At Tiffany's", "EMF - Unbelievable", "Europe - The Final Countdown", "Foreigner - I Want To Know What Love Is", "Guns N' Roses - November Rain", "Imagine Dragons - Bones", "Ismerős Arcok Nélküled", "KOWALSKY MEG A VEGA - MINDENEM", "KOWALSKY MEG A VEGA - TÁGAS VIZEKEN", "KOWALSKY MEG A VEGA - ÉGIGÉRŐ", "KOWALSKY MEG A VEGA MIT MONDJAK MÉG", "KOWALSKY MEG A VEGA TOMBOLD KI!", "Kowalsky meg a Vega - Egy világon át", "Kowalsky meg a Vega - Fehér Holló", "New Radicals - You Get What You Give", "No Doubt - Don't Speak", "Republic - 16 Tonna Fekete Szén", "Republic - A 67 - es Út", "Republic - Engedj Közelebb", "Republic - Ha Itt Lennél Velem", "Republic - Ha Mégegyszer Láthatnám", "Republic - Jó Reggelt Kívánok", "Republic - Kék És Narancssárga", "Republic - Nagy Kő Zuhan", "Republic - Repül A Bálna", "Republic - Szeretni Valakit Valamiért", "Republic - Szállj El Kismadár (480p)", "Roxette - Fading Like A Flower (Every Time You Leave)", "Roxette - It Must Have Been Love", "Roxette - Joyride", "Roxette - Listen to Your Heart", "SODORJON – Kowalsky meg a Vega - (km. )Szebényi Dani", "Soul Asylum - Runaway Train", "Spin Doctors - Two Princes", "Starship - Nothing's Gonna Stop Us Now", "The Calling - Wherever You Will Go", "The Corrs - Breathless", "The Corrs - Summer Sunshine", "The Offspring - The Kids Aren't Alright", "VIHARBAN SZIVÁRVÁNY - KOWALSKY meg a VEGA"];window.C1_OWN_YEAR={"2 Brothers on the 4th Floor - Dreams (480p)": 1994, "4F-Club - Balatoni Láz (480p)": 2025, "ABBA - Money, Money, Money": 1976, "Ace of Base - Beautiful Life": 1995, "Ace of Base - Lucky Love": 1995, "Adri - Szinglik éjszakája (480p)": 2011, "Afric Simone - Ramaya": 1998, "Alan Walker - Faded": 2015, "Alannah Myles - Black Velvet": 1989, "Alien Ant Farm - Smooth Criminal": 2001, "Alphaville - Big In Japan (Flashlights, 01.02.1984)": 1984, "Alphaville - Forever Young (Thommys Popshow extra, 08.12.1984)": 1984, "Aqua - Barbie Girl": 1997, "Ava Max - Sweet but Psycho": 2018, "Avicii - Wake Me Up": 2013, "Avril Lavigne - Complicated": 2002, "Avril Lavigne - Sk8er Boi": 2002, "Backstreet Boys - I Want It That Way": 1999, "Bananarama - Venus (Moreno J Remix)": 1986, "Bananarama - Venus": 1986, "Barry Manilow Mandy [1974]": 1974, "Becky Hill, David Guetta - Remember": 2021, "Belinda Carlisle - Circle In The Sand": 1987, "Belinda Carlisle - Heaven Is A Place On Earth": 1987, "Belinda Carlisle - Leave A Light On": 1987, "Bon Jovi - Livin' On A Prayer": 1986, "Bon Jovi - You Give Love A Bad Name": 1986, "Bonnie Tyler - Holding Out For A Hero": 1984, "Bridgit Mendler - Ready or Not": 2012, "Britney Spears - ...Baby One More Time": 1998, "Calvin Harris, Rihanna - This Is What You Came For": 2016, "Carly Rae Jepsen - Call Me Maybe": 2011, "Carpe Diem - Álomhajó (480p)": 1997, "Chris Rea - The Road to Hell": 1989, "Coldplay X BTS - My Universe": 2021, "Crazy Frog - Axel F": 2000, "Crazy Town - Butterfly (480p)": 1999, "Culture Club - Karma Chameleon": 1983, "Cut N Move - Give It Up": 1991, "Cyndi Lauper - Girls Just Want To Have Fun": 1983, "Céline Dion - A New Day Has Come": 2002, "DJ BoBo - EVERYBODY": 1993, "DJ BoBo - LOVE IS ALL AROUND (360p)": 1994, "Danzel - Pump It Up (480p)": 2004, "Dario G - Carnaval De Paris": 1998, "Demi Lovato - Here We Go Again": 2009, "Desperado - Táncolj (360p)": 2006, "Diana King - Shy Guy": 1990, "Dred - Változnak az idők (360p)": 2008, "Dua Lipa - Illusion": 2024, "Ellie Goulding - Love Me Like You Do": 2015, "Emergency House - Dübörög a ház (480p)": 1995, "Emergency House - Nyakig ér a holiday (480p)": 1998, "Enya - Only Time": 2000, "Europe - The Final Countdown": 1986, "F.R David - Words": 1982, "Fancy - Flames Of Love 1988)": 1988, "Five - Everybody Get Up": 1998, "Foreigner - I Want To Know What Love Is": 1984, "Garcia - Bamboleo": 1997, "Girls Aloud - Jump": 2003, "Help - Igazi szerelem (480p)": 2000, "Imagine Dragons - Bones": 2021, "Janet Jackson - Whoops Now!": 1993, "Jennifer Lopez - Jenny from the Block": 2002, "Junior Jack - Stupidisco": 2002, "Katy Perry - Hot N Cold": 2008, "Kenny Loggins - Footloose (480p)": 1984, "Kim Wilde - You Came (480p)": 1981, "Kim Wilde - You Keep Me Hangin' On (Moreno J Remix)": 1981, "Kozmix - Holnapután (480p)": 2005, "Kygo, Ava Max - Whatever": 2024, "La Bouche - Be My Lover (480p)": 1995, "Latto - Lottery": 2023, "Laura Branigan - Self Control": 1983, "Leave It All To Shine (featuring Miranda Cosgrove & Victoria Justice) (480p)": 2011, "Los Del Rio - Macarena (Bayside Boys Remix) (480p)": 1993, "MIKA - Happy Ending (360p)": 2007, "MIKA - Happy Ending (Long Version)": 2007, "Marshmello, Kelsea Ballerini - Another Drink": 2026, "Masterboy - Land Of Dreaming": 1996, "Michael Sembello - Maniac (Moreno J Remix)": 1983, "Miley Cyrus - 7 Things": 2008, "Miley Cyrus - Flowers": 2023, "Miranda Cosgrove - About You Now (480p)": 2008, "Modern Talking - Cheri Cheri Lady (480p)": 1985, "Modern Talking - Wetten dass Medley (Live 1998)": 1998, "Nelly Furtado - Say It Right": 2006, "Nick Kamen – I Promised Myself (480p)": 1990, "Nox - Forogj, világ!": 2005, "O-Zone - Dragostea Din Tei": 1990, "One Direction - One Thing": 2011, "One Direction - What Makes You Beautiful": 2011, "Panjabi MC - Mundian To Bach Ke": 2002, "Pet Shop Boys - Go West": 1991, "Phil Collins - Dance Into The Light": 1996, "Picasso Branch - Belehalok, ha te nem szeretsz (480p)": 1994, "Pitbull - Fireball": 2014, "Portugal. The Man - Feel It Still": 2017, "Ray Dalton - Blood Running": 2025, "Real McCoy - Another Night (Video (480p)": 1993, "Richard Marx - Right Here Waiting": 1989, "Rick Astley - Never Gonna Give You Up": 1987, "Ricky Martin - Livin' La Vida Loca": 1999, "Ricky Martin - María (480p)": 1995, "Rony - Árva fiú (480p)": 2005, "Roxette - It Must Have Been Love": 1986, "Roxette - Joyride": 1991, "Roxette - Listen to Your Heart": 1988, "SPYTHEGHOST - Éjjel érkezem (480p)": 2019, "Salt-N-Pepa - Push It": 1986, "Savage Garden - Truly Madly Deeply (480p)": 1997, "Shakira - Whenever, Wherever": 2001, "Shampoo - Trouble": 1994, "Sia - Chandelier": 2014, "Soho Party - Kéz a kézben (480p)": 1997, "Soul Asylum - Runaway Train": 1992, "Spagna - Call Me (1987) • TopPop (480p)": 1987, "Spice Girls - Viva Forever": 1997, "Spin Doctors - Two Princes": 1991, "Splash - Lázad a szívem (480p)": 2000, "Splash - Tedd fel a kezedet (480p)": 1999, "Sprint együttes - Postakocsi (480p)": 1976, "Tacabro - Tacatá": 2011, "Take That - Patience": 2006, "Taylor Dayne - Tell It to My Heart (480p)": 1987, "Technotronic - Pump Up The Jam": 2020, "The Corrs - Summer Sunshine": 2004, "Tóth Gabi - Fekete virág (480p)": 2005, "Vanilla Ice - Ice Ice Baby": 1990, "Vision - Bárcsak Újra Itt Lennél! (480p)": 2003, "X-Perience - A Neverending Dream": 2006, "NSYNC - I Want You Back": 1996, "a-ha - Take On Me": 1984, "t.A.T.u. - All The Things She Said": 2002, "4S Street - Mesélek a bornak": 2021, "Bagossy Brothers Company - Visszajövök": 2019, "Kowalsky meg a Vega - Fehér Holló": 2023, "PICASSO BRANCH - Gyere még": 1999, "Rácz Gergő x Orsovai Reni - Mostantól (A Dal 2020 győztes dala)": 2020, "Homonyik Sándor - Álmodj királylány (1988.)": 1988, "KOWALSKY MEG A VEGA - MINDENEM": 2019, "KOWALSKY MEG A VEGA - TÁGAS VIZEKEN": 2019, "KOWALSKY MEG A VEGA - ÉGIGÉRŐ": 2022, "Konyha feat. Fábián Juli Film Allstars - Földrevaló": 2019, "Kowalsky meg a Vega - Egy világon át": 2014, "Republic - Kék És Narancssárga": 1998, "Republic - Repül A Bálna": 1995, "Ace of Base - Happy Nation": 1993, "Britney Spears - Born To Make You Happy (Official Video)": 1999, "Children of Distance - Emlékezz rám 2 ft. Patty": 2010, "Children of Distance - Nem menekülök el": 2014, "Cserpes Laura - Élj pont úgy! - Official - Mistral Music": 2025, "Kati Wolf - Szerelem, miért múlsz": 2011, "Michel Teló - Ai Se Eu Te Pego - Video Oficial (Assim você me mata)": 2011, "Natalia Oreiro - Cambio Dolor": 1998, "Orsi - Ha lemegy a Nap": 1997, "Ricky Martin - La Copa de la Vida (Official Video - Spanglish)": 1998, "Shakira, Burna Boy - Dai Dai": 2026, "Tibor Kocsis - Lásd a csodát": 2012, "Tolvai Renáta - Hagylak menni": 2011, "A. R. Rahman, The Pussycat Dolls - Jai Ho (You Are My Destiny) ft. Nicole Scherzinger": 2009, "Alanis Morissette - Ironic (Official Music Video)": 1995, "Arash - Boro Boro": 2005, "Atomic Kitten - The Tide Is High (Get The Feeling)": 2002, "Atomic Kitten - Whole Again": 2000, "Bananarama - Cruel Summer": 1983, "Berlin - Take My Breath Away (Official Video - Top Gun)": 1986, "CIRQUE DU SOLEIL - ALEGRIA": 1990, "Cher - The Shoop Shoop Song (It's In His Kiss) (Alternate Version)": 1990, "Daniel Powter - Bad Day": 2005, "David Guetta & Sia - Beautiful People": 2025, "Eric Carmen - Hungry Eyes (Official Video)": 1980, "Gareth Gates - Anyone Of Us (Stupid Mistake)": 2002, "Glenn Medeiros - Nothing's Gonna Change My Love For You (Official Music Video)": 1987, "Hanson - MMMBop": 1997, "James Blunt - You're Beautiful": 2004, "Jennifer Lopez - Ain't It Funny": 2001, "Jennifer Lopez - Waiting For Tonight": 1999, "Jessie J - Bang Bang ft. Ariana Grande, Nicki Minaj": 2014, "Jessie J - Price Tag ft. B.o.B": 2011, "Joan Osborne - One Of Us": 1995, "Kaoma - Lambada 1989": 1989, "Kylie Minogue - Got To Be Certain - Official Video": 1988, "Kylie Minogue - I Should Be So Lucky - Official Video": 1987, "Kylie Minogue - Love At First Sight [Full Remastered]": 2001, "Kylie Minogue - The Loco - motion - Official Video": 1987, "Me & My - Dub - I - Dub": 1995, "No Mercy - Where Do You Go": 1996, "P!nk - Just Give Me A Reason ft. Nate Ruess": 2012, "Pepeu Gomes - Sexy Iemanjá": 1999, "Pet Shop Boys - It's A Sin [ REMASTERED]": 1987, "Peter Andre - Mysterious Girl": 1996, "Ronan Keating - When You Say Nothing At All": 1999, "S Club - Bring It All Back": 1999, "Shania Twain - That Don't Impress Me Much": 1997, "Solid Base - This Is How We Do It": 1999, "Steps - 5, 6, 7, 8": 1997, "The Calling - Wherever You Will Go": 2001, "The Corrs - Breathless": 1984, "Village People - YMCA (OFFICIAL Music Video 1978)": 1978, "Whitney Houston - I Wanna Dance With Somebody (Who Loves Me) (Official Video)": 1987, "2 Unlimited - No Limit (Rap Version)": 1992, "2 Unlimited - Twilight Zone (Rap Version)": 1992, "Alan Walker, Dash Berlin & Vikkstar - Better Off (Alone, Pt. III) - Official Music Video": 2023, "Alexandra Stan - Mr. Saxobeat": 2005, "Alphaville - Big In Japan": 1984, "Baby Sisters Égben írt szerelem (1999)": 1999, "Bestiák - Nem kérek mást": 1998, "DJ BoBo - FREEDOM": 1994, "David Guetta Feat. Kid Cudi - Memories": 2009, "Enrique Iglesias - Bailando ft. Descemer Bueno, Gente De Zona": 1998, "FILO - Hajnalok a gangon": 2024, "Guns N' Roses - November Rain": 1991, "INNA - Amazing": 2009, "Ice MC - Think about the way": 1994, "Inna - Hot (Official Video )": 2008, "Inna - Sun is up": 2010, "Jess Glynne - Hold My Hand": 2015, "Kelly Clarkson - Heartbeat Song": 2015, "Love Inc. - You're a Superstar": 1998, "Major Lazer & DJ Snake - Lean On (feat. MØ) [Official Music Video]": 2015, "Manhattan - Rossz vagyok": 1998, "Martin Garrix & Lauv - MAD": 2025, "Men At Work - Down Under (Official Video)": 1981, "Michael Schulte - Afterlife (Offizielles Musikvideo)": 2025, "P!nk - Family Portrait": 2003, "PITBULL - I know you want me (calle ocho) [Official video ]": 2009, "Pitbull - International Love ft. Chris Brown": 2011, "Pitbull - Rain Over Me ft. Marc Anthony": 2011, "Queen - Radio Ga Ga": 1984, "Real McCoy - Another Night (Videoclip)": 1993, "Shakira - Hips Don't Lie (featuring Wyclef Jean) (Official Video) ft. Wyclef Jean": 2005, "Sigma - Nobody To Love": 2014, "Tiësto, Jonas Blue & Rita Ora - Ritual": 2019, "felix jaehn - Ain't Nobody (Loves Me Better) ft. Jasmine Thompson": 2015, "will.i.am - Scream & Shout ft. Britney Spears": 2012, "Alvaro Soler - Sofia": 2016, "B.Boys - Szerelem volt": 1999, "Crystal - Fújja El A Szél": 2002, "Crystal - Két Utazó": 2000, "Culture Beat - Mr. Vain": 1993, "DJ Bobo - THERE IS A PARTY": 1994, "Fun Factory - Close To You (Close To Ragga Remix) 1994": 1994, "Groovehouse - Ha újra látom": 2003, "Groovehouse - Hajnal (Music Video)": 2001, "Groovehouse - Szívvel - lélekkel (Music Video)": 2005, "Groovehouse - Vándor": 2001, "Liza - Záporeső 2004": 2004, "Margaret Island - Hóvirág (HIVATALOS VIDEOKLIP)": 2018, "Margaret Island – Eső (HIVATALOS VIDEOKLIP)": 2015, "Margaret Island – Nem voltál jó (HIVATALOS VIDEOKLIP)": 2014, "Neoton Família - Holnap Hajnalig (Music Video)": 1988, "Ricchi E Poveri - Sarà perché ti amo (Thommys Popshow extra 17.12.1983)": 1983, "Unique - Mozaik (Music Video)": 2003, "V.I.P. - Szükségem van rád": 1999, "V.I.P. - Tedd meg velem": 1998, "Zséda - Szeress most!": 2002, "Belga - Zsolti a béka": 2008, "Coldplay - Viva La Vida": 2008, "Cut 'N' Move - Give It Up (93 2 ) 1993": 1993, "Deep Blue Something - Breakfast At Tiffany's": 1993, "Enya - Anywhere Is (Official Music Video)": 1995, "Fun Factory - I Wanna Be With You (1995) - OFFICIAL MUSIC VIDEO": 1995, "Holdviola - Erdő, erdő": 2009, "Mariah Carey - Fantasy (Official Video)": 1995, "Simply Red - Fairground": 1995, "Calvin Harris, Clementine Douglas - Blessings": 2025, "David Guetta & Bebe Rexha - I'm Good (Blue)": 2022, "David Guetta & OneRepublic - I Don't Wanna Wait": 2023, "Jazzy, KILIMANJARO - No Bad Vibes": 2025, "KAROL G, Tiësto - CONTIGO": 2024, "Olivia Rodrigo - drop dead (1080p60fps)": 2026, "Olivia Rodrigo - stupid song": 2026, "Sabrina Carpenter - House Tour": 2025, "Taylor Swift - Patient Zero": 2026, "Train - Hey, Soul Sister": 2009, "Alvaro Soler - Magia": 2021, "Blanka - Solo": 2022, "Bob Sinclar - Love Generation": 2005, "Bob Sinclar - World Hold On (Official Video)": 2006, "Daft Punk - One More Time": 2000, "Elton John, Dua Lipa - Cold Heart (PNAU Remix)": 2021, "Flo Rida - Club Can't Handle Me (feat David Guetta)": 2009, "Soulwave - Senki Se Hullajt Könnyet": 2026, "Yves LaRock - Rise Up": 2007, "Ace of Base - Cruel Summer [Big Bonus Mix]": 1995, "EMF - Unbelievable": 1991, "James Morrison - Broken Strings ft. Nelly Furtado": 2008, "Martin Solveig - Rocking Music": 2003, "New Radicals - You Get What You Give": 1998, "Rácz Gergő - Csak állj mellém!": 2013, "Sziasztok Lányok - Szőke": 2001, "Tiziano Ferro - Perdono (French Version)": 2014, "Zséda - A mindenségen át (Official Lyric Video)": 2016, "Arash - Broken Angel": 2008, "Hurts, Purple Disco Machine - Wonderful Life '25": 2025, "KAMRAD - Be Mine": 2025, "Loi - Get Lucky": 2025, "Ray Dalton - Do It Again": 2023, "Vengaboys - We like to Party! (The Vengabus)": 1998};</script>
+<script src="overlay.js?v=20261215f"></script>
 
-<script>
-(function(){function tick(){var c=document.getElementById('tv-cherry-track-card');if(!c)return;
-var el=c.querySelector('.c1-card-clock');
-if(!el){el=document.createElement('div');el.className='c1-card-clock';
-var notes=c.querySelector('.c1-card-notes');var right=c.querySelector('.c1-card-right');
-if(right){right.appendChild(el);}else if(notes){notes.innerHTML='';notes.appendChild(el);}else{c.appendChild(el);}}
-try{el.textContent=new Intl.DateTimeFormat('hu-HU',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Europe/Budapest'}).format(new Date());}catch(e){}}
-tick();setInterval(tick,1000);})();
-</script>
 
 <style>
 /* Viragos dalkartya hatter, egy ora, semmi nem torik egymas ala */
@@ -5885,11 +6346,7 @@ tick();setInterval(tick,1000);})();
  linear-gradient(100deg,rgba(24,8,28,.96),rgba(8,12,24,.94) 55%,rgba(36,10,30,.96))!important}
 .tv-cherry-track-card *{white-space:nowrap!important}
 .c1-card-tag{font-size:clamp(1rem,1.6cqw,1.45rem)!important;padding:.5cqw 2.2cqw!important}
-.c1-card-clock{font-size:clamp(1.15rem,1.8cqw,1.6rem)!important;color:#ffe9a8!important}
 </style>
-<script>
-(function(){var c=document.getElementById('tv-cherry-track-card');if(!c)return;var clocks=c.querySelectorAll('.c1-card-clock');for(var i=1;i<clocks.length;i++)clocks[i].remove();})();
-</script>
 
 <style>
 /* Vegleges dalkartya a render alapjan, auto betumeret */
@@ -5934,53 +6391,6 @@ if(window.c1SeasonalTheme!=='alap')document.body.classList.add('c1-theme-'+windo
 document.querySelectorAll('.tv-watermark-anchor').forEach(function(w){w.style.position=w.style.position||'absolute';var d=w.querySelector('.c1-seasonal-decor');if(!d){d=document.createElement('div');d.className='c1-seasonal-decor';w.appendChild(d);}d.innerHTML=t.decor;
 var g=w.querySelector('.c1-seasonal-greeting');if(!g){g=document.createElement('div');g.className='c1-seasonal-greeting';w.appendChild(g);}g.textContent=t.greet;});
 document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList.toggle('active-toggle',b.getAttribute('data-seasonal-btn')===window.c1SeasonalTheme);});};
-</script>
-
-<style>
-/* Max 2 mp fekete vedelem + nagyobb logo + grafikusabb musorcim */
-.tv-watermark-anchor{transform:scale(1.15)!important;transform-origin:top right}
-.tv-watermark-anchor.pos-top-left{transform-origin:top left}
-.c1-card-tag{background:linear-gradient(90deg,#e0113f,#ff2e63 55%,#ff8fa5)!important;border:2px solid #fff!important;box-shadow:0 4px 18px rgba(224,17,63,.45)!important;letter-spacing:2.5px!important}
-.c1-card-artist{background:linear-gradient(90deg,#fff,#ffe9a8);-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important}
-.c1-black-slate{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,rgba(255,105,150,.35),transparent 42%),linear-gradient(140deg,#241040,#3b0f2e);color:#fff;font-weight:900;letter-spacing:3px;font-size:2.2cqw}
-</style>
-<script>
-(function(){var lastT=-1,stallSince=0,slate=null;
-function decks(){return Array.prototype.slice.call(document.querySelectorAll('video.tv-video-deck,video'));}
-function visibleDeck(){var ds=decks().filter(function(d){return d.offsetParent!==null||d.getClientRects().length;});ds.sort(function(a,b){return (parseFloat(getComputedStyle(b).opacity)||0)-(parseFloat(getComputedStyle(a).opacity)||0);});return ds[0];}
-function ensureSlate(deck){if(slate)return slate;var host=deck&&deck.parentElement;if(!host)return null;slate=document.createElement('div');slate.className='c1-black-slate';slate.textContent='🍒 CHERRY1';host.appendChild(slate);return slate;}
-setInterval(function(){var d=visibleDeck();if(!d)return;var now=Date.now();
-var playing=!d.paused&&!d.ended&&d.readyState>=2&&Math.abs(d.currentTime-lastT)>0.01;
-if(playing){lastT=d.currentTime;stallSince=0;if(slate)slate.style.display='none';return;}
-if(!stallSince)stallSince=now;
-if(now-stallSince>2000){var s=ensureSlate(d);if(s)s.style.display='flex';
- var other=decks().filter(function(x){return x!==d&&x.readyState>=2&&!x.ended;})[0];
- if(other){other.style.opacity='1';other.style.zIndex='6';if(other.paused)other.play().catch(function(){});}}
-},500);})();
-</script>
-
-<style>
-.tv-watermark-anchor{transform:scale(1.04)!important}
-.c1-program-label{position:absolute;top:18px;left:18px;z-index:59;padding:8px 16px;border-radius:999px;background:rgba(10,10,24,.42);border:1px solid rgba(255,143,165,.5);color:#fff;font-family:'Outfit',sans-serif;font-size:15px;font-weight:900;letter-spacing:1.6px;text-shadow:0 1px 4px rgba(0,0,0,.8);pointer-events:none;white-space:nowrap}
-</style>
-<script>
-(function(){function labelFor(clip){if(!clip)return '🍒 CHERRY1 MUSIC';
- var b=String(clip.aiBlock||clip.block||'');
- if(b)return '🤖 '+b.toUpperCase();
- if(clip.aiPick)return '🤖 AI VÁLASZT';
- var t=String(clip.title||clip.artist||'');
- if(/hírek|hirek/i.test(t))return '📰 HÍREK RÖVIDEN';
- return '🍒 CHERRY1 MUSIC';}
-function tick(){try{var host=document.querySelector('.tv-screen-container,#tv-screen-container')||document.body;
- var el=host.querySelector('.c1-program-label');if(!el){el=document.createElement('div');el.className='c1-program-label';host.appendChild(el);}
- var now=new Date();var key=now.toLocaleDateString('en-CA',{timeZone:'Europe/Budapest'});
- var secs=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Budapest',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(now).split(':').reduce(function(a,v,i){return a+Number(v)*[3600,60,1][i];},0));
- var day=(typeof weekSchedules!=='undefined'&&weekSchedules[key])||[];
- var clip=day.find(function(c){return secs>=c.startSec&&secs<c.startSec+(c.duration||0);});
- var aiBadge=document.getElementById('ai-pick-badge');
- el.style.display=(aiBadge&&aiBadge.classList.contains('visible'))?'none':'block';
- el.textContent=labelFor(clip);}catch(e){}}
-tick();setInterval(tick,1000);})();
 </script>
 </body>
 </html>
