@@ -702,13 +702,238 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 window.CHERRY1_LOGO={apply:applyLogo,version:"2026-12-14l"};
 })();
 
-/* ===== 2026-12-14m: AI jelveny diszkreten, layer/hatter nelkul ===== */
+/* ===== 2026-12-15: uj musormenet grafika (blokk-vizjel, ajanlo, evszam,
+   nagyobb logo, reggeli/delutani infosav idojaras) =====
+   Kozos overlay: studio es cherry1music automatikusan szinkronban.
+   Faliora (Europe/Budapest) alapjan mindket oldalon egyszerre.
+   Habkonnyu: nincs blur/filter/animacio, csak opacity/transform atmenet,
+   ritka idozitok, csak valtozaskor rajzol. Eco modban is ugyanilyen konnyu. */
 (function(){
 "use strict";
-var css=document.createElement("style");css.id="c1-ai-badge-discreet-css";css.textContent=`
-html body .tv-screen-wrapper .ai-pick-badge{top:14px!important;left:16px!important;gap:6px!important;padding:0!important;border-radius:0!important;background:transparent!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:.82!important;font-size:12px!important;font-weight:800!important;letter-spacing:1.4px!important;text-shadow:0 1px 4px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.55)!important}
-html body .tv-screen-wrapper .ai-pick-badge svg{width:17px!important;height:17px!important;opacity:.9!important}
-`;
+/* [kezdo ora, zaro ora, kulcs, nev, ikon, szin] */
+var BLOCKS=[
+ [0,6,"ejszaka","Cherry1 Éjszaka","🌙","#38bdf8"],
+ [6,8,"reggel","Cherry1 Reggel","🌅","#fbbf24"],
+ [8,9,"80as","80-asok 8-kor","📼","#f472b6"],
+ [9,10,"90es","90-esek 9-kor","💿","#a78bfa"],
+ [10,12,"mix","Cherry1 Mix","🍒","#ff2e63"],
+ [12,18,"delutan","Cherry1 Délután","☀️","#fb923c"],
+ [18,20,"hungary","Cherry1 Hungary","🇭🇺","#22c55e"],
+ [20,21,"80as","80-asok 8-kor","📼","#f472b6"],
+ [21,22,"90es","90-esek 9-kor","💿","#a78bfa"],
+ [22,24,"rock","RockCseresznye","🎸","#ef4444"]
+];
+function blockAtHour(h){h=((h%24)+24)%24;for(var i=0;i<BLOCKS.length;i++){if(h>=BLOCKS[i][0]&&h<BLOCKS[i][1])return{start:BLOCKS[i][0],end:BLOCKS[i][1],key:BLOCKS[i][2],name:BLOCKS[i][3],icon:BLOCKS[i][4],color:BLOCKS[i][5],index:i};}return null;}
+function nextBlocks(h,count){
+  var cur=blockAtHour(h),out=[],idx=cur?cur.index:0;
+  for(var n=1;n<=count;n++){var b=BLOCKS[(idx+n)%BLOCKS.length];
+    out.push({start:b[0],end:b[1],key:b[2],name:b[3],icon:b[4],color:b[5]});}
+  return out;
+}
+function budapestNow(){var n=new Date();try{return new Date(n.toLocaleString("en-US",{timeZone:"Europe/Budapest"}));}catch(e){return n;}}
+function hhmm(h){return String(((h%24)+24)%24).padStart(2,"0")+":00";}
+
+var css=document.createElement("style");css.id="c1-program-20261215-css";css.textContent=`
+/* Logo kicsivel nagyobb mindket oldalon, forma valtozatlan */
+html body .tv-screen-wrapper .wm-logo-col{width:6.1cqw!important;min-width:52px!important;max-width:88px!important}
+html body .tv-screen-wrapper .bnc-logo-box{width:4.5cqw!important;min-width:38px!important}
+html body .tv-screen-wrapper .tv-cherry-track-card>.c1-card-emblem{width:5.2cqw!important;min-width:42px!important;max-width:72px!important}
+html body .tv-screen-wrapper .c1-epg-emblem{width:3.3cqw!important;min-width:32px!important;max-width:52px!important}
+html body .tv-screen-wrapper .stinger-logo{width:8.6cqw!important;min-width:66px!important;max-width:120px!important}
+/* Blokk-vizjel: jobb felul, a logo alatt, diszkreten */
+.c1-block-watermark{position:absolute;right:var(--logo-side-val,2.8cqw);top:calc(var(--logo-top-val,2.5cqw) + 8.3cqw);z-index:56;display:flex;align-items:center;gap:.45cqw;
+ padding:.32cqw .8cqw .36cqw .65cqw;border-radius:999px;background:rgba(8,10,22,.62);
+ border:1px solid rgba(255,255,255,.22);border-left:.32cqw solid var(--c1-block-color,#ff2e63);
+ color:#fff;font:800 clamp(.55rem,.78cqw,.85rem)/1.2 'Outfit',sans-serif;letter-spacing:1.1px;
+ text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:.92;
+ transition:opacity .35s linear;contain:layout paint}
+.c1-block-watermark .c1-bw-icon{font-size:1.15em;line-height:1}
+body.c1-offair .c1-block-watermark,body.c1-hide-logo .c1-block-watermark,
+body.c1-offair .c1-program-promo{display:none!important}
+body.c1-eco .c1-block-watermark,body.c1-eco .c1-program-promo{box-shadow:none!important}
+/* Musorajanlo kartya: bal also, a dalkartya fole emelve, korhatarkarikatol tavol */
+.c1-program-promo{position:absolute;left:2.8cqw;bottom:13cqw;z-index:57;max-width:36cqw;
+ padding:.75cqw 1.05cqw .85cqw;border-radius:1cqw;background:rgba(10,8,24,.88);
+ border:1px solid rgba(255,255,255,.24);border-top:.3cqw solid var(--c1-promo-color,#ff2e63);
+ color:#fff;font-family:'Outfit',sans-serif;pointer-events:none;
+ opacity:0;transform:translateY(10px);visibility:hidden;
+ transition:opacity .4s linear,transform .4s ease-out,visibility 0s linear .4s;contain:layout paint}
+.c1-program-promo.c1-promo-on{opacity:1;transform:translateY(0);visibility:visible;transition:opacity .4s linear,transform .4s ease-out}
+.c1-promo-kicker{font:800 clamp(.5rem,.62cqw,.7rem)/1.2 'Outfit',sans-serif;letter-spacing:2.2px;color:#f3d27a;text-transform:uppercase}
+.c1-promo-main{font:900 clamp(.85rem,1.35cqw,1.45rem)/1.18 'Outfit',sans-serif;margin:.22cqw 0 .3cqw;white-space:normal;overflow-wrap:anywhere}
+.c1-promo-row{font:700 clamp(.6rem,.8cqw,.9rem)/1.45 'Outfit',sans-serif;color:rgba(255,255,255,.88);white-space:normal;overflow-wrap:anywhere}
+.c1-promo-row b{color:#fff;font-weight:900}
+/* Evszam-jelveny a dalkartyan, a blokkfelirat mellett */
+html body .tv-screen-wrapper .c1-card-year{display:inline-block;margin-left:.4cqw;padding:.14cqw .55cqw;
+ border-radius:999px;border:1px solid rgba(243,210,122,.85);background:rgba(20,14,4,.8);color:#f3d27a;
+ font:900 clamp(.5rem,.66cqw,.78rem)/1.2 'Outfit',sans-serif;letter-spacing:1px;vertical-align:middle}
+@media(max-width:760px){
+ .c1-block-watermark{top:calc(var(--logo-top-val,2.5cqw) + 10.5cqw);right:3cqw}
+ .c1-program-promo{left:4cqw;bottom:16cqw;max-width:72cqw}
+}`;
 document.head.appendChild(css);
-window.CHERRY1_BADGE={version:"2026-12-14m"};
+
+var wmEl=null,promoEl=null,lastWmKey="",promoOn=false,lastPromoKey="";
+function osdHost(){
+  return document.querySelector(".tv-master-osd-layer")||
+         document.getElementById("tv-screen-container")||
+         document.querySelector(".tv-screen-wrapper");
+}
+function ensureEls(){
+  var host=osdHost();if(!host)return false;
+  if(!wmEl||!wmEl.isConnected){
+    wmEl=document.createElement("div");wmEl.className="c1-block-watermark";
+    wmEl.setAttribute("aria-hidden","true");host.appendChild(wmEl);lastWmKey="";
+  }
+  if(!promoEl||!promoEl.isConnected){
+    promoEl=document.createElement("div");promoEl.className="c1-program-promo";
+    promoEl.setAttribute("aria-hidden","true");host.appendChild(promoEl);promoOn=false;lastPromoKey="";
+  }
+  return true;
+}
+function busyOverlay(){
+  var mag=document.getElementById("tv-hourly-news-magazine");
+  var clk=document.getElementById("tv-station-clock-overlay");
+  return !!((mag&&mag.classList.contains("active"))||(clk&&clk.classList.contains("active")));
+}
+function cardOrBannerBusy(){
+  var card=document.querySelector(".tv-cherry-track-card");
+  var crawler=document.querySelector(".tv-bottom-news-crawler");
+  var epg=document.getElementById("tv-epg-guide-banner");
+  return !!((card&&card.classList.contains("card-active"))||
+            (crawler&&crawler.classList.contains("comb-in"))||
+            (epg&&epg.classList.contains("comb-in")));
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+function tick(){
+  if(document.visibilityState!=="visible")return;
+  if(!ensureEls())return;
+  var now=budapestNow(),h=now.getHours(),m=now.getMinutes(),s=now.getSeconds();
+  var cur=blockAtHour(h),busy=busyOverlay();
+  /* Vizjel: csak blokkvaltaskor / hirblokk allapotvaltaskor rajzol */
+  var wmKey=cur.key+"|"+cur.start+"|"+(busy?"0":"1");
+  if(wmKey!==lastWmKey){
+    lastWmKey=wmKey;
+    wmEl.style.setProperty("--c1-block-color",cur.color);
+    wmEl.innerHTML='<span class="c1-bw-icon">'+cur.icon+'</span><span>'+esc(cur.name)+'</span>';
+    wmEl.style.opacity=busy?"0":".92";
+  }
+  /* Ajanlo: orankent egyszer (:20) es blokkvaltas elott 10 perccel (:50,
+     ha a kovetkezo oraban uj blokk indul), 12 masodpercig. Hirek/adasora,
+     dalkartya, hirsav es EPG alatt nem jelenik meg. */
+  var nextHourBlock=blockAtHour(h+1);
+  var blockChangesNextHour=nextHourBlock.start===((h+1)%24);
+  var inWindow=(s<12)&&((m===20)||(m===50&&blockChangesNextHour));
+  var show=inWindow&&!busy&&!cardOrBannerBusy();
+  if(show&&!promoOn){
+    var nxt=nextBlocks(h,3),first=nxt[0];
+    var key=h+"|"+m+"|"+first.key+"|"+first.start;
+    if(key!==lastPromoKey){
+      lastPromoKey=key;
+      promoEl.style.setProperty("--c1-promo-color",first.color);
+      promoEl.innerHTML='<div class="c1-promo-kicker">Következik · '+hhmm(first.start)+'</div>'+
+        '<div class="c1-promo-main">'+first.icon+' '+esc(first.name)+'</div>'+
+        nxt.slice(1).map(function(b){
+          return '<div class="c1-promo-row"><b>'+hhmm(b.start)+'</b> &nbsp;'+b.icon+' '+esc(b.name)+'</div>';
+        }).join("");
+    }
+    promoEl.classList.add("c1-promo-on");promoOn=true;
+  }else if(!show&&promoOn){
+    promoEl.classList.remove("c1-promo-on");promoOn=false;
+  }
+  maybeFetchWeather(cur);
+}
+
+/* Evszam a dalkartyan: csak biztos (schedule item year) evszamnal */
+function setCardYear(year){
+  var card=document.querySelector(".tv-cherry-track-card");if(!card)return;
+  var y=Number(year),valid=Number.isFinite(y)&&y>=1900&&y<=2100;
+  var el=card.querySelector(".c1-card-year");
+  if(!valid){if(el)el.style.display="none";return;}
+  if(!el){
+    el=document.createElement("span");el.className="c1-card-year";
+    var meta=card.querySelector(".c1-card-meta-row")||card.querySelector(".c1-card-right")||card;
+    meta.appendChild(el);
+  }
+  var txt=String(Math.floor(y));
+  if(el.textContent!==txt)el.textContent=txt;
+  el.style.display="inline-block";
+}
+
+/* Reggeli/delutani infosav: magyar telepulesek Open-Meteo aktualis
+   idojarasa, 10 perces cache, csak lathato lapon es csak e ket blokkban. */
+var CITIES=[["Budapest",47.4979,19.0402],["Debrecen",47.5316,21.6273],
+ ["Szeged",46.253,20.1414],["Miskolc",48.1035,20.7784],["Pécs",46.0727,18.2323],
+ ["Győr",47.6875,17.6504],["Nyíregyháza",47.9554,21.7167]];
+var wxCache=null,wxAt=0,wxInFlight=false;
+function wxDesc(code,day){
+  if(code===0)return day?"tiszta idő":"derült éjszaka";
+  if(code===1)return"derült";if(code===2)return"közepesen felhős";if(code===3)return"borult";
+  if(code===45||code===48)return"köd";
+  if(code>=51&&code<=57)return"szitálás";if(code>=61&&code<=67)return"eső";
+  if(code>=71&&code<=77)return"havazás";if(code>=80&&code<=82)return"zápor";
+  if(code===85||code===86)return"hózápor";if(code>=95)return"zivatar";
+  return"változékony";
+}
+function maybeFetchWeather(cur){
+  if(!cur||(cur.key!=="reggel"&&cur.key!=="delutan"))return;
+  if(wxInFlight||Date.now()-wxAt<10*60*1000)return;
+  wxInFlight=true;
+  var url="https://api.open-meteo.com/v1/forecast?latitude="+
+    CITIES.map(function(c){return c[1];}).join(",")+"&longitude="+
+    CITIES.map(function(c){return c[2];}).join(",")+
+    "&current=temperature_2m,is_day,weather_code&timezone=Europe%2FBudapest";
+  fetch(url,{cache:"no-store"}).then(function(r){return r.ok?r.json():null;})
+  .then(function(j){
+    var arr=Array.isArray(j)?j:(j?[j]:null);
+    if(!arr||arr.length!==CITIES.length)return;
+    wxCache=arr.map(function(d,i){var c=(d&&d.current)||{};
+      return{name:CITIES[i][0],temp:Number(c.temperature_2m),
+        desc:wxDesc(Number(c.weather_code),Number(c.is_day)===1)};})
+      .filter(function(c){return isFinite(c.temp);});
+    if(wxCache.length)wxAt=Date.now();else wxCache=null;
+  }).catch(function(){}).then(function(){wxInFlight=false;});
+}
+function fmtTemp(v){return (v>0?"+":"")+v.toLocaleString("hu-HU",
+  {minimumFractionDigits:1,maximumFractionDigits:1})+"°C";}
+function getWeatherStories(){
+  if(!wxCache||Date.now()-wxAt>20*60*1000)return[];
+  var parts=wxCache.map(function(c){return c.name+" "+fmtTemp(c.temp)+", "+c.desc;});
+  return[{source:"IDŐJÁRÁS · OPEN-METEO",date:new Date(wxAt).toISOString(),
+    title:parts.slice(0,3).join(" · "),
+    description:"Aktuális időjárás: "+parts.join(" · ")}];
+}
+var TRAFFIC_RE=/közlekedés|forgalom|baleset|útlezárás|torlódás|autópálya|vasút|MÁV|vonat|járatkimaradás|dugó/i;
+/* Infosav-sorrend Reggel/Délután blokkban: friss hir, idojaras,
+   kozlekedes (csak valos hirforrasbol, ha van ilyen tetel), friss hir.
+   Mas blokkban a meglevo hirsor valtozatlan. */
+function buildInfoStories(newsStories){
+  var news=Array.isArray(newsStories)?newsStories.slice():[];
+  var cur=blockAtHour(budapestNow().getHours());
+  if(!cur||(cur.key!=="reggel"&&cur.key!=="delutan"))return news.slice(0,3);
+  var wx=getWeatherStories();
+  var traffic=null;
+  for(var i=0;i<news.length;i++){
+    if(TRAFFIC_RE.test(String(news[i].title||"")+" "+String(news[i].description||""))){
+      traffic={source:"KÖZLEKEDÉS · "+String(news[i].source||"HÍR").toUpperCase(),
+        date:news[i].date,title:news[i].title,description:news[i].description};
+      news.splice(i,1);break;
+    }
+  }
+  var out=[];
+  if(news[0])out.push(news[0]);
+  if(wx[0])out.push(wx[0]);
+  if(traffic)out.push(traffic);
+  if(news[1])out.push(news[1]);
+  if(out.length<3&&news[2])out.push(news[2]);
+  return out.slice(0,4);
+}
+
+function boot(){ensureEls();tick();setInterval(tick,1000);}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+window.CHERRY1_PROGRAM={blocks:BLOCKS,blockAtHour:blockAtHour,nextBlocks:nextBlocks,
+  setCardYear:setCardYear,getWeatherStories:getWeatherStories,
+  buildInfoStories:buildInfoStories,version:"2026-12-15-ujmusor"};
 })();
