@@ -5958,5 +5958,29 @@ if(now-stallSince>2000){var s=ensureSlate(d);if(s)s.style.display='flex';
  if(other){other.style.opacity='1';other.style.zIndex='6';if(other.paused)other.play().catch(function(){});}}
 },500);})();
 </script>
+
+<style>
+.tv-watermark-anchor{transform:scale(1.04)!important}
+.c1-program-label{position:absolute;top:18px;left:18px;z-index:59;padding:8px 16px;border-radius:999px;background:rgba(10,10,24,.42);border:1px solid rgba(255,143,165,.5);color:#fff;font-family:'Outfit',sans-serif;font-size:15px;font-weight:900;letter-spacing:1.6px;text-shadow:0 1px 4px rgba(0,0,0,.8);pointer-events:none;white-space:nowrap}
+</style>
+<script>
+(function(){function labelFor(clip){if(!clip)return '🍒 CHERRY1 MUSIC';
+ var b=String(clip.aiBlock||clip.block||'');
+ if(b)return '🤖 '+b.toUpperCase();
+ if(clip.aiPick)return '🤖 AI VÁLASZT';
+ var t=String(clip.title||clip.artist||'');
+ if(/hírek|hirek/i.test(t))return '📰 HÍREK RÖVIDEN';
+ return '🍒 CHERRY1 MUSIC';}
+function tick(){try{var host=document.querySelector('.tv-screen-container,#tv-screen-container')||document.body;
+ var el=host.querySelector('.c1-program-label');if(!el){el=document.createElement('div');el.className='c1-program-label';host.appendChild(el);}
+ var now=new Date();var key=now.toLocaleDateString('en-CA',{timeZone:'Europe/Budapest'});
+ var secs=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Budapest',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(now).split(':').reduce(function(a,v,i){return a+Number(v)*[3600,60,1][i];},0));
+ var day=(typeof weekSchedules!=='undefined'&&weekSchedules[key])||[];
+ var clip=day.find(function(c){return secs>=c.startSec&&secs<c.startSec+(c.duration||0);});
+ var aiBadge=document.getElementById('ai-pick-badge');
+ el.style.display=(aiBadge&&aiBadge.classList.contains('visible'))?'none':'block';
+ el.textContent=labelFor(clip);}catch(e){}}
+tick();setInterval(tick,1000);})();
+</script>
 </body>
 </html>
