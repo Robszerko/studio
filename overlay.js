@@ -1033,9 +1033,10 @@ function boot(){ensureEls();tick();setInterval(tick,1000);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 
 /* ===== AKADASVEDELEM (stall guard) — kozos studio + cherry1music =====
-   Ha egy klip 3 alkalomnal tobbszor megakad (4. kulon akadas-epizod),
-   vagy egy akadas folyamatosan 10 mp-ig tart, vagy a forras hibazik,
-   a lejatszo automatikusan kovetkezo klipre valt. A musorido nem
+   Ha egy klip egymás után 2 alkalommal megakad (2. kulon akadas-epizod),
+   vagy egy akadas folyamatosan 4 mp-ig tart, vagy a forras hibazik,
+   a lejatszo AZONNAL kovetkezo klipre valt (fekete nelkul: a regi kep
+   marad a valtasig). A musorido nem
    csuszik: a megakadt klip idosavat a blokkhoz hasonlo potlo klip
    tolti ki pontosan a kovetkezo tervezett musor kezdesegig.
    A potlo a heti adasmenet mas napjaibol jon (aznapi ismetles nelkul),
@@ -1253,7 +1254,8 @@ function c1StallReplaceFiller(args){
 /* Akadas-samlalo: kulon epizodok szamitasa masodperces mintavetellel.
    Epizod = legalabb 1,2 mp-ig allo kep/hang lejatszas kozben, amit
    legalabb 2 mp sima lejatszas valaszt el a kovetkezotol.
-   Kivalto: 4. epizod (>3), vagy 10 mp folyamatos akadas, vagy hiba. */
+   Kivalto: 2. egymás utáni epizod, vagy 4 mp folyamatos akadas
+   (ez a masodik akadas idoben, ha a kep nem indul ujra), vagy hiba. */
 function c1StallCreateTracker(){
   var st=null;
   function fresh(key){
@@ -1289,11 +1291,11 @@ function c1StallCreateTracker(){
     var frozenFor=s.nowMs-st.frozenSince;
     if(frozenFor>=1200&&!st.counted){
       st.counted=true;st.inStall=true;st.count++;
-      if(st.count>3&&!st.triggered){
+      if(st.count>=2&&!st.triggered){
         st.triggered=true;return {reason:"count",count:st.count};
       }
     }
-    if(frozenFor>=10000&&!st.triggered){
+    if(frozenFor>=4000&&!st.triggered){
       st.triggered=true;return {reason:"continuous",count:st.count};
     }
     return null;
@@ -1347,7 +1349,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261216c"
+  version:"20261216e"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
