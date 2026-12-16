@@ -1308,45 +1308,53 @@ function c1StallReplaceFiller(args){
    (ez a masodik akadas idoben, ha a kep nem indul ujra), vagy hiba. */
 function c1StallCreateTracker(){
   var st=null;
-  function fresh(key){
+  function fresh(key,nowMs,currentTime){
     return {key:key,count:0,hasPlayed:false,inStall:false,counted:false,
-      frozenSince:0,smoothMs:0,lastMs:0,lastTime:0,lastWaitingAt:0,triggered:false};
+      frozenSince:0,smoothMs:0,lastMs:nowMs||0,lastTime:currentTime||0,
+      lastWaitingAt:0,seekSince:0,triggered:false};
   }
   function sample(s){
-    if(!s||!s.key)return null;
-    if(!st||st.key!==s.key){st=fresh(s.key);st.lastMs=s.nowMs;st.lastTime=s.currentTime||0;}
+    if(!s||!s.key||s.shouldPlay===false)return null;
+    if(!st||st.key!==s.key){st=fresh(s.key,s.nowMs,s.currentTime);}
     var dt=s.nowMs-st.lastMs;
     var progress=(s.currentTime||0)-st.lastTime;
     st.lastMs=s.nowMs;st.lastTime=s.currentTime||0;
-    if(dt>3000||dt<0){st.frozenSince=0;st.smoothMs=0;return null;}
-    if(s.error&&st.hasPlayed&&!st.triggered){
-      st.triggered=true;return {reason:"error",count:st.count};
+    if(dt>3000||dt<0){st.frozenSince=0;st.smoothMs=0;st.seekSince=0;return null;}
+    if(s.error&&!st.triggered){
+      st.triggered=true;return {reason:"error",count:st.count,startup:!st.hasPlayed};
     }
-    if(s.ended||s.seeking){st.frozenSince=0;st.smoothMs=0;return null;}
-    var advancing=progress>=Math.max(0.12,dt*0.00035);
-    if(advancing&&(s.currentTime||0)>1.5)st.hasPlayed=true;
+    if(s.ended){st.frozenSince=0;st.smoothMs=0;st.seekSince=0;return null;}
+    if(s.seeking){
+      if(!st.seekSince)st.seekSince=s.nowMs;
+      if(s.nowMs-st.seekSince>=4000&&!st.triggered){
+        st.triggered=true;return {reason:"seek",count:st.count,startup:!st.hasPlayed};
+      }
+      return null;
+    }
+    st.seekSince=0;
+    var advancing=progress>=Math.max(0.12,dt*0.00035)&&!s.paused;
+    if(advancing&&(s.currentTime||0)>0.25)st.hasPlayed=true;
     if(advancing){
       st.smoothMs+=dt;st.frozenSince=0;
       if(st.smoothMs>=2000){st.inStall=false;st.counted=false;}
       return null;
     }
     st.smoothMs=0;
-    if(!st.hasPlayed)return null;
-    var frozen=(s.readyState<=2)||(s.nowMs-st.lastWaitingAt<1800)||progress<0.05;
-    if(!frozen||(s.paused&&s.readyState>=3)){st.frozenSince=0;return null;}
-    /* Az akadas az elozo mintaveteli idoszakban kezdodott (a progress
-       hianya azt bizonyitja), ezert visszadatuma­zzuk: igy egy ~2 mp-es
-       akadas is epizodnak szamit, a rovid puffereles viszont nem. */
-    if(!st.frozenSince)st.frozenSince=s.nowMs-Math.min(dt,1500);
+    /* Startup-stall: a klip eleje sem vakfolt. Paused+readyState>=3
+       adasban nem egeszseges, ha a decknek jatszania kellene. A rovid,
+       1,2 mp alatti puffereles tovabbra sem szamit epizodnak. */
+    var frozen=Boolean(s.paused||s.readyState<=2||(s.nowMs-st.lastWaitingAt<1800)||progress<0.05);
+    if(!frozen){st.frozenSince=0;return null;}
+    if(!st.frozenSince)st.frozenSince=s.nowMs-Math.min(Math.max(dt,0),1500);
     var frozenFor=s.nowMs-st.frozenSince;
     if(frozenFor>=1200&&!st.counted){
       st.counted=true;st.inStall=true;st.count++;
       if(st.count>=2&&!st.triggered){
-        st.triggered=true;return {reason:"count",count:st.count};
+        st.triggered=true;return {reason:"count",count:st.count,startup:!st.hasPlayed};
       }
     }
     if(frozenFor>=4000&&!st.triggered){
-      st.triggered=true;return {reason:"continuous",count:st.count};
+      st.triggered=true;return {reason:"continuous",count:st.count,startup:!st.hasPlayed};
     }
     return null;
   }
@@ -1357,6 +1365,109 @@ function c1StallCreateTracker(){
     count:function(){return st?st.count:0;},
     reset:function(){st=null;}
   };
+}
+/* Kozos onjavito atmenet-guard (20261216j). Csak allapotot ertekel,
+   nem rajzol es nem indit timert: a feluletek meglevo 200 ms-os
+   atmeneti mintavetele es 1 mp-es health tickje hivja. */
+function c1TransitionCreate(opts){
+  opts=opts||{};
+  var proveSec=Number(opts.proveSec)||0.3;
+  var softResetMs=Number(opts.softResetMs)||2500;
+  var deadlineMs=Number(opts.deadlineMs)||5000;
+  var verifySec=Number(opts.verifySec)||0.7;
+  var verifyDeadlineMs=Number(opts.verifyDeadlineMs)||1800;
+  var st=null;
+  function begin(token,nowMs,currentTime){
+    st={token:token,phase:"proving",startedAt:nowMs,proofTime:null,
+      proofAt:0,lastTime:Number(currentTime)||0,lastProgressAt:nowMs,
+      softResetDone:false,attempts:1,committedAt:0,commitTime:0};
+    return st;
+  }
+  function sample(s){
+    if(!st||!s||s.token!==st.token)return {action:"stale"};
+    var now=s.nowMs, t=Number(s.currentTime)||0;
+    if(s.error)return {action:st.phase==="verifying"?"verify-fail":"recover",reason:"error"};
+    if(st.phase==="proving"){
+      if(!s.paused&&!s.seeking&&s.readyState>=2){
+        if(st.proofTime===null){st.proofTime=t;st.proofAt=now;}
+        if(t-st.proofTime>=proveSec){
+          st.phase="verifying";st.committedAt=now;st.commitTime=t;
+          st.lastTime=t;st.lastProgressAt=now;
+          return {action:"commit",progress:t-st.proofTime};
+        }
+      }else{
+        st.proofTime=null;st.proofAt=0;
+      }
+      if(now-st.startedAt>=deadlineMs)return {action:"recover",reason:"deadline"};
+      if(!st.softResetDone&&now-st.startedAt>=softResetMs){
+        st.softResetDone=true;st.attempts++;
+        return {action:"soft-reset",reason:"no-progress"};
+      }
+      return {action:"wait"};
+    }
+    if(st.phase==="verifying"){
+      if(!s.paused&&!s.seeking&&t>st.lastTime+0.03){
+        st.lastTime=t;st.lastProgressAt=now;
+      }
+      if(t-st.commitTime>=verifySec&&!s.paused&&!s.seeking){
+        st.phase="done";return {action:"verify-ok",progress:t-st.commitTime};
+      }
+      if(now-st.lastProgressAt>=verifyDeadlineMs||now-st.committedAt>=verifyDeadlineMs+700){
+        return {action:"verify-fail",reason:"verify-stall"};
+      }
+      return {action:"wait"};
+    }
+    return {action:"wait"};
+  }
+  return {begin:begin,sample:sample,
+    state:function(){return st;},
+    cancel:function(token){if(!st||token===undefined||st.token===token)st=null;}};
+}
+function c1PlayDeck(deck,opts){
+  opts=opts||{};
+  var isCurrent=typeof opts.isCurrent==="function"?opts.isCurrent:function(){return true;};
+  var onError=typeof opts.onError==="function"?opts.onError:function(){};
+  var settled=false;
+  function fail(err,retried){
+    if(settled)return;
+    var name=err&&err.name?err.name:"";
+    if(!isCurrent()){
+      try{deck.pause();}catch(e){}
+      settled=true;return;
+    }
+    if(name==="NotAllowedError"&&!retried){
+      try{deck.muted=true;deck.volume=0;}catch(e){}
+      attempt(true);return;
+    }
+    if(name==="AbortError"&&!retried){
+      setTimeout(function(){if(isCurrent()&&!settled)attempt(true);},120);
+      return;
+    }
+    settled=true;onError(err);
+  }
+  function attempt(retried){
+    var req;
+    try{req=deck.play();}catch(e){fail(e,retried);return;}
+    if(req&&typeof req.then==="function"){
+      req.then(function(){
+        if(!isCurrent()){try{deck.pause();}catch(e){}}
+        settled=true;
+        if(typeof opts.onPlaying==="function")opts.onPlaying();
+      },function(err){fail(err,retried);});
+    }else{
+      settled=true;
+      if(typeof opts.onPlaying==="function")opts.onPlaying();
+    }
+  }
+  attempt(false);
+  return {pending:function(){return !settled;}};
+}
+function c1PreloadState(deck,eco){
+  if(!deck||deck.error)return "failed";
+  var need=eco?2:3;
+  if(deck.readyState>=3&&c1BufferedAhead(deck)>=need)return "ready";
+  if(deck.readyState>=2&&c1BufferedAhead(deck)>=need)return "ready";
+  return "loading";
 }
 function c1IsArchiveUrl(u){return /archive\.org\//i.test(String(u||""));}
 function c1BufferedAhead(deck){
@@ -1384,7 +1495,7 @@ function c1AudioDecoded(deck){
 function c1PreloadPolicy(remaining,slotRemaining,bufferedAhead,eco){
   /* Kesobbi preload, csak egeszseges pufferrel: a kovetkezo klip letoltese
      ne versengjen a szolo klippel savszelessegert/dekodolasert. */
-  /* Korabbi preload (20261216i): az Archive lassu valasza miatt a kovetkezo
+  /* Korabbi preload (20261216j): az Archive lassu valasza miatt a kovetkezo
      klipnek idoben kell pufferelnie, kulonben a valtas a regi klip vege utan
      kezd tolteni es fagyott kep/gondolkodas latszik. A solo klip vedelmeben
      tovabbra is csak egeszseges pufferrel indul koran; keson viszont mar
@@ -1398,6 +1509,9 @@ var CHERRY1_STALL_GUARD={
   bufferedAhead:c1BufferedAhead,
   audioDecoded:c1AudioDecoded,
   preloadPolicy:c1PreloadPolicy,
+  createTransitionGuard:c1TransitionCreate,
+  playDeck:c1PlayDeck,
+  preloadState:c1PreloadState,
   createTracker:c1StallCreateTracker,
   planFill:c1StallPlanFill,
   applyPlan:c1StallApplyPlan,
@@ -1406,7 +1520,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261216i"
+  version:"20261216j"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
