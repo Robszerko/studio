@@ -29,7 +29,7 @@ function apply(){
     if(notes.dataset.c1Overlay!=="c"){notes.dataset.c1Overlay="c";notes.innerHTML=NOTES;}
     [["#c1-card-artist","ELŐADÓ"],["#c1-card-title","DALCÍM"]].forEach(function(pair){
       var el=card.querySelector(pair[0]);
-      if(el&&!(el.previousElementSibling&&el.previousElementSibling.classList&&el.previousElementSibling.classList.contains("c1-card-label"))){
+      if(el&&!(el.parentElement&&el.parentElement.classList&&el.parentElement.classList.contains("c1-card-title-row"))&&!(el.previousElementSibling&&el.previousElementSibling.classList&&el.previousElementSibling.classList.contains("c1-card-label"))){
         var lab=document.createElement("span");lab.className="c1-card-label";lab.textContent=pair[1];el.parentElement.insertBefore(lab,el);
       }
     });
@@ -246,7 +246,14 @@ function normalizeCard(){
   var body=card.querySelector(".c1-card-body")||mk("c1-card-body");
   var fa=mk("c1-card-field c1-card-field-artist"),ft=mk("c1-card-field c1-card-field-title");
   fa.appendChild(mk("c1-card-label","ELŐADÓ"));fa.appendChild(artist);
-  ft.appendChild(mk("c1-card-label","DALCÍM"));ft.appendChild(title);
+  /* Evszam a dalcim elott, egy sorban a cimmel; evszam nelkul nem hagy helyet */
+  var oldYear=card.querySelector(".c1-card-year");
+  var oldYearTxt=oldYear?(oldYear.textContent||"").trim():"";
+  var yspan=document.createElement("span");yspan.className="c1-card-year";
+  if(oldYear&&oldYear.style.display!=="none"&&/^\d{4}$/.test(oldYearTxt)){yspan.textContent=oldYearTxt;}
+  else{yspan.style.display="none";}
+  var trow=mk("c1-card-title-row");trow.appendChild(yspan);trow.appendChild(title);
+  ft.appendChild(mk("c1-card-label","DALCÍM"));ft.appendChild(trow);
   var right=mk("c1-card-right"),meta=mk("c1-card-meta-row");
   if(tag){tag.textContent=(tag.textContent||"MOST SZÓL").trim()||"MOST SZÓL";meta.appendChild(tag);}
   right.appendChild(meta);right.appendChild(mk("c1-card-channel-name","CHERRY<span>1</span>"));right.appendChild(mk("c1-card-channel-sub","MUSIC TELEVISION"));
@@ -766,10 +773,15 @@ body.c1-eco .c1-block-watermark,body.c1-eco .c1-program-promo{box-shadow:none!im
 .c1-promo-main{font:900 clamp(.85rem,1.35cqw,1.45rem)/1.18 'Outfit',sans-serif;margin:.22cqw 0 .3cqw;white-space:normal;overflow-wrap:anywhere}
 .c1-promo-row{font:700 clamp(.6rem,.8cqw,.9rem)/1.45 'Outfit',sans-serif;color:rgba(255,255,255,.88);white-space:normal;overflow-wrap:anywhere}
 .c1-promo-row b{color:#fff;font-weight:900}
-/* Evszam-jelveny a dalkartyan, a blokkfelirat mellett */
-html body .tv-screen-wrapper .c1-card-year{display:inline-block;margin-left:.4cqw;padding:.14cqw .55cqw;
+/* Evszam-jelveny a dalkartyan, kozvetlenul a dalcim elott, a cimmel aranyos meretben.
+   Evszam nelkul display:none, igy nem marad ures hely es nem ugral az elrendezes. */
+html body .tv-screen-wrapper .c1-card-title-row{display:flex;align-items:center;gap:.55cqw;min-width:0}
+html body .tv-screen-wrapper .c1-card-title-row>.c1-card-title{flex:1 1 auto;min-width:0}
+html body .tv-screen-wrapper .c1-card-year{flex:0 0 auto;display:inline-block;padding:.18cqw .62cqw;
  border-radius:999px;border:1px solid rgba(243,210,122,.85);background:rgba(20,14,4,.8);color:#f3d27a;
- font:900 clamp(.5rem,.66cqw,.78rem)/1.2 'Outfit',sans-serif;letter-spacing:1px;vertical-align:middle}
+ font:900 clamp(.72rem,1.02cqw,1.1rem)/1.15 'Outfit',sans-serif;letter-spacing:.6px;white-space:nowrap}
+@media(max-width:760px){html body .tv-screen-wrapper .c1-card-title-row{gap:.45cqw}
+ html body .tv-screen-wrapper .c1-card-year{padding:.3cqw 1.1cqw;font-size:clamp(.66rem,2.6cqw,.85rem)}}
 
 .c1-block-spot{position:absolute;inset:0;z-index:58;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2cqw;background:rgba(8,4,14,.62);color:#fff;font-family:'Outfit',sans-serif;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s linear,visibility 0s linear .45s;contain:layout paint}
 .c1-block-spot.c1-spot-on{opacity:1;visibility:visible;transition:opacity .45s linear}
@@ -944,17 +956,23 @@ function tick(){
   maybeFetchWeather(cur);
 }
 
-/* Evszam a dalkartyan: csak biztos (schedule item year) evszamnal */
+/* Evszam a dalkartyan, a dalcim elott: csak biztos (schedule item year) evszamnal,
+   kitalalt evszam nincs. Evszam nelkul a jelveny eltunik, ures hely nem marad. */
 function setCardYear(year){
   var card=document.querySelector(".tv-cherry-track-card");if(!card)return;
   var y=Number(year),valid=Number.isFinite(y)&&y>=1900&&y<=2100;
-  var el=card.querySelector(".c1-card-year");
+  var els=card.querySelectorAll(".c1-card-year"),el=els.length?els[0]:null;
+  for(var i=1;i<els.length;i++)els[i].remove();
   if(!valid){if(el)el.style.display="none";return;}
-  if(!el){
-    el=document.createElement("span");el.className="c1-card-year";
-    var meta=card.querySelector(".c1-card-meta-row")||card.querySelector(".c1-card-right")||card;
-    meta.appendChild(el);
+  var title=card.querySelector("#c1-card-title");
+  if(!title)return;
+  var row=title.parentElement;
+  if(!row||!row.classList||!row.classList.contains("c1-card-title-row")){
+    row=document.createElement("div");row.className="c1-card-title-row";
+    title.parentElement.insertBefore(row,title);row.appendChild(title);
   }
+  if(!el){el=document.createElement("span");el.className="c1-card-year";}
+  if(el.parentElement!==row||row.firstChild!==el)row.insertBefore(el,title);
   var txt=String(Math.floor(y));
   if(el.textContent!==txt)el.textContent=txt;
   el.style.display="inline-block";
@@ -1349,7 +1367,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261216e"
+  version:"20261216f"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
