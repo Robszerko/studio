@@ -717,7 +717,8 @@ var BLOCKS=[
  [8,9,"80as","80-asok 8-kor","📼","#f472b6"],
  [9,10,"90es","90-esek 9-kor","💿","#a78bfa"],
  [10,12,"mix","Cherry1 Mix","🍒","#ff2e63"],
- [12,18,"delutan","Cherry1 Délután","☀️","#fb923c"],
+ [12,17,"delutan","Cherry1 Délután","☀️","#fb923c"],
+ [17,18,"turkish","Turkish Cherry","🇹🇷","#e30a17"],
  [18,20,"hungary","Cherry1 Hungary","🇭🇺","#22c55e"],
  [20,21,"80as","80-asok 8-kor","📼","#f472b6"],
  [21,22,"90es","90-esek 9-kor","💿","#a78bfa"],
@@ -769,6 +770,17 @@ body.c1-eco .c1-block-watermark,body.c1-eco .c1-program-promo{box-shadow:none!im
 html body .tv-screen-wrapper .c1-card-year{display:inline-block;margin-left:.4cqw;padding:.14cqw .55cqw;
  border-radius:999px;border:1px solid rgba(243,210,122,.85);background:rgba(20,14,4,.8);color:#f3d27a;
  font:900 clamp(.5rem,.66cqw,.78rem)/1.2 'Outfit',sans-serif;letter-spacing:1px;vertical-align:middle}
+
+.c1-block-spot{position:absolute;inset:0;z-index:58;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2cqw;background:rgba(8,4,14,.62);color:#fff;font-family:'Outfit',sans-serif;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s linear,visibility 0s linear .45s;contain:layout paint}
+.c1-block-spot.c1-spot-on{opacity:1;visibility:visible;transition:opacity .45s linear}
+.c1-spot-logo{width:16cqw;min-width:110px;max-width:220px;transform:scale(.92);transition:transform .6s ease-out}
+.c1-block-spot.c1-spot-on .c1-spot-logo{transform:scale(1)}
+.c1-spot-logo svg{width:100%;height:auto;display:block}
+.c1-spot-kicker{font:800 clamp(.55rem,.75cqw,.85rem)/1.2 'Outfit',sans-serif;letter-spacing:3px;color:#f3d27a;text-transform:uppercase}
+.c1-spot-title{font:900 clamp(1.2rem,3.2cqw,3.4rem)/1.1 'Outfit',sans-serif;text-transform:uppercase;text-shadow:0 2px 14px rgba(0,0,0,.75)}
+.c1-spot-sub{font:700 clamp(.65rem,.95cqw,1.05rem)/1.3 'Outfit',sans-serif;color:rgba(255,255,255,.92)}
+body.c1-offair .c1-block-spot{display:none!important}
+@media(max-width:760px){.c1-spot-logo{width:34cqw}}
 @media(max-width:760px){
  .c1-block-watermark{top:var(--logo-top-val,2.5cqw);left:3cqw;right:auto;font-size:.55rem}
  .c1-program-promo{left:4cqw;bottom:16cqw;max-width:72cqw}
@@ -809,6 +821,89 @@ function cardOrBannerBusy(){
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 
+
+/* Adaskezdo spot: minden blokk elejen (hirek utan, az elso klip
+   indulasakor) 5 mp, kozponti logo + blokkcim + mufaj-motivu m
+   (WebAudio, halk, klip hangja lehalkitva). Utana a blokk cime
+   bal felul vizjelkent marad. Faliora alapjan szinkron mindket
+   feluleten; csak opacity/transform, habkonnyu. */
+var spotEl=null,spotUntil=0,lastSpotKey="",spotDucked=null;
+var SPOT_GENRE={ejszaka:"Éjszakai válogatás",reggel:"Reggeli információ és zene",
+ "80as":"A nyolcvanas évek slágerei","90es":"A kilencvenes évek slágerei",
+ mix:"Saját válogatás",delutan:"Délutáni saját válogatás",
+ turkish:"Török romantikus dalok",hungary:"Csak magyar zene",rock:"Csak rock"};
+var SPOT_MOTIF={
+ ejszaka:{type:"sine",notes:[220,261.63,329.63,261.63],step:.55,gain:.05},
+ reggel:{type:"sine",notes:[523.25,659.25,783.99,1046.5],step:.32,gain:.05},
+ "80as":{type:"square",notes:[440,554.37,659.25,880,659.25],step:.24,gain:.028},
+ "90es":{type:"sawtooth",notes:[392,523.25,659.25,523.25,783.99],step:.24,gain:.024},
+ mix:{type:"triangle",notes:[523.25,659.25,783.99,659.25],step:.34,gain:.055},
+ delutan:{type:"triangle",notes:[440,523.25,659.25,880],step:.36,gain:.055},
+ turkish:{type:"triangle",notes:[293.66,311.13,370,440,370,311.13,293.66],step:.34,gain:.06},
+ hungary:{type:"triangle",notes:[440,523.25,587.33,659.25,587.33],step:.34,gain:.055},
+ rock:{type:"sawtooth",notes:[110,110,164.81,110,196,220],step:.26,gain:.045}};
+function ensureSpot(){
+  var host=osdHost();if(!host)return false;
+  if(!spotEl||!spotEl.isConnected){
+    spotEl=document.createElement("div");spotEl.className="c1-block-spot";
+    spotEl.setAttribute("aria-hidden","true");host.appendChild(spotEl);
+  }
+  return true;
+}
+function playSpotMotif(key){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!window.__c1SpotCtx)window.__c1SpotCtx=new AC();
+    var ctx=window.__c1SpotCtx;
+    if(ctx.state==="suspended"){ctx.resume();if(ctx.state!=="running")return;}
+    var m=SPOT_MOTIF[key]||SPOT_MOTIF.mix,t0=ctx.currentTime+.05;
+    m.notes.forEach(function(freq,i){
+      var osc=ctx.createOscillator(),g=ctx.createGain();
+      osc.type=m.type;osc.frequency.value=freq;
+      var t=t0+i*m.step;
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(m.gain,t+.04);
+      g.gain.exponentialRampToValueAtTime(.0001,t+m.step*1.7);
+      osc.connect(g);g.connect(ctx.destination);
+      osc.start(t);osc.stop(t+m.step*1.8);
+    });
+  }catch(e){}
+}
+function duckForSpot(on){
+  try{
+    var vids=document.querySelectorAll("video");
+    if(on){
+      spotDucked=[];
+      vids.forEach(function(v){if(!v.muted&&v.volume>0){spotDucked.push([v,v.volume]);v.volume=Math.max(.02,v.volume*.22);}});
+    }else if(spotDucked){
+      spotDucked.forEach(function(p){try{p[0].volume=p[1];}catch(e){}});
+      spotDucked=null;
+    }
+  }catch(e){}
+}
+function maybeBlockSpot(now,cur,busy){
+  if(!ensureSpot())return;
+  var t=Date.now();
+  if(spotUntil&&t>=spotUntil){
+    spotEl.classList.remove("c1-spot-on");spotUntil=0;duckForSpot(false);
+  }
+  if(busy||spotUntil)return;
+  var mins=now.getMinutes();
+  /* Blok k elso 4 perceben, hirek utan: az elso klip indulasakor */
+  if(now.getHours()!==cur.start||mins>=4)return;
+  var key=now.getFullYear()+"-"+now.getMonth()+"-"+now.getDate()+"|"+cur.start+"|"+cur.key;
+  if(key===lastSpotKey)return;
+  lastSpotKey=key;
+  var logo=document.querySelector(".c1-master-logo-svg")||document.querySelector(".c1-card-emblem");
+  spotEl.innerHTML='<div class="c1-spot-logo">'+(logo?logo.outerHTML:"")+'</div>'+
+    '<div class="c1-spot-kicker">Következik</div>'+
+    '<div class="c1-spot-title">'+cur.icon+' '+esc(cur.name)+'</div>'+
+    '<div class="c1-spot-sub">'+esc(SPOT_GENRE[cur.key]||"")+' · '+hhmm(cur.start)+'–'+hhmm(cur.end)+'</div>';
+  spotEl.classList.add("c1-spot-on");
+  spotUntil=t+5000;
+  duckForSpot(true);playSpotMotif(cur.key);
+}
+
 function tick(){
   if(document.visibilityState!=="visible")return;
   if(!ensureEls())return;
@@ -845,6 +940,7 @@ function tick(){
   }else if(!show&&promoOn){
     promoEl.classList.remove("c1-promo-on");promoOn=false;
   }
+  maybeBlockSpot(now,cur,busy);
   maybeFetchWeather(cur);
 }
 
@@ -967,7 +1063,8 @@ function c1StallFmtHMS(sec){
 var C1_STALL_BLOCK_RANGES=[
   [0,21600,"ejszaka","Cherry1 Éjszaka"],[21600,28800,"reggel","Cherry1 Reggel"],
   [28800,32400,"80as","80-asok 8-kor"],[32400,36000,"90es","90-esek 9-kor"],
-  [36000,43200,"mix","Cherry1 Mix"],[43200,64800,"delutan","Cherry1 Délután"],
+  [36000,43200,"mix","Cherry1 Mix"],[43200,61200,"delutan","Cherry1 Délután"],
+  [61200,64800,"turkish","Turkish Cherry"],
   [64800,72000,"hungary","Cherry1 Hungary"],[72000,75600,"80as","80-asok 8-kor"],
   [75600,79200,"90es","90-esek 9-kor"],[79200,86400,"rock","RockCseresznye"]];
 function c1StallBlockOf(clip){
@@ -993,6 +1090,7 @@ function c1StallBlockRuleOk(clip,blockKey){
   var genre=String((clip&&clip.genre)||"").toLowerCase();
   var lang=String((clip&&clip.lang)||"").toLowerCase();
   var ownKey=c1StallBlockOf(clip)[2];
+  if(blockKey==="turkish")return lang==="tr"||ownKey==="turkish";
   if(blockKey==="hungary")return lang==="hu"||ownKey==="hungary";
   if(blockKey==="rock")return ownKey==="rock"||/rock|metal|punk/.test(genre);
   if(blockKey==="80as")return year>=1980&&year<=1989;
