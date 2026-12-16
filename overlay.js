@@ -29,14 +29,14 @@ function apply(){
     if(notes.dataset.c1Overlay!=="c"){notes.dataset.c1Overlay="c";notes.innerHTML=NOTES;}
     [["#c1-card-artist","ELŐADÓ"],["#c1-card-title","DALCÍM"]].forEach(function(pair){
       var el=card.querySelector(pair[0]);
-      if(el&&!(el.parentElement&&el.parentElement.classList&&el.parentElement.classList.contains("c1-card-title-row"))&&!(el.previousElementSibling&&el.previousElementSibling.classList&&el.previousElementSibling.classList.contains("c1-card-label"))){
+      if(el&&!(el.closest&&el.closest(".c1-card-main"))&&!(el.parentElement&&el.parentElement.classList&&el.parentElement.classList.contains("c1-card-title-row"))&&!(el.previousElementSibling&&el.previousElementSibling.classList&&el.previousElementSibling.classList.contains("c1-card-label"))){
         var lab=document.createElement("span");lab.className="c1-card-label";lab.textContent=pair[1];el.parentElement.insertBefore(lab,el);
       }
     });
     /* Dalkartya: studio-val azonos szerkezet, meglevo csomopontok mozgatasaval */
     var body2=card.querySelector(".c1-card-body");
     var artist=card.querySelector("#c1-card-artist"),title=card.querySelector("#c1-card-title"),tag=card.querySelector("#c1-card-tag");
-    if(body2&&artist&&title&&!body2.querySelector(".c1-card-field")){
+    if(body2&&artist&&title&&!body2.querySelector(".c1-card-field")&&!body2.querySelector(".c1-card-main")){
       function mk(cls,html){var d=document.createElement("div");d.className=cls;if(html)d.innerHTML=html;return d;}
       function labelOf(el,txt){var p=el.previousElementSibling;if(p&&p.classList&&p.classList.contains("c1-card-label"))return p;
         var l=document.createElement("span");l.className="c1-card-label";l.textContent=txt;return l;}
@@ -236,7 +236,7 @@ document.head.appendChild(css);
 function mk(cls,html){var d=document.createElement("div");d.className=cls;if(html)d.innerHTML=html;return d;}
 function normalizeCard(){
   var card=document.querySelector(".tv-cherry-track-card");if(!card)return;
-  if(card.dataset.c1Canonical==="f"&&card.querySelector(".c1-card-body .c1-card-field")&&card.querySelector(".c1-card-notes"))return;
+  if(card.dataset.c1Canonical==="g"&&card.querySelector(".c1-card-body .c1-card-main")&&card.querySelector(".c1-card-notes"))return;
   var artist=card.querySelector("#c1-card-artist"),title=card.querySelector("#c1-card-title"),tag=card.querySelector("#c1-card-tag");
   if(!artist||!title)return;
   var emblem=card.querySelector(".c1-card-emblem");
@@ -244,24 +244,24 @@ function normalizeCard(){
   var notes=card.querySelector(".c1-card-notes");
   if(!notes){notes=mk("c1-card-notes",NOTES);notes.setAttribute("aria-hidden","true");}
   var body=card.querySelector(".c1-card-body")||mk("c1-card-body");
-  var fa=mk("c1-card-field c1-card-field-artist"),ft=mk("c1-card-field c1-card-field-title");
-  fa.appendChild(mk("c1-card-label","ELŐADÓ"));fa.appendChild(artist);
-  /* Evszam a dalcim elott, egy sorban a cimmel; evszam nelkul nem hagy helyet */
+  /* Dalkartya: felul kisebb sorban eloado + arany evszam, alatta a dalcim
+     nagyban, teljes szelessegben. Evszam nelkul pont es ures hely sem marad. */
+  var main=mk("c1-card-main"),arow=mk("c1-card-artist-row");
   var oldYear=card.querySelector(".c1-card-year");
-  var oldYearTxt=oldYear?(oldYear.textContent||"").trim():"";
+  var oldYearMatch=oldYear?(oldYear.textContent||"").match(/\d{4}/):null;
   var yspan=document.createElement("span");yspan.className="c1-card-year";
-  if(oldYear&&oldYear.style.display!=="none"&&/^\d{4}$/.test(oldYearTxt)){yspan.textContent=oldYearTxt;}
+  if(oldYear&&oldYear.style.display!=="none"&&oldYearMatch){yspan.textContent="\u2022 "+oldYearMatch[0];}
   else{yspan.style.display="none";}
-  var trow=mk("c1-card-title-row");trow.appendChild(yspan);trow.appendChild(title);
-  ft.appendChild(mk("c1-card-label","DALCÍM"));ft.appendChild(trow);
+  arow.appendChild(artist);arow.appendChild(yspan);
+  main.appendChild(arow);main.appendChild(title);
   var right=mk("c1-card-right"),meta=mk("c1-card-meta-row");
   if(tag){tag.textContent=(tag.textContent||"MOST SZÓL").trim()||"MOST SZÓL";meta.appendChild(tag);}
   right.appendChild(meta);right.appendChild(mk("c1-card-channel-name","CHERRY<span>1</span>"));right.appendChild(mk("c1-card-channel-sub","MUSIC TELEVISION"));
-  body.textContent="";body.appendChild(fa);
+  body.textContent="";body.appendChild(main);
   var div=document.createElement("span");div.className="c1-card-divider";div.setAttribute("aria-hidden","true");body.appendChild(div);
-  body.appendChild(ft);body.appendChild(right);
+  body.appendChild(right);
   card.textContent="";card.appendChild(emblem);card.appendChild(notes);card.appendChild(body);
-  card.dataset.c1Canonical="f";
+  card.dataset.c1Canonical="g";
 }
 /* uj ora */
 function buildClock(){
@@ -773,15 +773,20 @@ body.c1-eco .c1-block-watermark,body.c1-eco .c1-program-promo{box-shadow:none!im
 .c1-promo-main{font:900 clamp(.85rem,1.35cqw,1.45rem)/1.18 'Outfit',sans-serif;margin:.22cqw 0 .3cqw;white-space:normal;overflow-wrap:anywhere}
 .c1-promo-row{font:700 clamp(.6rem,.8cqw,.9rem)/1.45 'Outfit',sans-serif;color:rgba(255,255,255,.88);white-space:normal;overflow-wrap:anywhere}
 .c1-promo-row b{color:#fff;font-weight:900}
-/* Evszam-jelveny a dalkartyan, kozvetlenul a dalcim elott, a cimmel aranyos meretben.
-   Evszam nelkul display:none, igy nem marad ures hely es nem ugral az elrendezes. */
-html body .tv-screen-wrapper .c1-card-title-row{display:flex;align-items:center;gap:.55cqw;min-width:0}
-html body .tv-screen-wrapper .c1-card-title-row>.c1-card-title{flex:1 1 auto;min-width:0}
-html body .tv-screen-wrapper .c1-card-year{flex:0 0 auto;display:inline-block;padding:.18cqw .62cqw;
- border-radius:999px;border:1px solid rgba(243,210,122,.85);background:rgba(20,14,4,.8);color:#f3d27a;
- font:900 clamp(.72rem,1.02cqw,1.1rem)/1.15 'Outfit',sans-serif;letter-spacing:.6px;white-space:nowrap}
-@media(max-width:760px){html body .tv-screen-wrapper .c1-card-title-row{gap:.45cqw}
- html body .tv-screen-wrapper .c1-card-year{padding:.3cqw 1.1cqw;font-size:clamp(.66rem,2.6cqw,.85rem)}}
+/* Dalkartya: felul kisebb sorban eloado + arany evszam, alatta a dalcim
+   nagyban, teljes szelessegben sajat sorban. Hosszu cimnel az oldal auto
+   betumerete csokken (fit), mobilon tordel, igy semmi nem vagodik le.
+   Evszam nelkul display:none, pont es ures hely sem marad. */
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.3cqw}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-artist-row{display:flex;align-items:baseline;gap:.55cqw;min-width:0}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-artist-row>.c1-card-artist{flex:0 1 auto;min-width:0;font-size:clamp(.72rem,1.05cqw,1.1rem)!important;line-height:1.18!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-year{flex:0 0 auto;color:#f3d27a;font:900 clamp(.72rem,1.05cqw,1.1rem)/1.18 'Outfit',sans-serif;letter-spacing:.6px;white-space:nowrap}
+html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-main>.c1-card-title{width:100%;min-width:0;font-size:clamp(.95rem,1.9cqw,2.1rem)!important;line-height:1.12!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+@media(max-width:760px){html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-main{gap:.5cqw}
+ html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-artist-row{gap:.45cqw}
+ html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-artist-row>.c1-card-artist{font-size:clamp(.7rem,3cqw,.95rem)!important}
+ html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-year{font-size:clamp(.7rem,3cqw,.95rem)}
+ html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-main>.c1-card-title{font-size:clamp(.85rem,4.2cqw,1.05rem)!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important}}
 
 .c1-block-spot{position:absolute;inset:0;z-index:58;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2cqw;background:rgba(8,4,14,.62);color:#fff;font-family:'Outfit',sans-serif;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s linear,visibility 0s linear .45s;contain:layout paint}
 .c1-block-spot.c1-spot-on{opacity:1;visibility:visible;transition:opacity .45s linear}
@@ -956,24 +961,25 @@ function tick(){
   maybeFetchWeather(cur);
 }
 
-/* Evszam a dalkartyan, a dalcim elott: csak biztos (schedule item year) evszamnal,
-   kitalalt evszam nincs. Evszam nelkul a jelveny eltunik, ures hely nem marad. */
+/* Evszam a dalkartyan, az eloado mellett a felso sorban: csak biztos
+   (schedule item year) evszamnal, kitalalt evszam nincs. Evszam nelkul
+   a pont es az evszam is eltunik, ures hely nem marad. */
 function setCardYear(year){
   var card=document.querySelector(".tv-cherry-track-card");if(!card)return;
   var y=Number(year),valid=Number.isFinite(y)&&y>=1900&&y<=2100;
   var els=card.querySelectorAll(".c1-card-year"),el=els.length?els[0]:null;
   for(var i=1;i<els.length;i++)els[i].remove();
   if(!valid){if(el)el.style.display="none";return;}
-  var title=card.querySelector("#c1-card-title");
-  if(!title)return;
-  var row=title.parentElement;
-  if(!row||!row.classList||!row.classList.contains("c1-card-title-row")){
-    row=document.createElement("div");row.className="c1-card-title-row";
-    title.parentElement.insertBefore(row,title);row.appendChild(title);
+  var artist=card.querySelector("#c1-card-artist");
+  if(!artist)return;
+  var row=artist.parentElement;
+  if(!row||!row.classList||!row.classList.contains("c1-card-artist-row")){
+    row=document.createElement("div");row.className="c1-card-artist-row";
+    artist.parentElement.insertBefore(row,artist);row.appendChild(artist);
   }
   if(!el){el=document.createElement("span");el.className="c1-card-year";}
-  if(el.parentElement!==row||row.firstChild!==el)row.insertBefore(el,title);
-  var txt=String(Math.floor(y));
+  if(el.parentElement!==row||artist.nextSibling!==el)row.insertBefore(el,artist.nextSibling);
+  var txt="\u2022 "+String(Math.floor(y));
   if(el.textContent!==txt)el.textContent=txt;
   el.style.display="inline-block";
 }
@@ -1367,7 +1373,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261216f"
+  version:"20261216g"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
