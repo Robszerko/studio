@@ -5788,7 +5788,7 @@
         const PROGRAM_GENERATION_BLOCKS = [
             { key: 'ejszaka', name: 'Cherry1 Éjszaka', start: 0, end: 21600,
               tiers: [{ label: 'AI Night kemény + 2000 után dance (mérsékelt)', items: aiPool.filter(c => /metal|punk|rock|electronic|dance|hip|techno|trance|industrial|hardcore|grunge/.test(genreOf(c)) && !/pop|country|disco|latin|r&b/.test(genreOf(c))).concat(dance2000Pool) }],
-              weight: c => c._src === '2000utan' ? 0 : (hardRe.test(genreOf(c)) ? 2 * 86400 : 0) },
+              weight: c => c._src === '2000utan' ? (/k-pop/.test(genreOf(c)) ? -3 * 86400 : 0) : (hardRe.test(genreOf(c)) ? 2 * 86400 : 0) },
             { key: 'reggel', name: 'Cherry1 Reggel', start: 21600, end: 28800,
               tiers: [{ label: 'saját+AI vegyes', items: pool.concat(aiAll) }],
               weight: c => hardRe.test(genreOf(c)) ? -4 * 86400 : (lightRe.test(genreOf(c)) ? 86400 : 0) },
@@ -5812,7 +5812,8 @@
               tiers: decadeTiers(1990, 1999, /90|eurodance|dance|pop|hip[-\s]?hop|rap|r&b|rnb/) },
             { key: '2000utan', name: '2000 után', start: 79200, end: 82800,
               tiers: dance2000Pool.length ? [{ label: '🪩 2000 utáni dance', items: dance2000Pool }]
-                                     : [{ label: 'tartalék (nincs 2000 után készlet)', items: pool }] },
+                                     : [{ label: 'tartalék (nincs 2000 után készlet)', items: pool }],
+              weight: c => /k-pop/.test(genreOf(c)) ? -3 * 86400 : 0 },
             { key: 'rock', name: 'RockCseresznye', start: 82800, end: 86400,
               tiers: rockPool.length ? [{ label: 'rock', items: rockPool }]
                                      : [{ label: 'tartalék (nincs rock készlet)', items: pool }] }
