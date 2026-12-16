@@ -1384,7 +1384,12 @@ function c1AudioDecoded(deck){
 function c1PreloadPolicy(remaining,slotRemaining,bufferedAhead,eco){
   /* Kesobbi preload, csak egeszseges pufferrel: a kovetkezo klip letoltese
      ne versengjen a szolo klippel savszelessegert/dekodolasert. */
-  var windowSec=eco?16:38, needBuf=eco?15:18, lateSec=eco?5:8;
+  /* Korabbi preload (20261216i): az Archive lassu valasza miatt a kovetkezo
+     klipnek idoben kell pufferelnie, kulonben a valtas a regi klip vege utan
+     kezd tolteni es fagyott kep/gondolkodas latszik. A solo klip vedelmeben
+     tovabbra is csak egeszseges pufferrel indul koran; keson viszont mar
+     20 mp-pel a veg elott mindenkeppen, hogy legyen eselye elkeszulni. */
+  var windowSec=eco?45:80, needBuf=eco?8:10, lateSec=eco?12:20;
   var until=Math.min(Number(remaining)||0,(Number(slotRemaining)||0)+12);
   return until<=windowSec&&(Number(remaining)||0)>0.8&&((Number(bufferedAhead)||0)>=needBuf||(Number(remaining)||0)<=lateSec);
 }
@@ -1401,7 +1406,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261216h"
+  version:"20261216i"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
