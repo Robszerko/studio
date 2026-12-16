@@ -1,5 +1,25 @@
 /* CHERRY1 kozos overlay — egyetlen forras a studio es a cherry1music oldalhoz.
    Arculatmodositas CSAK itt: mindket oldal automatikusan szinkronizal. */
+/* Teljesitmeny: cache-elt Budapest-faliora (Intl csak masodpercenkent egyszer),
+   az overlay minden IIFE-je ezt hasznalja toLocaleString(timeZone) helyett. */
+window.__c1BpNow = window.__c1BpNow || (function(){
+  var fmt = null, cacheSec = -1, cacheWallMs = 0;
+  try { fmt = new Intl.DateTimeFormat("en-US",{timeZone:"Europe/Budapest",
+    year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",
+    second:"2-digit",hour12:false}); } catch(e) {}
+  return function(){
+    var nowMs = Date.now(), sec = Math.floor(nowMs/1000);
+    if (!fmt) return new Date(nowMs);
+    if (sec !== cacheSec) {
+      cacheSec = sec;
+      var v = {};
+      fmt.formatToParts(new Date(nowMs)).forEach(function(p){
+        if (p.type !== "literal") v[p.type] = Number(p.value); });
+      cacheWallMs = new Date(v.year, v.month-1, v.day, v.hour % 24, v.minute, v.second).getTime();
+    }
+    return new Date(cacheWallMs + (nowMs - sec*1000));
+  };
+})();
 (function(){
 "use strict";
 var LOGO="<defs><radialGradient id=\"c1Cherry6\" cx=\"34%\" cy=\"26%\" r=\"92%\"><stop offset=\"0%\" stop-color=\"#fff0f3\"/><stop offset=\"14%\" stop-color=\"#ff8fa5\"/><stop offset=\"38%\" stop-color=\"#f43f5e\"/><stop offset=\"68%\" stop-color=\"#dc123c\"/><stop offset=\"100%\" stop-color=\"#7f0d27\"/></radialGradient><linearGradient id=\"c1Leaf6\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#15803d\"/><stop offset=\"55%\" stop-color=\"#22c55e\"/><stop offset=\"100%\" stop-color=\"#bbf7d0\"/></linearGradient><linearGradient id=\"c1Stem6\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#166534\"/><stop offset=\"100%\" stop-color=\"#65a30d\"/></linearGradient></defs><path d=\"M50 42 C51 30 57 19 70 11\" fill=\"none\" stroke=\"url(#c1Stem6)\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M50 42 C51 30 57 19 70 11\" fill=\"none\" stroke=\"#bef264\" stroke-width=\"1.5\" stroke-linecap=\"round\" opacity=\".9\"/><path d=\"M69 12 C76 3 89 1 96 6 C94 16 82 21 69 12 Z\" fill=\"url(#c1Leaf6)\" stroke=\"#14532d\" stroke-width=\"1\"/><path d=\"M71 12 C78 8 86 6 93 6\" fill=\"none\" stroke=\"#ecfccb\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M80 16 C84 13 88 11 92 10\" fill=\"none\" stroke=\"#dcfce7\" stroke-width=\"1.1\" stroke-linecap=\"round\" opacity=\".8\"/><path d=\"M50 92 C33 92 21 80 21 64 C21 50 31 40 42 41 C46.5 41.4 48.8 43.6 50 46.5 C51.2 43.6 53.5 41.4 58 41 C69 40 79 50 79 64 C79 80 67 92 50 92 Z\" fill=\"url(#c1Cherry6)\" stroke=\"#881337\" stroke-width=\"1.3\"/><path d=\"M28 77 C34 85 42 88.5 51 88.5\" fill=\"none\" stroke=\"#fecdd3\" stroke-width=\"2.2\" stroke-linecap=\"round\" opacity=\".75\"/><path d=\"M42 53 L42 73 Q42 76 45 74.5 L62 65 Q65 63.5 62 61.5 L45 51.5 Q42 50 42 53 Z\" fill=\"#ffffff\" opacity=\".94\"/><ellipse cx=\"37\" cy=\"50\" rx=\"6.5\" ry=\"3.6\" fill=\"#fff\" opacity=\".9\" transform=\"rotate(-30 37 50)\"/><circle cx=\"65\" cy=\"49\" r=\"2.2\" fill=\"#fff\" opacity=\".8\"/><path d=\"M18 52 A16 16 0 0 0 18 74\" fill=\"none\" stroke=\"#fda4af\" stroke-width=\"2.4\" stroke-linecap=\"round\" opacity=\".65\"/><path d=\"M12 47 A22 22 0 0 0 12 79\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\".45\"/><path d=\"M82 52 A16 16 0 0 1 82 74\" fill=\"none\" stroke=\"#fda4af\" stroke-width=\"2.4\" stroke-linecap=\"round\" opacity=\".65\"/><path d=\"M88 47 A22 22 0 0 1 88 79\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\".45\"/><text x=\"51\" y=\"114\" text-anchor=\"middle\" font-family=\"'Outfit',sans-serif\" font-size=\"17.5\" font-weight=\"900\" letter-spacing=\"2.1\" fill=\"#ffffff\" stroke=\"rgba(0,0,0,.55)\" stroke-width=\"2.4\" paint-order=\"stroke\" stroke-linejoin=\"round\">CHERRY<tspan fill=\"#ff2e63\">1</tspan></text>";
@@ -75,16 +95,16 @@ function tickNewClock(){
   var ov=document.getElementById("tv-station-clock-overlay");
   if(!ov||!ov.classList.contains("active"))return;
   var now=new Date();
-  try{now=new Date(now.toLocaleString("en-US",{timeZone:"Europe/Budapest"}));}catch(e){}
+  now=window.__c1BpNow();
   var ms=now.getMilliseconds(),sec=now.getSeconds()+ms/1000,min=now.getMinutes()+sec/60,hr=(now.getHours()%12)+min/60;
   var set=function(id,deg){var el=document.getElementById(id);if(el)el.setAttribute("transform","rotate("+deg+", 100, 100)");};
   set("analog-sec-group",sec*6);set("analog-min-hand",min*6);set("analog-hour-hand",hr*30);
   var dig=document.getElementById("clock-digital-sub");
-  if(dig)dig.textContent=now.toLocaleTimeString("hu-HU");
+  if(dig){var digT=now.toLocaleTimeString("hu-HU");if(dig.textContent!==digT)dig.textContent=digT;}
   var d=document.getElementById("c1-clock-date");
-  if(d)d.textContent=now.toLocaleDateString("hu-HU",{weekday:"long",month:"long",day:"numeric"});
+  if(d&&d.__c1Day!==now.getDate()){d.__c1Day=now.getDate();d.textContent=now.toLocaleDateString("hu-HU",{weekday:"long",month:"long",day:"numeric"});}
   var n=document.getElementById("c1-clock-next");
-  if(n){var left=60-now.getSeconds();n.textContent=left<=20?"HÍREK KÖVETKEZNEK · "+left+" MP":"HÍREK KÖVETKEZNEK";}
+  if(n){var left=60-now.getSeconds();var nT=left<=20?"HÍREK KÖVETKEZNEK · "+left+" MP":"HÍREK KÖVETKEZNEK";if(n.textContent!==nT)n.textContent=nT;}
 }
 function raiseOsd(){
   var wrap=document.getElementById("tv-screen-container")||document.querySelector(".tv-screen-wrapper");
@@ -118,7 +138,7 @@ function applySettings(st){
     if(wm)wm.className="tv-watermark-anchor "+(st.logo_corner==="top-left"?"pos-top-left":"pos-top-right");
   }
   if(st.aspect_ratio_mode)document.body.classList.toggle("c1-aspect-zoom",st.aspect_ratio_mode==="zoom");
-  var bpHour=0;try{bpHour=Number(new Date().toLocaleString("en-US",{timeZone:"Europe/Budapest",hour:"numeric",hour12:false}))%24;}catch(e){bpHour=new Date().getHours();}
+  var bpHour=0;bpHour=window.__c1BpNow().getHours();
   var newsOff=bpHour<6||st.enable_daytime_news===false; /* hirek 06:00-23:00, studio-kapcsoloval kikapcsolhato */
   document.body.classList.toggle("c1-hide-news",newsOff);
   if(newsOff&&typeof window.endHourlyNewsBulletin==="function"){
@@ -133,7 +153,7 @@ function applySettings(st){
   }
   apply();raiseOsd();
 }
-var pollInFlight=false,lastScheduleRev="";
+var pollInFlight=false,lastScheduleRev="",lastSettingsUpdatedAt="";
 function pollSettings(){
   if(document.visibilityState==="hidden"||pollInFlight)return;
   pollInFlight=true;
@@ -146,6 +166,8 @@ function pollSettings(){
         var firstRev=!lastScheduleRev;lastScheduleRev=rev;
         if(!firstRev)try{window.dispatchEvent(new CustomEvent("c1-schedule-rev",{detail:st}));}catch(e){}
       }
+      if(st.updatedAt&&st.updatedAt===lastSettingsUpdatedAt)return;
+      lastSettingsUpdatedAt=st.updatedAt||"";
       var copy={};Object.keys(st).forEach(function(k){if(k!=="updatedAt")copy[k]=st[k];});
       var h=JSON.stringify(copy);
       if(h===lastSettingsHash)return;
@@ -177,7 +199,7 @@ function bootSync(){
     document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")pollSettings();});
   }
 }
-function boot(){bootSync();apply();buildNewClock();raiseOsd();setInterval(function(){var ov=document.getElementById("tv-station-clock-overlay");if(ov&&ov.classList.contains("active")&&document.visibilityState==="visible")tickNewClock();},250);[300,1000,2500].forEach(function(t){setTimeout(function(){apply();raiseOsd();},t);});
+function boot(){bootSync();apply();buildNewClock();raiseOsd();setInterval(function(){var ov=document.getElementById("tv-station-clock-overlay");if(ov&&ov.classList.contains("active")&&document.visibilityState==="visible")tickNewClock();},500);[300,1000,2500].forEach(function(t){setTimeout(function(){apply();raiseOsd();},t);});
   ["fullscreenchange","webkitfullscreenchange"].forEach(function(ev){document.addEventListener(ev,function(){raiseOsd();requestAnimationFrame(raiseOsd);setTimeout(raiseOsd,120);});});
   document.querySelectorAll(".tv-video-deck").forEach(function(deck){
     new MutationObserver(function(){if(document.fullscreenElement||document.webkitFullscreenElement)raiseOsd();})
@@ -191,7 +213,11 @@ var perfCss=document.createElement("style");perfCss.id="c1-perf-20261214h";perfC
 ".tv-video-deck{background:transparent!important;transition:opacity .9s ease-in-out!important;will-change:auto!important}"+
 "body.c1-eco .tv-video-deck,body.eco-lite-mode .tv-video-deck{transition:opacity .45s linear!important}"+
 "body.c1-eco .tv-cherry-track-card,body.c1-eco .tv-epg-guide-banner,body.c1-eco .tv-bottom-news-crawler,body.c1-eco .weather-card-rich{box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}"+
-".tv-ambient-blur-canvas{display:none!important}";
+".tv-ambient-blur-canvas{display:none!important}"+
+".tv-cherry-track-card,.tv-epg-guide-banner,.tv-bottom-news-crawler,.c1-block-watermark,.c1-program-promo,.c1-block-spot{contain:layout paint}"+
+"body.c1-eco .stinger-logo,body.eco-lite-mode .stinger-logo{animation:none!important}"+
+"body.c1-eco .c1-spot-title,body.eco-lite-mode .c1-spot-title{text-shadow:none!important}"+
+"body.c1-eco .tv-cherry-track-card,body.eco-lite-mode .tv-cherry-track-card{box-shadow:none!important}";
 document.head.appendChild(perfCss);
 window.CHERRY1_OVERLAY={apply:apply,applySettings:applySettings,pollSettings:pollSettings,version:"2026-12-14h-aidaily-perf"};
 })();
@@ -284,16 +310,16 @@ function buildClock(){
 }
 function tickClock(){
   var ov=document.getElementById("tv-station-clock-overlay");if(!ov||!ov.classList.contains("active"))return;
-  var now=new Date();try{now=new Date(now.toLocaleString("en-US",{timeZone:"Europe/Budapest"}));}catch(e){}
+  var now=new Date();now=window.__c1BpNow();
   var sec=now.getSeconds()+now.getMilliseconds()/1000,min=now.getMinutes()+sec/60,hr=(now.getHours()%12)+min/60;
   var set=function(id,deg){var el=document.getElementById(id);if(el)el.setAttribute("transform","rotate("+deg+", 100, 100)");};
   set("analog-sec-group",sec*6);set("analog-min-hand",min*6);set("analog-hour-hand",hr*30);
   var prog=document.getElementById("c1-clock-progress");
   if(prog)prog.setAttribute("stroke-dashoffset",String(603.2*(1-sec/60)));
-  var dig=document.getElementById("clock-digital-sub");if(dig)dig.textContent=now.toLocaleTimeString("hu-HU");
-  var d=document.getElementById("c1-clock-date");if(d)d.textContent=now.toLocaleDateString("hu-HU",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+  var dig=document.getElementById("clock-digital-sub");if(dig){var digT2=now.toLocaleTimeString("hu-HU");if(dig.textContent!==digT2)dig.textContent=digT2;}
+  var d=document.getElementById("c1-clock-date");if(d&&d.__c1Day!==now.getDate()){d.__c1Day=now.getDate();d.textContent=now.toLocaleDateString("hu-HU",{weekday:"long",year:"numeric",month:"long",day:"numeric"});}
   var n=document.getElementById("c1-clock-next");
-  if(n){var left=60-now.getSeconds();var nh=(now.getHours()+1)%24;n.textContent="HÍREK KÖVETKEZNEK · "+String(nh).padStart(2,"0")+":00 · "+left+" MP";}
+  if(n){var left=60-now.getSeconds();var nh=(now.getHours()+1)%24;var nT2="HÍREK KÖVETKEZNEK · "+String(nh).padStart(2,"0")+":00 · "+left+" MP";if(n.textContent!==nT2)n.textContent=nT2;}
 }
 /* realtime idojaras: Open-Meteo, ingyenes, kulcs nelkul */
 var GROUPS=[
@@ -373,8 +399,8 @@ function bootBig(){
     var clk=document.getElementById("tv-station-clock-overlay"),mag=document.getElementById("tv-hourly-news-magazine");
     var active=(clk&&clk.classList.contains("active"))||(mag&&mag.classList.contains("active"));
     if(active&&Date.now()-wxAt>120000)fetchWeather().then(renderWeather);
-  },500);
-  setInterval(normalizeCard,8000);
+  },1000);
+  setInterval(normalizeCard,15000);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bootBig);else bootBig();
 window.CHERRY1_BIGDEV={normalizeCard:normalizeCard,fetchWeather:fetchWeather,version:"2026-12-13g"};
@@ -465,8 +491,8 @@ var css=document.createElement("style");css.id="c1-perfcard-css";css.textContent
 `;
 document.head.appendChild(css);
 function budapestTime(){
-  try{return new Date().toLocaleTimeString("hu-HU",{timeZone:"Europe/Budapest",hour12:false});}
-  catch(e){return new Date().toLocaleTimeString("hu-HU",{hour12:false});}
+  var n=window.__c1BpNow(),p=function(x){return String(x).padStart(2,"0");};
+  return p(n.getHours())+":"+p(n.getMinutes())+":"+p(n.getSeconds());
 }
 function tickRealtime(){
   if(document.hidden)return;
@@ -566,7 +592,7 @@ function boot(){
  var saved=null;try{saved=localStorage.getItem("c1-seasonal-theme");}catch(e){}
  if(saved&&saved!=="alap"&&typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(saved);
  decorateAll();
- setInterval(function(){if(document.visibilityState!=="visible")return;ensureThemes();wrapApply();injectButtons();decorateAll();},15000);
+ setInterval(function(){if(document.visibilityState!=="visible")return;ensureThemes();wrapApply();injectButtons();decorateAll();},30000);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 window.CHERRY1_HOLIDAY={decorateAll:decorateAll,version:"2026-12-14e"};
@@ -650,7 +676,7 @@ function buildCleanClock(){
  '<div class="c1-cleanclock-next">Következik: Hírek röviden</div></div>';
 }
 function tickHands(){var ov=document.getElementById("tv-station-clock-overlay");if(!ov||!ov.classList.contains("active")||document.visibilityState!=="visible")return;
-  var now=new Date();try{now=new Date(now.toLocaleString("en-US",{timeZone:"Europe/Budapest"}));}catch(e){}
+  var now=new Date();now=window.__c1BpNow();
   var h=now.getHours()%12,m=now.getMinutes(),sec=now.getSeconds();
   var hh=ov.querySelector("#analog-hour-hand"),mm=ov.querySelector("#analog-min-hand"),ss=ov.querySelector("#analog-sec-group");
   if(hh)hh.setAttribute("transform","rotate("+(h*30+m*0.5)+", 100, 100)");
@@ -738,7 +764,7 @@ function nextBlocks(h,count){
     out.push({start:b[0],end:b[1],key:b[2],name:b[3],icon:b[4],color:b[5]});}
   return out;
 }
-function budapestNow(){var n=new Date();try{return new Date(n.toLocaleString("en-US",{timeZone:"Europe/Budapest"}));}catch(e){return n;}}
+function budapestNow(){return window.__c1BpNow();}
 function hhmm(h){return String(((h%24)+24)%24).padStart(2,"0")+":00";}
 
 var css=document.createElement("style");css.id="c1-program-20261215-css";css.textContent=`
@@ -1356,7 +1382,9 @@ function c1AudioDecoded(deck){
   return null;
 }
 function c1PreloadPolicy(remaining,slotRemaining,bufferedAhead,eco){
-  var windowSec=eco?20:45, needBuf=eco?18:12, lateSec=eco?6:10;
+  /* Kesobbi preload, csak egeszseges pufferrel: a kovetkezo klip letoltese
+     ne versengjen a szolo klippel savszelessegert/dekodolasert. */
+  var windowSec=eco?16:38, needBuf=eco?15:18, lateSec=eco?5:8;
   var until=Math.min(Number(remaining)||0,(Number(slotRemaining)||0)+12);
   return until<=windowSec&&(Number(remaining)||0)>0.8&&((Number(bufferedAhead)||0)>=needBuf||(Number(remaining)||0)<=lateSec);
 }
@@ -1373,7 +1401,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261216g"
+  version:"20261216h"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
