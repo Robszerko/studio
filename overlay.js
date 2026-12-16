@@ -1015,6 +1015,7 @@ function c1StallScore(cand,cur,blockKey,remaining){
   if(Boolean(cand.aiPick)===Boolean(cur.aiPick))score+=10;
   if(cur.folder&&cand.folder&&cand.folder===cur.folder)score+=5;
   if(c1StallArtist(cand)&&c1StallArtist(cand)===c1StallArtist(cur))score-=20;
+  var br=Number(cand.bitrate)||0; if(br>0)score+=Math.max(0,18-br*4); if(/\.ia\.mp4/i.test(String(cand.url||'')))score+=4;
   var dur=Number(cand.duration)||180;
   if(dur>=remaining)score+=30-Math.min(20,(dur-remaining)/30);
   else score+=15-Math.min(25,(remaining-dur)/20);
@@ -1230,10 +1231,16 @@ function c1AudioDecoded(deck){
   }catch(e){}
   return null;
 }
+function c1PreloadPolicy(remaining,slotRemaining,bufferedAhead,eco){
+  var windowSec=eco?20:45, needBuf=eco?18:12, lateSec=eco?6:10;
+  var until=Math.min(Number(remaining)||0,(Number(slotRemaining)||0)+12);
+  return until<=windowSec&&(Number(remaining)||0)>0.8&&((Number(bufferedAhead)||0)>=needBuf||(Number(remaining)||0)<=lateSec);
+}
 var CHERRY1_STALL_GUARD={
   isArchiveUrl:c1IsArchiveUrl,
   bufferedAhead:c1BufferedAhead,
   audioDecoded:c1AudioDecoded,
+  preloadPolicy:c1PreloadPolicy,
   createTracker:c1StallCreateTracker,
   planFill:c1StallPlanFill,
   applyPlan:c1StallApplyPlan,
@@ -1242,7 +1249,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261216a"
+  version:"20261216c"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
