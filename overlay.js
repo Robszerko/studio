@@ -192,7 +192,7 @@ function bootSync(){
       if(el){el.addEventListener("change",publish);el.addEventListener("input",publish);}
     });
   }else{
-    pollSettings();
+    setTimeout(pollSettings,2500);
     /* Realtime szinkron: 1 mp-enkent, gyenge eszkozon 2 mp-enkent; csak
        valtozaskor rajzol ujra, rejtett fulon nem kerdez, visszatereskor azonnal. */
     setInterval(pollSettings,document.body.classList.contains("c1-eco")?2000:1000);
@@ -830,13 +830,8 @@ html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-main>.c1-card-title{
 .c1-block-spot.c1-spot-on .c1-spot-logo{transform:scale(1)}
 .c1-spot-logo{position:relative}
 .c1-spot-logo svg{width:100%;height:auto;display:block}
-.c1-block-decor{position:absolute;left:-1.35cqw;bottom:-.35cqw;z-index:3;font-size:1.55cqw;line-height:1;pointer-events:none;text-shadow:0 1px 5px rgba(0,0,0,.75);transition:opacity .35s linear}
-.tv-watermark-anchor.pos-top-left .c1-block-decor{left:auto;right:-1.35cqw}
-.c1-block-decor.c1-decor-seasonal{left:-2.15cqw;bottom:-.9cqw;font-size:1.3cqw}
-.tv-watermark-anchor.pos-top-left .c1-block-decor.c1-decor-seasonal{left:auto;right:-2.15cqw}
 .c1-spot-decor{position:absolute;right:-2.6cqw;bottom:.2cqw;font-size:3.1cqw;line-height:1;text-shadow:0 2px 10px rgba(0,0,0,.8);pointer-events:none}
-body.c1-offair .c1-block-decor{display:none!important}
-@media(max-width:760px){.c1-block-decor{font-size:1rem;left:-.8rem}.tv-watermark-anchor.pos-top-left .c1-block-decor{right:-.8rem}.c1-spot-decor{font-size:2rem;right:-1.6rem}}
+@media(max-width:760px){.c1-spot-decor{font-size:2rem;right:-1.6rem}}
 .c1-spot-kicker{font:800 clamp(.55rem,.75cqw,.85rem)/1.2 'Outfit',sans-serif;letter-spacing:3px;color:#f3d27a;text-transform:uppercase}
 .c1-spot-title{font:900 clamp(1.2rem,3.2cqw,3.4rem)/1.1 'Outfit',sans-serif;text-transform:uppercase;text-shadow:0 2px 14px rgba(0,0,0,.75)}
 .c1-spot-sub{font:700 clamp(.65rem,.95cqw,1.05rem)/1.3 'Outfit',sans-serif;color:rgba(255,255,255,.92)}
@@ -966,19 +961,10 @@ function maybeBlockSpot(now,cur,busy){
   duckForSpot(true);playSpotMotif(cur.key);
 }
 
-var lastDecorKey="";
+/* 20261217a: logo melletti/sarkaban levo blokkikonok eltavolitva
+   (pl. ejszakai hold). Bal felso watermark es blokkspot marad. */
 function updateBlockDecor(cur){
-  var theme=window.c1SeasonalTheme||"alap";
-  var key=cur.key+"|"+cur.start+"|"+theme;
-  var anchor=document.querySelector(".tv-watermark-anchor");
-  if(!anchor)return;
-  var el=anchor.querySelector(".c1-block-decor");
-  if(key===lastDecorKey&&el)return;
-  lastDecorKey=key;
-  if(!el){el=document.createElement("span");el.className="c1-block-decor";el.setAttribute("aria-hidden","true");anchor.appendChild(el);}
-  el.textContent=cur.decor||"";
-  el.classList.toggle("c1-decor-seasonal",theme!=="alap");
-  el.style.opacity=cur.decor?"1":"0";
+  document.querySelectorAll(".c1-block-decor").forEach(function(el){el.remove();});
 }
 function tick(){
   if(document.visibilityState!=="visible")return;
@@ -1236,7 +1222,12 @@ function c1StallScore(cand,cur,blockKey,remaining){
   if(Boolean(cand.aiPick)===Boolean(cur.aiPick))score+=10;
   if(cur.folder&&cand.folder&&cand.folder===cur.folder)score+=5;
   if(c1StallArtist(cand)&&c1StallArtist(cand)===c1StallArtist(cur))score-=20;
-  var br=Number(cand.bitrate)||0; if(br>0)score+=Math.max(0,18-br*4); if(/\.ia\.mp4/i.test(String(cand.url||'')))score+=4;
+  var br=Number(cand.bitrate)||0;
+  /* Akadasnal a biztonsagos, alacsony bitratas valtozat az elso:
+     <=1,2 Mbps eros bonus, >2,5 Mbps eros buntetes. */
+  if(br>0)score+=br<=1.2?34:br<=1.8?22:br<=2.5?8:-30;
+  if(cand.fallbackUrl)score+=10;
+  if(/\.ia\.mp4/i.test(String(cand.url||'')))score+=6;
   var dur=Number(cand.duration)||180;
   if(dur>=remaining)score+=30-Math.min(20,(dur-remaining)/30);
   else score+=15-Math.min(25,(remaining-dur)/20);
@@ -1282,6 +1273,11 @@ function c1StallMakeFiller(cand,cur,startSec,endSec,ordinal){
   item.startTimeStr=c1StallFmtHMS(startSec);item.endTimeStr=c1StallFmtHMS(endSec);
   item.block=block[3];item.blockKey=block[2];
   item.isStallFiller=true;item.stallFor=String(cur.title||"");item.genreMismatch=Boolean(cand.__c1GenreMismatch);
+  /* Tartaleknal az alacsony bitratas derivativ (.ia.mp4) indul elsokent,
+     ha van; az eredeti URL marad fallbacknek. */
+  if(item.fallbackUrl&&/archive\.org\//i.test(String(item.url||""))){
+    var origUrl=item.url;item.url=item.fallbackUrl;item.fallbackUrl=origUrl;
+  }
   item.stallRetry=0;
   delete item.isNews;delete item.isSpecialLink;delete item.isLiveStream;
   delete item.isCarryOver;delete item.isContinuation;
@@ -1409,8 +1405,8 @@ function c1StallCreateTracker(){
   var st=null;
   function fresh(key,nowMs,currentTime){
     return {key:key,count:0,hasPlayed:false,inStall:false,counted:false,
-      frozenSince:0,smoothMs:0,lastMs:nowMs||0,lastTime:currentTime||0,
-      lastWaitingAt:0,seekSince:0,triggered:false};
+      frozenSince:0,smoothMs:0,degradedMs:0,lastMs:nowMs||0,lastTime:currentTime||0,
+      lastWaitingAt:0,seekSince:0,triggered:false,episodeAt:0};
   }
   function sample(s){
     if(!s||!s.key||s.shouldPlay===false)return null;
@@ -1418,41 +1414,57 @@ function c1StallCreateTracker(){
     var dt=s.nowMs-st.lastMs;
     var progress=(s.currentTime||0)-st.lastTime;
     st.lastMs=s.nowMs;st.lastTime=s.currentTime||0;
-    if(dt>3000||dt<0){st.frozenSince=0;st.smoothMs=0;st.seekSince=0;return null;}
+    if(dt>3000||dt<0){st.frozenSince=0;st.smoothMs=0;st.degradedMs=0;st.seekSince=0;return null;}
     if(s.error&&!st.triggered){
       st.triggered=true;return {reason:"error",count:st.count,startup:!st.hasPlayed};
     }
-    if(s.ended){st.frozenSince=0;st.smoothMs=0;st.seekSince=0;return null;}
+    if(s.ended){st.frozenSince=0;st.smoothMs=0;st.degradedMs=0;st.seekSince=0;return null;}
     if(s.seeking){
       if(!st.seekSince)st.seekSince=s.nowMs;
-      if(s.nowMs-st.seekSince>=2500&&!st.triggered){
+      if(s.nowMs-st.seekSince>=1800&&!st.triggered){
         st.triggered=true;return {reason:"seek",count:st.count,startup:!st.hasPlayed};
       }
       return null;
     }
     st.seekSince=0;
-    var advancing=progress>=Math.max(0.12,dt*0.00035)&&!s.paused;
-    if(advancing&&(s.currentTime||0)>0.25)st.hasPlayed=true;
-    if(advancing){
-      st.smoothMs+=dt;st.frozenSince=0;
-      if(st.smoothMs>=2000){st.inStall=false;st.counted=false;}
+    var dtSec=Math.max(dt,1)/1000;
+    var ratio=progress/dtSec;
+    var healthy=!s.paused&&ratio>=0.8;
+    if(healthy&&(s.currentTime||0)>0.25)st.hasPlayed=true;
+    if(healthy){
+      st.smoothMs+=dt;st.frozenSince=0;st.counted=false;
+      /* Degradalt ido csak tartos sima lejatszas utan nullazodik:
+         ismetlodo rovid akadasok osszeadodnak. */
+      if(st.smoothMs>=4000){st.inStall=false;st.count=0;st.degradedMs=0;}
+      else st.degradedMs=Math.max(0,st.degradedMs-dt*0.5);
       return null;
     }
     st.smoothMs=0;
-    /* Startup-stall: a klip eleje sem vakfolt. Paused+readyState>=3
-       adasban nem egeszseges, ha a decknek jatszania kellene. A rovid,
-       1,2 mp alatti puffereles tovabbra sem szamit epizodnak. */
-    var frozen=Boolean(s.paused||s.readyState<=2||(s.nowMs-st.lastWaitingAt<1800)||progress<0.05);
-    if(!frozen){st.frozenSince=0;return null;}
-    if(!st.frozenSince)st.frozenSince=s.nowMs-Math.min(Math.max(dt,0),1500);
-    var frozenFor=s.nowMs-st.frozenSince;
-    if(frozenFor>=1200&&!st.counted){
-      st.counted=true;st.inStall=true;st.count++;
+    /* Akadas: allo kep, paused, alacsony readyState, waiting esemeny,
+       vagy lassu haladas (<50% sebesseg). Korabban a 35%-os haladas
+       mar "advancing"-nek szamitott, ezert a nagy akadasok nem
+       valtottak tartalekra. */
+    var waitingRecent=(s.nowMs-st.lastWaitingAt<1800);
+    var frozen=Boolean(s.paused||s.readyState<=2||waitingRecent||progress<0.05);
+    var degraded=frozen||ratio<0.5||
+      (typeof s.bufferedAhead==="number"&&s.bufferedAhead<0.5&&ratio<0.8);
+    if(!degraded){st.frozenSince=0;return null;}
+    st.inStall=true;
+    st.degradedMs+=dt;
+    if(frozen){
+      if(!st.frozenSince)st.frozenSince=s.nowMs-Math.min(Math.max(dt,0),1000);
+    }else st.frozenSince=0;
+    var frozenFor=st.frozenSince?s.nowMs-st.frozenSince:0;
+    if(frozenFor>=700&&!st.counted){
+      st.counted=true;st.count++;st.episodeAt=s.nowMs;
       if(st.count>=2&&!st.triggered){
         st.triggered=true;return {reason:"count",count:st.count,startup:!st.hasPlayed};
       }
     }
-    if(frozenFor>=2500&&!st.triggered){
+    if(frozenFor>=1800&&!st.triggered){
+      st.triggered=true;return {reason:"continuous",count:st.count,startup:!st.hasPlayed};
+    }
+    if(st.degradedMs>=2200&&!st.triggered){
       st.triggered=true;return {reason:"continuous",count:st.count,startup:!st.hasPlayed};
     }
     return null;
@@ -1592,16 +1604,18 @@ function c1AudioDecoded(deck){
   return null;
 }
 function c1PreloadPolicy(remaining,slotRemaining,bufferedAhead,eco){
-  /* Kesobbi preload, csak egeszseges pufferrel: a kovetkezo klip letoltese
-     ne versengjen a szolo klippel savszelessegert/dekodolasert. */
-  /* Korabbi preload (20261216k): az Archive lassu valasza miatt a kovetkezo
-     klipnek idoben kell pufferelnie, kulonben a valtas a regi klip vege utan
-     kezd tolteni es fagyott kep/gondolkodas latszik. A solo klip vedelmeben
-     tovabbra is csak egeszseges pufferrel indul koran; keson viszont mar
-     20 mp-pel a veg elott mindenkeppen, hogy legyen eselye elkeszulni. */
-  var windowSec=eco?45:80, needBuf=eco?8:10, lateSec=eco?12:20;
-  var until=Math.min(Number(remaining)||0,(Number(slotRemaining)||0)+12);
-  return until<=windowSec&&(Number(remaining)||0)>0.8&&((Number(bufferedAhead)||0)>=needBuf||(Number(remaining)||0)<=lateSec);
+  /* 20261217a: preload csak egeszseges aktiv pufferrel. Korabban a
+     veg elott 20 mp-pel pufferallapottol fuggetlenul indult, es a
+     szolo klippel versenyzett savszelessegert -> akadas a klip vegen.
+     Most: korai preload csak >=8 mp (eco >=6) pufferrel; keson is
+     csak ha legalabb ~2,5 mp puffer van, vagy mar <6 mp van hatra. */
+  var windowSec=eco?45:80, needBuf=eco?6:8;
+  var rem=Number(remaining)||0, buf=Number(bufferedAhead)||0;
+  var until=Math.min(rem,(Number(slotRemaining)||0)+12);
+  if(until>windowSec||rem<=0.8)return false;
+  if(buf>=needBuf)return true;
+  if(rem<=6&&buf>=2.5)return true;
+  return false;
 }
 var CHERRY1_STALL_GUARD={
   isArchiveUrl:c1IsArchiveUrl,
@@ -1619,7 +1633,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261216k"
+  version:"20261217a"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
