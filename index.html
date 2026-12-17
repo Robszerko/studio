@@ -7731,7 +7731,7 @@ var CHERRY1_STALL_GUARD={
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
-<script async src="overlay.js?v=20261217m"></script>
+<script async src="overlay.js?v=20261217n"></script>
 
 
 <style>
@@ -7798,63 +7798,133 @@ var g=w.querySelector('.c1-seasonal-greeting');if(!g){g=document.createElement('
 document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList.toggle('active-toggle',b.getAttribute('data-seasonal-btn')===window.c1SeasonalTheme);});};
 </script>
 <script>
-/* 20261217m R2 pilot: csak ?r2pilot=1 eseten aktiv, normal adast nem erint. */
+/* 20261217n CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
+   azonnali visszaallas a normal falioras adasra. Hirado alatt nem aktiv. */
 (function(){
   var q=new URLSearchParams(location.search);
-  if(q.get('r2pilot')!=='1')return;
+  if(q.get('r2')==='0')return;
+  var forced=q.get('r2pilot')==='1'||q.get('r2')==='1';
   var BASE='https://cherry1-blocks.tkpflix.workers.dev';
-  var KEY='2026-12-17_130400_140000_pilot3';
-  var state={active:true,ready:false,fallback:false,clip:null,offset:null,error:null};
-  window.__c1R2PilotState=state;
+  var state={active:false,ready:false,fallback:false,segment:null,clip:null,offset:null,error:null,forced:forced};
+  window.__c1R2State=state;
+
+  function budapestParts(now){
+    var p={};
+    new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})
+      .formatToParts(now).forEach(function(x){p[x.type]=x.value;});
+    return {date:p.year+'-'+p.month+'-'+p.day,hour:+p.hour,minute:+p.minute,second:+p.second};
+  }
+  function pad(n){return String(n).padStart(2,'0');}
+  function segmentFor(now){
+    var p=budapestParts(now),startMin,endHour,endMin=0;
+    if(p.hour>=6&&p.hour<=23){
+      if(p.minute<4)return null; /* hirado */
+      startMin=4;endHour=(p.hour+1)%24;
+    }else{
+      if(p.hour===0&&p.minute<10)return null; /* ejfeli osszefoglalo */
+      startMin=10;endHour=p.hour;endMin=10;
+      if(p.minute<10){startMin=10;endHour=p.hour;endMin=10;
+        var prevHour=(p.hour+23)%24;
+        return {date:p.date,startHour:prevHour,startMin:10,endHour:p.hour,endMin:10,
+          key:p.date+'_'+pad(prevHour)+'1000_'+pad(p.hour)+'1000'};
+      }
+      endHour=(p.hour+1)%24;
+    }
+    return {date:p.date,startHour:p.hour,startMin:startMin,endHour:endHour,endMin:endMin,
+      key:p.date+'_'+pad(p.hour)+pad(startMin)+'00_'+pad(endHour)+pad(endMin)+'00'};
+  }
+  function epochFor(date,hour,minute){
+    /* Europe/Budapest faliora -> epoch, DST-biztos Intl korrekcioval. */
+    var guess=Date.parse(date+'T'+pad(hour)+':'+pad(minute)+':00Z');
+    var p=budapestParts(new Date(guess));
+    var shown=Date.parse(p.date+'T'+pad(p.hour)+':'+pad(p.minute)+':'+pad(p.second)+'Z');
+    return guess-(shown-guess);
+  }
   function fallback(reason){
-    if(state.fallback)return;state.fallback=true;state.error=String(reason||'pilot-error');
-    try{sessionStorage.setItem('c1-r2pilot-fallback',state.error);}catch(e){}
-    var u=new URL(location.href);u.searchParams.delete('r2pilot');location.replace(u.toString());
+    if(state.fallback)return;state.fallback=true;state.error=String(reason||'r2-error');
+    try{sessionStorage.setItem('c1-r2-fallback-'+state.segment,state.error);}catch(e){}
+    var u=new URL(location.href);u.searchParams.delete('r2pilot');u.searchParams.set('r2','0');
+    location.replace(u.toString());
   }
   function splitTitle(t){var i=String(t||'').indexOf(' - ');return i>0?[t.slice(0,i),t.slice(i+3)]:['CHERRY1',t||''];}
   function updateCard(manifest,deck){
     var t=deck.currentTime||0,clip=null;
-    (manifest.clips||[]).forEach(function(c){if(t>=c.output_start_sec&&t<c.output_end_sec)clip=c;});
-    if(!clip)clip=(manifest.clips||[])[0];if(!clip)return;
-    state.clip=clip.title;
+    (manifest.clips||[]).forEach(function(c){
+      if(t>=c.output_start_sec&&t<(c.card_end_sec||c.output_end_sec))clip=c;
+    });
+    if(!clip)return;state.clip=clip.title;
     var p=splitTitle(clip.title);
-    var artist=document.getElementById('c1-card-artist'),title=document.getElementById('c1-card-title'),tag=document.getElementById('c1-card-tag'),card=document.getElementById('tv-cherry-track-card');
+    var artist=document.getElementById('c1-card-artist'),title=document.getElementById('c1-card-title'),
+        tag=document.getElementById('c1-card-tag'),card=document.getElementById('tv-cherry-track-card');
     if(artist)artist.textContent=p[0]+(clip.year?' • '+clip.year:'');
     if(title)title.textContent=p[1];
-    if(tag)tag.textContent='R2 PILOT';
+    if(tag)tag.textContent='CHERRY1';
     if(card)card.classList.add('card-active');
-    var rating=String(clip.rating||'12'),num=document.getElementById('nmhh-number-text'),ring=document.getElementById('nmhh-ring-box'),box=document.getElementById('tv-age-rating-container');
+    var rating=String(clip.rating||'12'),num=document.getElementById('nmhh-number-text'),
+        ring=document.getElementById('nmhh-ring-box'),box=document.getElementById('tv-age-rating-container');
     if(num)num.textContent=rating==='0'?'☺':rating;
     if(ring)ring.className='nmhh-ring '+(rating==='18'?'ring-red':(rating==='0'?'ring-green':'ring-yellow'));
     if(box)box.classList.add('rating-visible');
   }
-  fetch(BASE+'/manifest/'+KEY+'.manifest.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('manifest '+r.status);return r.json();}).then(function(manifest){
-    var deck=document.getElementById('tv-video-deck-a');if(!deck)throw new Error('deck missing');
-    var duration=Number(manifest.segment&&manifest.segment.duration_sec)||656.273;
-    var startEpoch=Number(manifest.segment&&manifest.segment.start_epoch_ms)||Date.parse('2026-12-17T13:04:00+01:00');
-    var rawOffset=(Date.now()-startEpoch)/1000;
-    var offset=((rawOffset%duration)+duration)%duration;
-    state.offset=offset;state.wallOffset=rawOffset;
-    var src=BASE+'/blocks/'+KEY+'.mp4';
-    var lastProgress=Date.now(),lastTime=offset;
-    deck.addEventListener('error',function(){fallback('video-error');});
-    deck.addEventListener('timeupdate',function(){if(Math.abs((deck.currentTime||0)-lastTime)>0.05){lastTime=deck.currentTime;lastProgress=Date.now();}updateCard(manifest,deck);});
-    deck.addEventListener('click',function(){deck.muted=false;deck.play().catch(function(){});});
-    function apply(){
-      if(state.fallback)return;
-      if(deck.currentSrc!==src&&deck.src!==src){deck.src=src;deck.load();}
-      var seek=function(){try{if(Math.abs((deck.currentTime||0)-offset)>1.5)deck.currentTime=offset;}catch(e){}deck.playbackRate=1;deck.play().then(function(){state.ready=true;updateCard(manifest,deck);}).catch(function(){deck.muted=true;deck.play().then(function(){state.ready=true;state.autoplayMuted=true;updateCard(manifest,deck);}).catch(function(e){fallback(e);});});};
-      if(deck.readyState>=1)seek();else deck.addEventListener('loadedmetadata',seek,{once:true});
-    }
-    apply();
-    setInterval(function(){
-      if(state.fallback)return;
-      if(deck.currentSrc!==src&&deck.src!==src){offset=deck.currentTime||offset;apply();return;}
-      updateCard(manifest,deck);
-      if(state.ready&&!deck.paused&&Date.now()-lastProgress>9000)fallback('stall-9s');
-    },1000);
-    setTimeout(function(){if(!state.ready)fallback('start-timeout');},12000);
-  }).catch(fallback);
+
+  var seg=segmentFor(new Date());
+  if(!seg){state.error='news-window';return;}
+  state.segment=seg.key;
+  try{if(!forced&&sessionStorage.getItem('c1-r2-fallback-'+seg.key)){state.error='fallback-session';return;}}catch(e){}
+
+  fetch(BASE+'/manifest/'+seg.key+'.manifest.json',{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('manifest '+r.status);return r.json();})
+    .then(function(manifest){
+      var deck=document.getElementById('tv-video-deck-a');
+      if(!deck)throw new Error('deck missing');
+      var duration=Number(manifest.segment&&manifest.segment.duration_sec)||0;
+      if(!duration)throw new Error('manifest duration missing');
+      var startEpoch=epochFor(seg.date,seg.startHour,seg.startMin);
+      var offset=(Date.now()-startEpoch)/1000;
+      if(offset<0||offset>=duration)throw new Error('outside segment');
+      state.active=true;state.offset=offset;
+      var src=BASE+'/blocks/'+seg.key+'.mp4';
+      var lastProgress=Date.now(),lastTime=offset;
+      deck.addEventListener('error',function(){if(state.active)fallback('video-error');});
+      deck.addEventListener('timeupdate',function(){
+        if(Math.abs((deck.currentTime||0)-lastTime)>0.05){lastTime=deck.currentTime;lastProgress=Date.now();}
+        updateCard(manifest,deck);
+      });
+      deck.addEventListener('click',function(){deck.muted=false;deck.play().catch(function(){});});
+      function apply(){
+        if(state.fallback)return;
+        if(deck.currentSrc!==src&&deck.src!==src){deck.src=src;deck.load();}
+        var seek=function(){
+          var target=(Date.now()-startEpoch)/1000;
+          try{if(Math.abs((deck.currentTime||0)-target)>1.5)deck.currentTime=target;}catch(e){}
+          deck.playbackRate=1;
+          deck.play().then(function(){state.ready=true;updateCard(manifest,deck);})
+            .catch(function(){deck.muted=true;deck.play()
+              .then(function(){state.ready=true;state.autoplayMuted=true;updateCard(manifest,deck);})
+              .catch(function(e){fallback(e);});});
+        };
+        if(deck.readyState>=1)seek();
+        else deck.addEventListener('loadedmetadata',seek,{once:true});
+      }
+      apply();
+      setInterval(function(){
+        if(state.fallback)return;
+        var nowOffset=(Date.now()-startEpoch)/1000;
+        if(nowOffset>=duration-0.4){location.reload();return;}
+        if(deck.currentSrc!==src&&deck.src!==src){apply();return;}
+        if(Math.abs((deck.currentTime||0)-nowOffset)>2.5){
+          try{deck.currentTime=nowOffset;}catch(e){}
+        }
+        updateCard(manifest,deck);
+        if(state.ready&&!deck.paused&&Date.now()-lastProgress>9000)fallback('stall-9s');
+      },1000);
+      setTimeout(function(){if(!state.ready)fallback('start-timeout');},12000);
+    })
+    .catch(function(e){
+      /* Hianyzo kesz szegmens nem hiba: normal adas marad. */
+      state.error=String(e&&e.message||e);
+      if(forced&&!/manifest 404/.test(state.error))fallback(e);
+    });
 })();
 </script>
 
