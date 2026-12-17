@@ -961,7 +961,7 @@ function maybeBlockSpot(now,cur,busy){
   duckForSpot(true);playSpotMotif(cur.key);
 }
 
-/* 20261217c: logo melletti/sarkaban levo blokkikonok eltavolitva
+/* 20261217d: logo melletti/sarkaban levo blokkikonok eltavolitva
    (pl. ejszakai hold). Bal felso watermark es blokkspot marad. */
 function updateBlockDecor(cur){
   document.querySelectorAll(".c1-block-decor").forEach(function(el){el.remove();});
@@ -1604,7 +1604,7 @@ function c1AudioDecoded(deck){
   return null;
 }
 function c1PreloadPolicy(remaining,slotRemaining,bufferedAhead,eco){
-  /* 20261217c: preload csak egeszseges aktiv pufferrel. Korabban a
+  /* 20261217d: preload csak egeszseges aktiv pufferrel. Korabban a
      veg elott 20 mp-pel pufferallapottol fuggetlenul indult, es a
      szolo klippel versenyzett savszelessegert -> akadas a klip vegen.
      Most: korai preload csak >=8 mp (eco >=6) pufferrel; keson is
@@ -1633,7 +1633,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261217c"
+  version:"20261217d"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
