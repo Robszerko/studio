@@ -195,11 +195,11 @@ function bootSync(){
     setTimeout(pollSettings,15000);
     /* Realtime szinkron: 1 mp-enkent, gyenge eszkozon 2 mp-enkent; csak
        valtozaskor rajzol ujra, rejtett fulon nem kerdez, visszatereskor azonnal. */
-    setInterval(pollSettings,document.body.classList.contains("c1-eco")?6000:3000);
+    setInterval(pollSettings,document.body.classList.contains("c1-eco")?8000:4000);
     document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")pollSettings();});
   }
 }
-function boot(){bootSync();apply();buildNewClock();raiseOsd();setInterval(function(){var ov=document.getElementById("tv-station-clock-overlay");if(ov&&ov.classList.contains("active")&&document.visibilityState==="visible")tickNewClock();},500);[300,1000,2500].forEach(function(t){setTimeout(function(){apply();raiseOsd();},t);});
+function boot(){bootSync();apply();buildNewClock();raiseOsd();setInterval(function(){var ov=document.getElementById("tv-station-clock-overlay");if(ov&&ov.classList.contains("active")&&document.visibilityState==="visible")tickNewClock();},1000);[300,1000,2500].forEach(function(t){setTimeout(function(){apply();raiseOsd();},t);});
   ["fullscreenchange","webkitfullscreenchange"].forEach(function(ev){document.addEventListener(ev,function(){raiseOsd();requestAnimationFrame(raiseOsd);setTimeout(raiseOsd,120);});});
   document.querySelectorAll(".tv-video-deck").forEach(function(deck){
     new MutationObserver(function(){if(document.fullscreenElement||document.webkitFullscreenElement)raiseOsd();})
@@ -217,7 +217,7 @@ var perfCss=document.createElement("style");perfCss.id="c1-perf-20261214h";perfC
 ".tv-cherry-track-card,.tv-epg-guide-banner,.tv-bottom-news-crawler,.c1-block-watermark,.c1-program-promo,.c1-block-spot{contain:layout paint}"+
 "body.c1-eco .stinger-logo,body.eco-lite-mode .stinger-logo{animation:none!important}"+
 "body.c1-eco .c1-spot-title,body.eco-lite-mode .c1-spot-title{text-shadow:none!important}"+
-"body.c1-eco .tv-cherry-track-card,body.eco-lite-mode .tv-cherry-track-card{box-shadow:none!important}";
+"body.c1-eco .tv-cherry-track-card,body.eco-lite-mode .tv-cherry-track-card{box-shadow:none!important}body.c1-eco *,body.eco-lite-mode *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}";
 document.head.appendChild(perfCss);
 window.CHERRY1_OVERLAY={apply:apply,applySettings:applySettings,pollSettings:pollSettings,version:"2026-12-14h-aidaily-perf"};
 })();
@@ -961,7 +961,7 @@ function maybeBlockSpot(now,cur,busy){
   duckForSpot(true);playSpotMotif(cur.key);
 }
 
-/* 20261217d: logo melletti/sarkaban levo blokkikonok eltavolitva
+/* 20261217e: logo melletti/sarkaban levo blokkikonok eltavolitva
    (pl. ejszakai hold). Bal felso watermark es blokkspot marad. */
 function updateBlockDecor(cur){
   document.querySelectorAll(".c1-block-decor").forEach(function(el){el.remove();});
@@ -1604,7 +1604,7 @@ function c1AudioDecoded(deck){
   return null;
 }
 function c1PreloadPolicy(remaining,slotRemaining,bufferedAhead,eco){
-  /* 20261217d: preload csak egeszseges aktiv pufferrel. Korabban a
+  /* 20261217e: preload csak egeszseges aktiv pufferrel. Korabban a
      veg elott 20 mp-pel pufferallapottol fuggetlenul indult, es a
      szolo klippel versenyzett savszelessegert -> akadas a klip vegen.
      Most: korai preload csak >=8 mp (eco >=6) pufferrel; keson is
@@ -1633,7 +1633,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261217d"
+  version:"20261217e"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
