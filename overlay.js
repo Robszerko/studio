@@ -1725,6 +1725,7 @@ var TRACKS=[{"t": "'Til Tuesday - Voices Carry", "u": "https://archive.org/downl
 var css=document.createElement("style");css.id="c1-waiting-20261217l";css.textContent=`
 .c1-waiting{position:absolute;inset:0;z-index:57;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4cqw;padding:3cqw;box-sizing:border-box;text-align:center;color:#fff;font-family:'Outfit',sans-serif;background:radial-gradient(120% 90% at 50% 0%,rgba(190,18,60,.55),rgba(30,4,22,.94) 55%,rgba(6,3,18,.98));opacity:0;visibility:hidden;transition:opacity .5s linear,visibility 0s linear .5s;contain:layout paint;pointer-events:none}
 .c1-waiting.c1-wait-on{opacity:1;visibility:visible;transition:opacity .5s linear}
+.c1-waiting.c1-wait-instant-off{transition:none!important;opacity:0!important;visibility:hidden!important}
 .c1-wait-logo{width:13cqw;min-width:90px;max-width:190px}
 .c1-wait-logo svg{width:100%;height:auto;display:block}
 .c1-wait-title{font:900 clamp(1.1rem,2.6cqw,2.6rem)/1.15 'Outfit',sans-serif;text-transform:uppercase;letter-spacing:1px;text-shadow:0 2px 16px rgba(0,0,0,.7)}
@@ -1747,6 +1748,7 @@ document.head.appendChild(css);
 var el=null,audio=null,on=false,cardIdx=0,cardTimer=null,fadeTimer=null;
 var waitMasterVol=0.9,waitMuted=false; /* 20261217r */
 var lastT=null,lastProgressAt=Date.now(),hintUntil=0,trackIdx=0,everPlayed=false,blackSince=0,lastNewsT=null;
+var bootAt=Date.now(),suppressUntil=0; /* 20261217s: belepeskor nem villan */
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 function host(){return document.querySelector(".tv-screen-wrapper");}
 function deck(){return document.getElementById("tv-video-deck-a");}
@@ -1818,8 +1820,10 @@ function playTrack(i){
   }catch(e){}
 }
 function setOn(v){
-  if(v===on)return;on=v;
+  if(v===on){if(!v&&el){el.classList.remove("c1-wait-on");el.classList.add("c1-wait-instant-off");}return;}
+  on=v;
   if(!ensure())return;
+  if(!on)el.classList.add("c1-wait-instant-off");else el.classList.remove("c1-wait-instant-off");
   el.classList.toggle("c1-wait-on",on);
   if(on){cardIdx=0;showCard();
     if(cardTimer)clearInterval(cardTimer);
@@ -1858,8 +1862,8 @@ function tick(){
   var frozenFor=now-lastProgressAt;
   if(on){
     if(progressing||newsProgressing||graphicsVisible)setOn(false);
-  }else if((blackSince&&now-blackSince>3000)||
-           (everPlayed&&!graphicsVisible&&(frozenFor>3000||(now<hintUntil&&frozenFor>1400)))){
+  }else if(now>=suppressUntil&&now-bootAt>7000&&((blackSince&&now-blackSince>3000)||
+           (everPlayed&&!graphicsVisible&&(frozenFor>3000||(now<hintUntil&&frozenFor>1400))))){
     setOn(true);
   }
   if(on&&el){var c=el.querySelector(".c1-wait-clock");
@@ -1868,7 +1872,8 @@ function tick(){
 }
 setInterval(tick,500);
 window.CHERRY1_WAITING={hint:function(){hintUntil=Date.now()+4000;},
-  isOn:function(){return on;},trackCount:TRACKS.length,version:"20261217r",
+  suppress:function(ms){suppressUntil=Date.now()+(ms||4000);blackSince=0;lastProgressAt=Date.now();setOn(false);},
+  isOn:function(){return on;},trackCount:TRACKS.length,version:"20261217s",
   setVolume:function(v,muted){waitMasterVol=Math.max(0,Math.min(1,Number(v)||0));waitMuted=Boolean(muted);
     if(audio){audio.muted=waitMuted;if(on)fadeAudio(waitMuted?0:0.55*waitMasterVol);}},
   _force:setOn};
