@@ -2631,6 +2631,11 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         const clip = schedule[idx];
         if (!clip || clip.isNews || clip.isSpecialLink || clip.isLiveStream) return 0;
         const slot = Number(clip.endSec || 0) - Number(clip.startSec || 0);
+        /* 20261217q: R2 szegmens hossza (pl. 3360 mp) SOHA nem kliphossz.
+           Aktiv R2 mellett a manifest a kanonikus, menetrend nem tolodik;
+           irreálisan eltero media-hossz (szegmens/film) szinten tilos. */
+        if (window.__c1R2State && window.__c1R2State.active) return 0;
+        if (!slot || exactSec > 900 || exactSec > slot * 2 + 120) return 0;
         /* Robi szabalya: faliora a valos klipveget latja masodpercre,
            ebbol 5 mp levonva adja a segue pontot: a kovetkezo klip a
            valos veg elott 5 mp-cel, elejetol indul. Menetrend-slot =
@@ -2672,25 +2677,14 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
                     break;
                 }
             }
-            const gap = blockEnd - Number(last.endSec);
-            if (gap >= 25) {
-                let best = null;
-                for (let j = 0; j < endIdx; j++) {
-                    const c = schedule[j];
-                    if (j === idx || c.isNews || c.isSpecialLink || c.isLiveStream) continue;
-                    if (clip.blockKey && c.blockKey && c.blockKey !== clip.blockKey) continue;
-                    const d = Number(c.duration) || 0;
-                    if (d >= 30 && (!best || Math.abs(d - gap) < Math.abs(Number(best.duration) - gap))) best = c;
-                }
-                if (best) {
-                    const fillDur = Math.min(Number(best.duration), gap);
-                    const fill = Object.assign({}, best, {
-                        id: String(best.id || 'fill') + '_realfill_' + blockEnd,
-                        startSec: Number(last.endSec), endSec: Number(last.endSec) + fillDur,
-                        duration: fillDur
-                    });
-                    delete fill.__c1RealDur;
-                    schedule.splice(endIdx, 0, fill);
+            /* 20261217q: korabbi realfill eltavolitasa ujraszamolas elott,
+               hogy ismetelt shift ne halmozzon fill-eket. Ismetlodo klip
+               fill-kent TILOS (Rober: ugyanaz a klip 3x az adaslancon);
+               res eseten a meglevo tartalek/varakozo logika ved, a
+               blokkhatar (hirado) valtozatlan marad. */
+            for (let j = endIdx - 1; j > idx; j--) {
+                if (String(schedule[j].id || '').includes('_realfill_')) {
+                    schedule.splice(j, 1); endIdx--;
                 }
             }
         }
@@ -7847,7 +7841,7 @@ var g=w.querySelector('.c1-seasonal-greeting');if(!g){g=document.createElement('
 document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList.toggle('active-toggle',b.getAttribute('data-seasonal-btn')===window.c1SeasonalTheme);});};
 </script>
 <script>
-/* 20261217p CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
+/* 20261217q CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
    azonnali visszaallas a normal falioras adasra. Hirado alatt nem aktiv. */
 (function(){
   var q=new URLSearchParams(location.search);
