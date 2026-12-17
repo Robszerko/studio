@@ -5,12 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="referrer" content="no-referrer-when-downgrade">
 <title>CHERRY1 MUSIC TELEVISION · Broadcast Studio</title>
+<script>/*20261217u lite-first: dontes meg CSS/parse elott, gyenge TV ne omoljon ossze*/
+(function(){try{var ua=navigator.userAgent||'',c=navigator.hardwareConcurrency||0,m=navigator.deviceMemory||0;
+var lite=/Android|SmartTV|BRAVIA|AFT|MiTV|Google TV/i.test(ua)||(c&&c<=4)||(m&&m<=3)||(navigator.connection&&navigator.connection.saveData)||matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(lite){document.documentElement.className+=' c1-lite';window.__c1Lite=true;}
+document.addEventListener('DOMContentLoaded',function(){if(window.__c1Lite&&document.body){document.body.classList.add('eco-lite-mode','c1-eco');}});
+}catch(e){}})();</script>
+<style>/*20261217u: nehez effektek ki lite-ban, csak opacity/transform*/
+html.c1-lite *,html.c1-lite *::before,html.c1-lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;will-change:auto!important}
+html.c1-lite .tv-ambient-blur-canvas,html.c1-lite .c1-seasonal-decor,html.c1-lite .tv-broadcast-stinger{display:none!important}
+html.c1-lite *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.18s!important}
+html.c1-lite .c1-news-ticker span,html.c1-lite .tv-bottom-news-crawler *{animation:none!important}
+html.c1-lite .tv-cherry-track-card{background:rgba(8,12,24,.96)!important}
+html.c1-lite .pro-rundown-row{content-visibility:auto;contain-intrinsic-size:auto 64px}
+html.c1-lite body{background:#030407!important}
+</style>
 <link rel="preconnect" href="https://archive.org">
 <link rel="preconnect" href="https://kepbenoszlop.androjid21.workers.dev" crossorigin>
 <link rel="dns-prefetch" href="https://ia800300.us.archive.org">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
     :root {
         --bg-dark: #05060a;
@@ -43,7 +55,7 @@
 
     body {
         background: radial-gradient(circle at 50% 0%, #170715 0%, var(--bg-dark) 80%);
-        font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         color: var(--text-main);
         min-height: 100vh;
         padding: 16px;
@@ -89,7 +101,7 @@
         user-select: none;
     }
     .c1-brand-title-text { display: flex; flex-direction: column; line-height: 1.05; }
-    .c1-brand-title-main { font-family: 'Outfit', sans-serif; font-size: 1.3rem; font-weight: 900; color: #fff; letter-spacing: 0.5px; }
+    .c1-brand-title-main { font-family: system-ui, sans-serif; font-size: 1.3rem; font-weight: 900; color: #fff; letter-spacing: 0.5px; }
     .c1-brand-title-main span { color: #ffffff; text-shadow: 0 0 10px #ff1155; }
     .c1-brand-title-sub { font-family: 'Space Mono', monospace; font-size: 0.60rem; font-weight: 800; letter-spacing: 3px; color: #cbd5e1; }
 
@@ -277,7 +289,7 @@
         background: rgba(10, 14, 26, 0.96); border: 0.25cqw solid var(--cherry-red); border-radius: 1.2cqw;
         box-shadow: 0 6px 30px rgba(0,0,0,0.9);
     }
-    .stinger-title { font-family: 'Outfit', sans-serif; font-size: clamp(1.2rem, 2.3cqw, 2.2rem); font-weight: 900; color: #fff; }
+    .stinger-title { font-family: system-ui, sans-serif; font-size: clamp(1.2rem, 2.3cqw, 2.2rem); font-weight: 900; color: #fff; }
     .stinger-title span { color: var(--cherry-red); }
     .stinger-sub { font-family: 'JetBrains Mono', monospace; font-size: clamp(0.68rem, 1.15cqw, 1.05rem); font-weight: 800; color: var(--accent-cyan); letter-spacing: 2px; text-transform: uppercase; }
 
@@ -303,7 +315,7 @@
         background: rgba(10, 14, 26, 0.75); border: 1.5px solid var(--cherry-red);
         padding: 5px 22px; border-radius: 25px; box-shadow: 0 0 20px rgba(255,17,85,0.4);
     }
-    .clock-title-text { font-family: 'Outfit', sans-serif; font-weight: 900; font-size: clamp(0.88rem, 1.25cqw, 1.15rem); color: #fff; }
+    .clock-title-text { font-family: system-ui, sans-serif; font-weight: 900; font-size: clamp(0.88rem, 1.25cqw, 1.15rem); color: #fff; }
     .clock-sub-text { font-family: 'JetBrains Mono', monospace; font-size: clamp(0.68rem, 0.95cqw, 0.88rem); font-weight: 800; color: var(--accent-cyan); }
 
     /* 📰 HÍREK RÖVIDEN MAGAZIN */
@@ -442,7 +454,7 @@
     .bnc-time { font-family: 'JetBrains Mono', monospace; font-size: clamp(0.60rem, 0.75cqw, 0.85rem); font-weight: 800; color: #cbd5e1; }
     
     .bnc-headline {
-        font-family: 'Outfit', sans-serif; font-size: clamp(0.88rem, 1.18cqw, 1.38rem);
+        font-family: system-ui, sans-serif; font-size: clamp(0.88rem, 1.18cqw, 1.38rem);
         font-weight: 900; color: #ffffff; line-height: 1.22; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         text-shadow: 0 2px 6px rgba(0,0,0,0.92);
     }
@@ -452,7 +464,7 @@
         -webkit-mask-image: linear-gradient(90deg, #000 95%, transparent 100%);
     }
     .bnc-desc-text {
-        font-family: 'Outfit', sans-serif; font-size: clamp(0.72rem, 0.92cqw, 1.08rem);
+        font-family: system-ui, sans-serif; font-size: clamp(0.72rem, 0.92cqw, 1.08rem);
         color: #f1f5f9; font-weight: 600; display: inline-block; will-change: transform;
         text-shadow: 0 2px 6px rgba(0,0,0,0.92);
     }
@@ -494,7 +506,7 @@
         text-shadow: 0 1px 4px rgba(0,0,0,0.95); display: block;
     }
     .wm-sub-live-badge {
-        font-family: 'Outfit', 'Space Mono', sans-serif; font-size: clamp(0.55rem, 0.74cqw, 0.84rem);
+        font-family: system-ui, 'Space Mono', sans-serif; font-size: clamp(0.55rem, 0.74cqw, 0.84rem);
         font-weight: 900; letter-spacing: 1.2px; color: #ffffff; background: #ff1155;
         border: 1.2px solid rgba(255, 255, 255, 0.85); padding: 0.12cqw 0.72cqw; border-radius: 0.35cqw;
         margin-top: 0.25cqw; box-shadow: 0 0 14px rgba(255, 17, 85, 0.90); display: none;
@@ -532,12 +544,12 @@
     }
     .c1-card-time { font-family: 'JetBrains Mono', monospace; font-size: clamp(0.54rem, 0.70cqw, 0.80rem); font-weight: 800; color: #facc15; display: none; }
     .c1-card-artist {
-        font-family: 'Outfit', sans-serif; font-size: clamp(1.05rem, 1.55cqw, 2.0rem); font-weight: 900; color: #ffffff;
+        font-family: system-ui, sans-serif; font-size: clamp(1.05rem, 1.55cqw, 2.0rem); font-weight: 900; color: #ffffff;
         line-height: 1.15; text-transform: uppercase; letter-spacing: 0.6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         text-shadow: 0 2px 10px rgba(0,0,0,0.85); transition: transform 0.28s ease, opacity 0.28s ease;
     }
     .c1-card-title {
-        font-family: 'Outfit', sans-serif; font-size: clamp(0.76rem, 1.05cqw, 1.28rem); font-weight: 500; color: #38bdf8;
+        font-family: system-ui, sans-serif; font-size: clamp(0.76rem, 1.05cqw, 1.28rem); font-weight: 500; color: #38bdf8;
         line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform 0.28s ease, opacity 0.28s ease;
     }
 
@@ -556,7 +568,7 @@
     .nmhh-ring.ring-yellow { border: calc(var(--rating-size-val, 3.9375cqw) * .14) solid #f2c200; }
     .nmhh-ring.ring-green { border: calc(var(--rating-size-val, 3.9375cqw) * .14) solid #58a618; }
     .nmhh-ring.ring-red { border: calc(var(--rating-size-val, 3.9375cqw) * .14) solid #ed1c24; }
-    .nmhh-number { font-family: 'Outfit', 'Arial Rounded MT Bold', Arial, sans-serif; font-weight: 800; font-size: calc(var(--rating-size-val, 3.9375cqw) * .42); line-height: 1; color: #ffffff; letter-spacing: -.02em; }
+    .nmhh-number { font-family: system-ui, 'Arial Rounded MT Bold', Arial, sans-serif; font-weight: 800; font-size: calc(var(--rating-size-val, 3.9375cqw) * .42); line-height: 1; color: #ffffff; letter-spacing: -.02em; }
 
     /* 🎛️ VEZÉRLŐPULT */
     .tv-controls-bar {
@@ -565,14 +577,14 @@
     }
     .btn-tv-primary {
         background: var(--cherry-red); color: #ffffff; border: none; padding: 11px 22px; border-radius: 12px;
-        font-family: 'Outfit', sans-serif; font-size: 0.90rem; font-weight: 800; cursor: pointer; transition: all 0.2s;
+        font-family: system-ui, sans-serif; font-size: 0.90rem; font-weight: 800; cursor: pointer; transition: all 0.2s;
         box-shadow: 0 4px 18px rgba(255,17,85,0.35);
     }
     .btn-tv-primary:hover { background: #ff2a6d; transform: translateY(-1px); }
 
     .btn-act {
         background: var(--card-sub); border: 1px solid var(--border); color: var(--text-main); padding: 7px 13px; border-radius: 8px;
-        font-family: 'Outfit', sans-serif; font-size: 0.80rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
+        font-family: system-ui, sans-serif; font-size: 0.80rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
         display: inline-flex; align-items: center; gap: 6px;
     }
     .btn-act:hover { border-color: var(--cherry-red); color: var(--cherry-red); }
@@ -731,7 +743,7 @@
         box-shadow: none;
         border-radius: 2px;
         padding: .18cqw .62cqw;
-        font-family: 'Outfit', sans-serif;
+        font-family: system-ui, sans-serif;
         letter-spacing: .7px;
     }
     .c1-card-artist {
@@ -919,7 +931,7 @@
     }
     .c1-card-time {
         display:none;
-        font:700 clamp(.52rem,.62cqw,.72rem)/1.1 'JetBrains Mono',monospace !important;
+        font:700 clamp(.52rem,.62cqw,.72rem)/1.1 monospace !important;
         color:#f8fafc !important;
         white-space:nowrap;
     }
@@ -1224,7 +1236,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
                 <div style="display:flex; align-items:center; gap:0.8cqw;">
                     <span class="epg-main-headline" id="epg-show-headline">Következik a következő 30 percben:</span>
                 </div>
-                <span style="font-family:'JetBrains Mono',monospace; font-size:clamp(0.70rem, 0.95cqw, 1.1rem); font-weight:900; color:#fff;" id="epg-current-clock">--:--:--</span>
+                <span style="font-family:monospace; font-size:clamp(0.70rem, 0.95cqw, 1.1rem); font-weight:900; color:#fff;" id="epg-current-clock">--:--:--</span>
             </div>
             <div class="epg-grid" id="epg-items-container"></div>
             <div class="epg-countdown-bar-wrap">
@@ -1325,7 +1337,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         </div>
 
         <div class="audio-monitor-box" title="Master Audio Peak Monitor">
-            <span style="font-family:'JetBrains Mono',monospace; font-size:0.68rem; color:var(--text-muted); font-weight:800;">VU:</span>
+            <span style="font-family:monospace; font-size:0.68rem; color:var(--text-muted); font-weight:800;">VU:</span>
             <div class="vu-led-bar-bg"><div class="vu-led-bar-fill" id="vu-led-fill"></div></div>
             <div class="limiter-active-dot" id="limiter-dot" title="Audio Active"></div>
         </div>
@@ -1333,7 +1345,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         <div style="display:flex; align-items:center; gap:8px;">
             <span>🔊</span>
             <input type="range" style="width:75px; accent-color:var(--cherry-red);" min="0" max="1" step="0.05" value="0.9" oninput="setTvVolume(this.value)">
-            <span id="tv-vol-text" style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:700;">90%</span>
+            <span id="tv-vol-text" style="font-family:monospace; font-size:0.75rem; font-weight:700;">90%</span>
         </div>
     </div>
 
@@ -1353,9 +1365,9 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
                 <div style="font-family:'Outfit',sans-serif; font-size:0.95rem; font-weight:900; color:var(--cherry-red); letter-spacing:0.5px;">
                     📋 BROADCAST MASTER ADÁSLÁNC: <span id="current-selected-day-label" style="color:#fff;">MA</span>
                 </div>
-                <span style="background:rgba(255,255,255,0.08); font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:800; padding:2px 8px; border-radius:6px;" id="rundown-count-badge">0 tétel</span>
-                <span style="background:rgba(56,189,248,0.15); color:var(--accent-cyan); font-family:'JetBrains Mono',monospace; font-size:0.70rem; font-weight:800; padding:2px 8px; border-radius:6px; border:1px solid rgba(56,189,248,0.3);" id="rundown-total-duration-badge">⏱️ 00:00:00</span>
-                <span style="background:rgba(16,185,129,0.15); color:var(--cherry-green); font-family:'JetBrains Mono',monospace; font-size:0.70rem; font-weight:800; padding:2px 8px; border-radius:6px;" id="rundown-sync-status">STÚDIÓ SZINKRON: ±0.0s</span>
+                <span style="background:rgba(255,255,255,0.08); font-family:monospace; font-size:0.75rem; font-weight:800; padding:2px 8px; border-radius:6px;" id="rundown-count-badge">0 tétel</span>
+                <span style="background:rgba(56,189,248,0.15); color:var(--accent-cyan); font-family:monospace; font-size:0.70rem; font-weight:800; padding:2px 8px; border-radius:6px; border:1px solid rgba(56,189,248,0.3);" id="rundown-total-duration-badge">⏱️ 00:00:00</span>
+                <span style="background:rgba(16,185,129,0.15); color:var(--cherry-green); font-family:monospace; font-size:0.70rem; font-weight:800; padding:2px 8px; border-radius:6px;" id="rundown-sync-status">STÚDIÓ SZINKRON: ±0.0s</span>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button class="btn-act" style="background:#ff1155; color:#fff; border:none; font-weight:900; box-shadow:0 0 15px rgba(255,17,85,0.4);" onclick="lockAndFreezeScheduleToCloud()">🔒 MŰSOR RÖGZÍTÉSE ÉS LEZÁRÁSA A FELHŐBEN</button>
@@ -1467,15 +1479,15 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     <div id="cue-exact-time-row" style="display:none; grid-template-columns: 1fr 1fr 1fr; gap:8px;">
         <div>
             <label style="font-size:0.62rem; color:var(--text-muted);">Óra:</label>
-            <input type="number" id="inp-cue-exact-h" min="0" max="23" value="15" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px; font-family:'JetBrains Mono',monospace;">
+            <input type="number" id="inp-cue-exact-h" min="0" max="23" value="15" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px; font-family:monospace;">
         </div>
         <div>
             <label style="font-size:0.62rem; color:var(--text-muted);">Perc:</label>
-            <input type="number" id="inp-cue-exact-m" min="0" max="59" value="30" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px; font-family:'JetBrains Mono',monospace;">
+            <input type="number" id="inp-cue-exact-m" min="0" max="59" value="30" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px; font-family:monospace;">
         </div>
         <div>
             <label style="font-size:0.62rem; color:var(--text-muted);">Másodperc:</label>
-            <input type="number" id="inp-cue-exact-s" min="0" max="59" value="0" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px; font-family:'JetBrains Mono',monospace;">
+            <input type="number" id="inp-cue-exact-s" min="0" max="59" value="0" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px; font-family:monospace;">
         </div>
     </div>
 
@@ -1508,7 +1520,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
 
     <div style="display:flex; flex-direction:column; gap:4px;">
         <label style="font-size:0.70rem; color:var(--text-muted); font-weight:700;">KÖZVETLEN VIDEÓ / HUGGINGFACE URL (AUTOMATIKUS CÍMKINYERÉSSEL):</label>
-        <input type="text" id="inp-ext-url" placeholder="https://huggingface.co/.../Balazs_Pali_-_Homok_Szerelem.mp4" style="background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:10px; font-family:'JetBrains Mono',monospace; font-size:0.78rem;" oninput="handleExternalUrlInput(this.value)">
+        <input type="text" id="inp-ext-url" placeholder="https://huggingface.co/.../Balazs_Pali_-_Homok_Szerelem.mp4" style="background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:10px; font-family:monospace; font-size:0.78rem;" oninput="handleExternalUrlInput(this.value)">
     </div>
 
     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
@@ -1518,7 +1530,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         </div>
         <div>
             <label style="font-size:0.65rem; color:var(--text-muted); font-weight:700;">HF USERNAME/REPO NÉV:</label>
-            <input type="text" id="inp-ext-hf-repo" placeholder="Pl. androjid21/klippek" value="androjid21/klippek" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:8px; font-family:'JetBrains Mono',monospace; font-size:0.75rem;">
+            <input type="text" id="inp-ext-hf-repo" placeholder="Pl. androjid21/klippek" value="androjid21/klippek" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:8px; font-family:monospace; font-size:0.75rem;">
         </div>
     </div>
 
@@ -1550,15 +1562,15 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         <label style="font-size:0.65rem; color:var(--text-muted); font-weight:700;">MŰSOR PONTOS HOSSZA (ÓRA : PERC : MP):</label>
         <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px;">
             <div>
-                <input type="number" id="inp-ext-dur-h" value="0" min="0" max="23" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px; font-family:'JetBrains Mono',monospace; font-size:0.80rem;">
+                <input type="number" id="inp-ext-dur-h" value="0" min="0" max="23" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px; font-family:monospace; font-size:0.80rem;">
                 <span style="font-size:0.55rem; color:var(--text-muted);">Óra</span>
             </div>
             <div>
-                <input type="number" id="inp-ext-dur-m" value="3" min="0" max="59" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px; font-family:'JetBrains Mono',monospace; font-size:0.80rem;">
+                <input type="number" id="inp-ext-dur-m" value="3" min="0" max="59" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px; font-family:monospace; font-size:0.80rem;">
                 <span style="font-size:0.55rem; color:var(--text-muted);">Perc</span>
             </div>
             <div>
-                <input type="number" id="inp-ext-dur-s" value="30" min="0" max="59" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px; font-family:'JetBrains Mono',monospace; font-size:0.80rem;">
+                <input type="number" id="inp-ext-dur-s" value="30" min="0" max="59" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:8px; padding:7px; font-family:monospace; font-size:0.80rem;">
                 <span style="font-size:0.55rem; color:var(--text-muted);">Másodperc</span>
             </div>
         </div>
@@ -1600,16 +1612,16 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
             <div>
                 <label style="font-size:0.62rem; color:var(--text-muted);">NAPPALI KEZDET:</label>
-                <input type="time" id="inp-news-start-time" value="06:00" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:'JetBrains Mono',monospace; font-size:0.75rem;">
+                <input type="time" id="inp-news-start-time" value="06:00" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:monospace; font-size:0.75rem;">
             </div>
             <div>
                 <label style="font-size:0.62rem; color:var(--text-muted);">NAPPALI VÉG:</label>
-                <input type="time" id="inp-news-end-time" value="23:00" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:'JetBrains Mono',monospace; font-size:0.75rem;">
+                <input type="time" id="inp-news-end-time" value="23:00" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:monospace; font-size:0.75rem;">
             </div>
         </div>
         <div>
             <label style="font-size:0.62rem; color:var(--text-muted);">NAPPALI HÁTTÉR VIDEÓ MP4 URL:</label>
-            <input type="text" id="inp-news-bg-url" placeholder="https://.../news_bg.mp4" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:'JetBrains Mono',monospace; font-size:0.72rem;">
+            <input type="text" id="inp-news-bg-url" placeholder="https://.../news_bg.mp4" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:monospace; font-size:0.72rem;">
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
             <button class="btn-act" id="btn-test-hourly-news" onclick="triggerHourlyNewsTest(false)" style="color:var(--accent-amber); border-color:var(--accent-amber); font-size:0.72rem; padding:6px 8px;">📰 Órás híradó teszt</button>
@@ -1618,7 +1630,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         <div style="font-size:0.66rem; color:var(--text-muted);">Teszt csak stúdió-előnézet: valódi legfrissebb adatokkal, grafikával és zenével, adásmenetet nem zavarja, viewerre nem megy ki. Újra kattintva leáll.</div>
         <div>
             <label style="font-size:0.62rem; color:var(--text-muted);">ÉJFÉLI HÁTTÉR VIDEÓ MP4 URL:</label>
-            <input type="text" id="inp-midnight-bg-url" placeholder="https://.../midnight_bg.mp4" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:'JetBrains Mono',monospace; font-size:0.72rem;">
+            <input type="text" id="inp-midnight-bg-url" placeholder="https://.../midnight_bg.mp4" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:monospace; font-size:0.72rem;">
         </div>
     </div>
 
@@ -1644,11 +1656,11 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;" id="rating-time-window-inputs">
             <div>
                 <label style="font-size:0.62rem; color:var(--text-muted);">MEGJELENÉS KEZDETE:</label>
-                <input type="time" id="inp-rating-start-time" value="00:00" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:'JetBrains Mono',monospace; font-size:0.75rem;">
+                <input type="time" id="inp-rating-start-time" value="00:00" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:monospace; font-size:0.75rem;">
             </div>
             <div>
                 <label style="font-size:0.62rem; color:var(--text-muted);">MEGJELENÉS VÉGE:</label>
-                <input type="time" id="inp-rating-end-time" value="23:59" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:'JetBrains Mono',monospace; font-size:0.75rem;">
+                <input type="time" id="inp-rating-end-time" value="23:59" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:monospace; font-size:0.75rem;">
             </div>
         </div>
         <label style="font-size:0.65rem; color:var(--text-muted); display:flex; justify-content:space-between;">Alulról: <strong id="lbl-pos-bottom" style="color:#fff;">3.9375 cqw</strong></label>
@@ -2719,7 +2731,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function playMediaSource(deckElement, streamUrl, offsetSec = 0, isLive = false) {
-        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217t manifest kanonikus: fo motor nem nyul a deckhez */
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217u manifest kanonikus: fo motor nem nyul a deckhez */
         try { deckElement.__c1ClipUrl = streamUrl; } catch(e) {}
         const isDeckA = (deckElement === deckA);
         const nowMs = Date.now();
@@ -3003,7 +3015,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
 
     /* 🍒 TISZTÍTOTT LOWER-THIRD ZENEKÁRTYA */
     function setCherryTrackCard(badgeText, rawTitle, timeStr = null, isFlip = false, meta = null) {
-        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217t: manifest kanonikus */
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217u: manifest kanonikus */
         const parsed = parseArtistAndTitle(rawTitle);
         if (c1CardTag) {
             c1CardTag.textContent = badgeText;
@@ -3060,7 +3072,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function showCherryTrackCard() {
-        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217t: manifest kanonikus */
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217u: manifest kanonikus */
         if (!cherryTrackCard || !canShowLowerThird()) return;
         endBottomNewsCrawler();
         if (tvEpgGuideBanner) tvEpgGuideBanner.classList.remove('comb-in');
@@ -3069,7 +3081,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function hideCherryTrackCard() {
-        if (window.__c1R2State && window.__c1R2State.active) { isTrackCardOpen = false; return; } /* 20261217t: manifest kartya marad, flag torlodik (promo indulhat) */
+        if (window.__c1R2State && window.__c1R2State.active) { isTrackCardOpen = false; return; } /* 20261217u: manifest kartya marad, flag torlodik (promo indulhat) */
         if (!cherryTrackCard) return;
         isTrackCardOpen = false;
         cherryTrackCard.classList.remove('card-active');
@@ -3462,7 +3474,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function preloadDeckForClip(deckElement, clip) {
-        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217t manifest kanonikus: fo motor nem nyul a deckhez */
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217u manifest kanonikus: fo motor nem nyul a deckhez */
         if (!clip || clip.isNews || clip.isSpecialLink || clip.isLiveStream) return false;
         c1WarmNextSource(getCanonicalStreamUrl(clip.filename, clip.url));
         c1SetPreloadState('empty'); return false;
@@ -3668,7 +3680,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             } };
         incomingDeck.addEventListener('playing', onIncomingPlaying);
         incomingDeck.addEventListener('error', onIncomingError);
-        c1Transition.interval = setInterval(c1TransitionTick, 200);
+        c1Transition.interval = setInterval(c1TransitionTick, 250);
         c1Transition.watchdog = setTimeout(c1TransitionTick, 3000);
         incomingDeck.volume = 0; incomingDeck.__c1EarlyFadeRate = 1; try { incomingDeck.playbackRate = 1; } catch(e) {} /* rovid hangfade, egy deck */
         playMediaSource(incomingDeck, nextSrc, joinOffsetSec, Boolean(newClip.isLiveStream));
@@ -3740,11 +3752,11 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     setInterval(runBroadcastHealthCheck, 1000);
-    setInterval(checkClipStalls, 250); /* gyors akadas-eszleles, olcso mintavetel */
+    setInterval(checkClipStalls, 1000); /* gyors akadas-eszleles, olcso mintavetel */
 
     /* 📺 EPG SÁV — a kijelzett pillanattól számított pontos 30 perces ablak */
     function showUpcomingEpgGuide() {
-        /* 20261217t: promo kanonikus forrasa R2 alatt a manifest (tenyleges
+        /* 20261217u: promo kanonikus forrasa R2 alatt a manifest (tenyleges
            adasba kerulesi idopont = szegmenskezdet + output_start_sec),
            kulonben a menetrend. Tetelenkent: 'Mikor kerul adasba:' ido,
            felette eloado, kulon sorban alatta a dal pontos cime. */
@@ -4110,7 +4122,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             if (newsBgVideo) c1NewsAudioApplyVolumes();
         });
         if (c1NewsAudioTimer) clearInterval(c1NewsAudioTimer);
-        c1NewsAudioTimer = setInterval(c1NewsAudioTick, 250);
+        c1NewsAudioTimer = setInterval(c1NewsAudioTick, 500);
         c1NewsAudioTick();
     }
 
@@ -4971,7 +4983,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             }
         }
         if (isTvBroadcasting && curClip) {
-            /* 20261217t: aktiv R2 mellett a progress a manifest kliphatarai
+            /* 20261217u: aktiv R2 mellett a progress a manifest kliphatarai
                szerint megy (a regi currentClipIndex elavult lehet). */
             const r2p = (window.__c1R2State && window.__c1R2State.active) ? window.__c1R2State : null;
             const elSec = r2p ? Math.max(0, r2p.clipPosSec || 0) : Math.max(0, curSec - curClip.startSec);
@@ -5738,7 +5750,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
                     <td style="padding:8px;"><strong>${escapeHtml(item.title)}</strong></td>
                     <td style="padding:8px;"><span style="color:${typeColor}; font-weight:800;">${typeLabel}</span></td>
                     <td style="padding:8px;"><span style="color:#facc15; font-weight:800;">🟡 ${escapeHtml(dispItem.rating || '12')}</span></td>
-                    <td style="padding:8px; font-family:'JetBrains Mono',monospace;">${durStr}</td>
+                    <td style="padding:8px; font-family:monospace;">${durStr}</td>
                     <td style="padding:8px; display:flex; gap:6px; justify-content:flex-end;">
                         <button class="btn-act" style="color:var(--accent-cyan); font-weight:800;" onclick="quickCueItemToRundown('${item.id}')">📥 Adásba</button>
                         <button class="btn-act" style="color:var(--accent-amber);" onclick="openExternalLinkModal(${JSON.stringify(item).replace(/"/g, '&quot;')})">✏️</button>
@@ -6342,7 +6354,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             blockPickStats[genBlock.key][tierLabel] = (blockPickStats[genBlock.key][tierLabel] || 0) + 1;
             // Aznap ismetles csak akkor lehet, ha a teljes keszlet mar lement aznap.
             let candidates = sourcePool.filter(clip => !clip._identityKeys.some(k => usedTodayKeys.has(k)));
-            /* 20261217t: ha a blokk sajat keszlete kimerult aznap, eloszor
+            /* 20261217u: ha a blokk sajat keszlete kimerult aznap, eloszor
                mas keszletek meg aznap nem jatszott klipjei jonnek (least-
                recently-played pontozassal), ismetles csak vegso esetben. */
             if (candidates.length === 0) {
@@ -6589,7 +6601,10 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             const it = sched[i];
             return it && !it.isNews && Number(it.startSec) >= r2SegStart - 1 && Number(it.startSec) < r2SegEnd;
         }) : [];
-        container.innerHTML = sched.map((item, idx) => {
+        const c1LiteWin = (window.__c1Lite && selectedDayIndex === 0);
+        const c1CurIdx = Math.max(0, sched.findIndex(it => it && curSecToday >= Number(it.startSec||0) && curSecToday < Number(it.endSec||0)));
+        const c1View = c1LiteWin ? sched.map((item, idx) => ({item, idx})).filter(x => x.idx >= c1CurIdx - 5 && x.idx <= c1CurIdx + 60) : sched.map((item, idx) => ({item, idx}));
+        container.innerHTML = c1View.map(({item, idx}) => {
             const r2Pos = r2s ? r2Idxs.indexOf(idx) : -1;
             const r2Clip = (r2s && r2Pos >= 0) ? (r2s.manifest.clips || [])[r2Pos] : null;
             const dispItem = r2Clip ? Object.assign({}, item, {
@@ -6667,9 +6682,9 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
                         </span>
                     </div>
                     <div>
-                        <span style="font-family:'JetBrains Mono',monospace; font-weight:800; color:#facc15; font-size:0.75rem;">🟡 ${escapeHtml(item.rating || '12')}</span>
+                        <span style="font-family:monospace; font-weight:800; color:#facc15; font-size:0.75rem;">🟡 ${escapeHtml(item.rating || '12')}</span>
                     </div>
-                    <div style="font-family:'JetBrains Mono',monospace; color:#cbd5e1; font-weight:800;">
+                    <div style="font-family:monospace; color:#cbd5e1; font-weight:800;">
                         ${durM}:${String(durS).padStart(2,'0')}${isCurrentOnAir ? '<div class="c1-live-tc" style="color:#ff8fa5;font-size:0.68rem;">0:00 / ' + durM + ':' + String(durS).padStart(2,'0') + '</div>' : ''}
                     </div>
 <div style="display:flex; justify-content:flex-end; gap:6px;">
@@ -6686,7 +6701,7 @@ ${isCurrentOnAir ? `<div class="pro-progress-rail"><div class="pro-progress-bar"
         const activeRow = document.getElementById('rundown-row-active');
         if (activeRow && container) {
             const targetScroll = activeRow.offsetTop - (container.clientHeight / 2) + (activeRow.clientHeight / 2);
-            container.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
+            container.scrollTo({ top: Math.max(0, targetScroll), behavior: window.__c1Lite ? 'auto' : 'smooth' });
         }
     }, 100);
 }
@@ -7859,7 +7874,7 @@ var CHERRY1_STALL_GUARD={
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
-<script async src="overlay.js?v=20261217t"></script>
+<script async src="overlay.js?v=20261217u"></script>
 
 
 <style>
@@ -7890,7 +7905,7 @@ linear-gradient(100deg,rgba(36,10,38,.97),rgba(10,12,28,.96) 55%,rgba(44,12,36,.
 .c1-card-artist,.c1-card-title{white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
 </style>
 <script>
-(function(){function fit(el,maxPx){if(!el)return;el.style.setProperty('font-size',maxPx+'px','important');var guard=0;while(el.scrollWidth>el.clientWidth&&maxPx>8&&guard<80){maxPx-=1;el.style.setProperty('font-size',maxPx+'px','important');guard++;}}
+(function(){function fit(el,maxPx){if(!el)return;el.style.setProperty('font-size',maxPx+'px','important');var guard=0;while(el.scrollWidth>el.clientWidth&&maxPx>8&&guard<24){maxPx-=1;el.style.setProperty('font-size',maxPx+'px','important');guard++;}}
 var lastKey='';
 function run(){var c=document.getElementById('tv-cherry-track-card');if(!c||!c.classList.contains('card-active')){lastKey='';return;}
 var a=c.querySelector('.c1-card-artist'),t=c.querySelector('.c1-card-title');
@@ -7898,7 +7913,7 @@ var w=c.clientWidth||800;
 var key=w+'|'+(a?a.textContent:'')+'|'+(t?t.textContent:'');
 if(key===lastKey)return;lastKey=key;
 fit(a,Math.max(13,Math.min(22,Math.round(w*0.0135))));fit(t,Math.max(16,Math.min(40,Math.round(w*0.024))));}
-setInterval(run,700);})();
+setInterval(run,2000);})();
 </script>
 
 <style>
@@ -7926,7 +7941,7 @@ var g=w.querySelector('.c1-seasonal-greeting');if(!g){g=document.createElement('
 document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList.toggle('active-toggle',b.getAttribute('data-seasonal-btn')===window.c1SeasonalTheme);});};
 </script>
 <script>
-/* 20261217t CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
+/* 20261217u CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
    azonnali visszaallas a normal falioras adasra. Hirado alatt nem aktiv. */
 (function(){
   var q=new URLSearchParams(location.search);
@@ -7982,7 +7997,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
   }
   function splitTitle(t){var i=String(t||'').indexOf(' - ');return i>0?[t.slice(0,i),t.slice(i+3)]:['CHERRY1',t||''];}
   function fmtMS(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
-  /* 20261217t: konnyu adaslanac-szinkron klipvaltaskor. Korabban minden
+  /* 20261217u: konnyu adaslanac-szinkron klipvaltaskor. Korabban minden
      klipvaltas teljes rundown-ujraepitest inditott (~400 sor innerHTML +
      smooth scroll), ami gyenge TV-n akadas/varakozo kepet es hangkiesest
      okozott, pedig az R2 szegmens egybefuzott. Most csak az ON AIR/NEXT
@@ -8027,7 +8042,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       try{list.scrollTo({top:Math.max(0,target),behavior:'smooth'});}catch(e){}
     }
   }
-  /* 20261217t: progress-sav + idoallapot az aktiv sorban es a dalkartyan,
+  /* 20261217u: progress-sav + idoallapot az aktiv sorban es a dalkartyan,
      csak szazalekvaltozasnal ir DOM-ot (olcsó gyenge TV-n is). */
   function updateProgressDom(clip){
     var pct=Math.round((state.clipProgress||0)*100);
@@ -8069,7 +8084,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
        ON AIR/NEXT es idok ezeket kovetik, nem a regi menetrendet. */
     var changed = clipIdx!==state.clipIndex;
     state.clip=clip.title;state.clipIndex=clipIdx;
-    /* 20261217t: klipen beluli pozicio/progress a manifest hatarai alapjan */
+    /* 20261217u: klipen beluli pozicio/progress a manifest hatarai alapjan */
     var clipStart=clip.output_start_sec,clipEnd=(clip.card_end_sec||clip.output_end_sec);
     state.clipPosSec=Math.max(0,t-clipStart);
     state.clipDurSec=Math.max(1,clipEnd-clipStart);
@@ -8084,7 +8099,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
     else{var ar=document.getElementById('rundown-row-active');
       if(!ar||Number(ar.getAttribute('data-r2pos'))!==clipIdx)syncRundownRows(clipIdx);}
     updateProgressDom(clip);
-    /* 20261217t: egyetlen kanonikus forras: manifest kliphatar +
+    /* 20261217u: egyetlen kanonikus forras: manifest kliphatar +
        tenyleges videopozicio. A kartya csak klipvaltaskor ir DOM-ot,
        az evszam az overlay arany spanbe kerul (nem duplazodik). */
     if(changed){
@@ -8148,7 +8163,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         revealDeck();
         var srcChanged=(deck.currentSrc!==src&&deck.src!==src);
         if(srcChanged){deck.src=src;deck.load();}
-        /* 20261217t: frissites/belepes kanonikus manifest-offsetre seekel,
+        /* 20261217u: frissites/belepes kanonikus manifest-offsetre seekel,
            play CSAK seeked/bizonyitott pozicio utan. Korabban regi media
            readyState-je miatt a seek meg a load elott tortent, a load
            nullazta, es a klip elolrol indult falioras pozicio helyett. */
@@ -8237,7 +8252,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
           try{deck.currentTime=nowOffset;}catch(e){}
         }
         updateCard(manifest,deck);
-        /* 20261217t: hangallapot-orseg. Osszefuzott szegmensben klipvaltasnal
+        /* 20261217u: hangallapot-orseg. Osszefuzott szegmensben klipvaltasnal
            nincs betoltes; ha a fo motor ducking/spot miatt lenemitotta vagy
            nullazta a decket, azonnal visszaallitjuk a master hangot
            (felhasznaloi nemitas tiszteletben tartva). */

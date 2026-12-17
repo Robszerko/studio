@@ -201,7 +201,7 @@ function bootSync(){
     setTimeout(pollSettings,15000);
     /* Realtime szinkron: 1 mp-enkent, gyenge eszkozon 2 mp-enkent; csak
        valtozaskor rajzol ujra, rejtett fulon nem kerdez, visszatereskor azonnal. */
-    setInterval(pollSettings,document.body.classList.contains("c1-eco")?3000:2000);
+    setInterval(pollSettings,(window.__c1Lite||document.body.classList.contains("c1-eco"))?3000:2000);
     document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")pollSettings();});
   }
 }
@@ -1142,7 +1142,7 @@ function updatePromoCountdown(){
   if(el.textContent!==txt)el.textContent=txt;
 }
 function boot(){ensureEls();tick();setInterval(tick,1000);
-  setInterval(function(){if(promoOn&&window.__c1PromoBoundaryAt)updatePromoCountdown();},100);}
+  setInterval(function(){if(promoOn&&window.__c1PromoBoundaryAt)updatePromoCountdown();},500);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 
 /* ===== AKADASVEDELEM (stall guard) — kozos studio + cherry1music =====
@@ -1879,7 +1879,7 @@ function tick(){
     if(c){var n=new Date();c.textContent=String(n.getHours()).padStart(2,"0")+":"+
       String(n.getMinutes()).padStart(2,"0")+":"+String(n.getSeconds()).padStart(2,"0");}}
 }
-setInterval(tick,500);
+setInterval(tick,1000);
 window.CHERRY1_WAITING={hint:function(){hintUntil=Date.now()+4000;},
   suppress:function(ms){suppressUntil=Date.now()+(ms||4000);blackSince=0;lastProgressAt=Date.now();setOn(false);},
   isOn:function(){return on;},trackCount:TRACKS.length,version:"20261217t",
@@ -1932,7 +1932,7 @@ var css=document.createElement("style");css.id="c1-news-20261217l";css.textConte
 ".c1-news-ticker span{display:inline-block;padding-left:100%;animation:c1NewsTicker 55s linear infinite;will-change:transform;backface-visibility:hidden}",
 "@keyframes c1NewsTicker{from{transform:translate3d(0,0,0)}to{transform:translate3d(-100%,0,0)}}",
 ".tv-hourly-news-magazine:not(.active) .c1-news-ticker span{animation-play-state:paused}",
-"body.eco-lite-mode .c1-news-ticker span,body.c1-eco .c1-news-ticker span{animation:none;padding-left:0;display:block;overflow:hidden;text-overflow:ellipsis;will-change:auto}",
+"html.c1-lite .c1-news-ticker span,body.eco-lite-mode .c1-news-ticker span,body.c1-eco .c1-news-ticker span{animation:none;padding-left:0;display:block;overflow:hidden;text-overflow:ellipsis;will-change:auto}",
 ".c1-news-progress{height:.32cqw;background:rgba(255,255,255,.22);border-radius:1cqw;overflow:hidden;margin-top:.5cqw}",
 ".c1-news-progress i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff1155,#f59e0b);transform:scaleX(0);transform-origin:left;transition:transform 1s linear;will-change:transform}",
 
