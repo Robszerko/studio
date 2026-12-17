@@ -129,6 +129,13 @@ function applySettings(st){
     if(st.logo_pos_t)c.style.setProperty("--logo-top-val",st.logo_pos_t+"cqw");
     if(st.logo_pos_side)c.style.setProperty("--logo-side-val",st.logo_pos_side+"cqw");
     if(st.logo_scale)c.style.setProperty("--logo-scale-val",String(st.logo_scale/100));
+    /* Korhatarkarika: csak uj, Robi altal allitott ertek (rating_pos_custom)
+       ervenyes; regi felho-ertek helyett hivatalos NMHH alap marad. */
+    var rp=st.rating_pos_custom===true?st:{rating_pos_b:"3.9375",rating_pos_r:"10.125",rating_pos_s:"3.9375"};
+    var clamp=function(v,lo,hi,d){var n=parseFloat(v);return Number.isFinite(n)?Math.min(hi,Math.max(lo,n)):d;};
+    c.style.setProperty("--rating-bottom-val",clamp(rp.rating_pos_b,.5,15,3.9375)+"cqw");
+    c.style.setProperty("--rating-right-val",clamp(rp.rating_pos_r,.5,15,10.125)+"cqw");
+    c.style.setProperty("--rating-size-val",clamp(rp.rating_pos_s,2,8,3.9375)+"cqw");
 
 
   }
@@ -194,7 +201,7 @@ function bootSync(){
     setTimeout(pollSettings,15000);
     /* Realtime szinkron: 1 mp-enkent, gyenge eszkozon 2 mp-enkent; csak
        valtozaskor rajzol ujra, rejtett fulon nem kerdez, visszatereskor azonnal. */
-    setInterval(pollSettings,document.body.classList.contains("c1-eco")?8000:4000);
+    setInterval(pollSettings,document.body.classList.contains("c1-eco")?3000:2000);
     document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")pollSettings();});
   }
 }
@@ -655,12 +662,12 @@ html body .tv-screen-wrapper .tv-cherry-track-card .c1-card-realtime{font-size:c
 /* NMHH eredeti korhatarkarika: atmero/also tav 7% kepmagassag,
    oldal tav 18% kepmagassag (16:9-ben cqw-ra szamolva), gyuru 12%,
    szam 38%, 60% attetszoseg, hivatalos szinek, Vogue jelleg. */
-html body .tv-screen-wrapper .tv-age-rating-container{bottom:3.9375cqw!important;right:10.125cqw!important;transform:none!important;transition:opacity .4s ease!important}
+html body .tv-screen-wrapper .tv-age-rating-container{bottom:var(--rating-bottom-val,3.9375cqw)!important;right:var(--rating-right-val,10.125cqw)!important;transform:none!important;transition:opacity .4s ease!important}
 html body .tv-screen-wrapper .tv-age-rating-container.rating-visible{opacity:.6!important;transform:none!important}
-html body .tv-screen-wrapper .nmhh-ring{width:3.9375cqw!important;height:3.9375cqw!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;border-radius:50%!important;background:transparent!important;display:flex!important;align-items:center!important;justify-content:center!important}
-html body .tv-screen-wrapper .nmhh-ring.ring-yellow{border:.4725cqw solid rgb(230,200,50)!important}
-html body .tv-screen-wrapper .nmhh-ring.ring-red{border:.4725cqw solid rgb(255,50,50)!important}
-html body .tv-screen-wrapper .nmhh-number{font-family:Vogue,Didot,'Bodoni MT','Playfair Display',Georgia,serif!important;font-weight:400!important;font-size:1.496cqw!important;line-height:1!important;color:rgb(200,200,200)!important}
+html body .tv-screen-wrapper .nmhh-ring{width:var(--rating-size-val,3.9375cqw)!important;height:var(--rating-size-val,3.9375cqw)!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;border-radius:50%!important;background:transparent!important;display:flex!important;align-items:center!important;justify-content:center!important}
+html body .tv-screen-wrapper .nmhh-ring.ring-yellow{border:calc(var(--rating-size-val,3.9375cqw)*.12) solid rgb(230,200,50)!important}
+html body .tv-screen-wrapper .nmhh-ring.ring-red{border:calc(var(--rating-size-val,3.9375cqw)*.12) solid rgb(255,50,50)!important}
+html body .tv-screen-wrapper .nmhh-number{font-family:Vogue,Didot,'Bodoni MT','Playfair Display',Georgia,serif!important;font-weight:400!important;font-size:calc(var(--rating-size-val,3.9375cqw)*.38)!important;line-height:1!important;color:rgb(200,200,200)!important}
 `;
 document.head.appendChild(css);
 function buildCleanClock(){
@@ -969,7 +976,7 @@ function maybeBlockSpot(now,cur,busy){
   duckForSpot(true);playSpotMotif(cur.key);
 }
 
-/* 20261217f: logo melletti/sarkaban levo blokkikonok eltavolitva
+/* 20261217g: logo melletti/sarkaban levo blokkikonok eltavolitva
    (pl. ejszakai hold). Bal felso watermark es blokkspot marad. */
 function updateBlockDecor(cur){
   document.querySelectorAll(".c1-block-decor").forEach(function(el){el.remove();});
@@ -1613,7 +1620,7 @@ function c1AudioDecoded(deck){
   return null;
 }
 function c1PreloadPolicy(remaining,slotRemaining,bufferedAhead,eco){
-  /* 20261217f: preload csak egeszseges aktiv pufferrel. Korabban a
+  /* 20261217g: preload csak egeszseges aktiv pufferrel. Korabban a
      veg elott 20 mp-pel pufferallapottol fuggetlenul indult, es a
      szolo klippel versenyzett savszelessegert -> akadas a klip vegen.
      Most: korai preload csak >=8 mp (eco >=6) pufferrel; keson is
@@ -1642,7 +1649,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261217f"
+  version:"20261217g"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
@@ -1650,3 +1657,44 @@ window.CHERRY1_PROGRAM={blocks:BLOCKS,blockAtHour:blockAtHour,nextBlocks:nextBlo
   setCardYear:setCardYear,getWeatherStories:getWeatherStories,
   buildInfoStories:buildInfoStories,version:"2026-12-15-hirkapcsolo"};
 })();
+
+/* ===== 20261217g: kompakt Kovetkezik-30-perc panel + felirat =====
+   Bal also sarokpanel a dalkartya folott: fel szelesseg, negyed
+   magassag korul, logo (jobb fent), vizjel (bal fent), NMHH karika
+   (jobb lent) es dalkartya (lent kozep) nem utkozik vele. */
+(function(){
+"use strict";
+var css=document.createElement("style");css.id="c1-epg-compact-20261217g";css.textContent=`
+html body .tv-screen-wrapper .tv-epg-guide-banner{left:2.2cqw!important;right:auto!important;bottom:12.5cqw!important;width:44cqw!important;max-width:44cqw!important;padding:.65cqw .9cqw .7cqw!important;border-radius:1cqw!important;gap:.5cqw!important;background:linear-gradient(120deg,rgba(24,4,14,.92),rgba(10,10,28,.90) 60%,rgba(40,8,20,.92))!important;box-shadow:0 8px 26px rgba(0,0,0,.65)!important;backdrop-filter:none!important}
+html body .tv-screen-wrapper .tv-epg-guide-banner .epg-top-bar{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:.8cqw!important;padding-bottom:.45cqw!important;border-bottom:1px solid rgba(243,210,122,.35)!important}
+html body .tv-screen-wrapper .tv-epg-guide-banner .epg-header-tag,
+html body .tv-screen-wrapper .tv-epg-guide-banner .c1-epg-emblem,
+html body .tv-screen-wrapper .tv-epg-guide-banner .c1-epg-notes{display:none!important}
+html body .tv-screen-wrapper .tv-epg-guide-banner .epg-main-headline{font:900 clamp(.72rem,1.02cqw,1.05rem)/1.2 'Outfit',sans-serif!important;color:#f3d27a!important;letter-spacing:.2px!important;white-space:normal!important}
+html body .tv-screen-wrapper .tv-epg-guide-banner #epg-current-clock{font:800 clamp(.6rem,.78cqw,.85rem)/1.2 'JetBrains Mono',monospace!important;color:rgba(255,255,255,.85)!important;flex:0 0 auto!important}
+html body .tv-screen-wrapper .tv-epg-guide-banner .epg-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.45cqw!important}
+html body .tv-screen-wrapper .tv-epg-guide-banner .epg-item{display:flex!important;flex-direction:row!important;align-items:baseline!important;padding:.34cqw .55cqw!important;border-radius:.65cqw!important;gap:.45cqw!important;min-width:0!important;overflow:hidden!important}
+html body .tv-screen-wrapper .tv-epg-guide-banner .epg-time{font-size:clamp(.56rem,.7cqw,.78rem)!important}
+html body .tv-screen-wrapper .tv-epg-guide-banner .epg-artist{font-size:clamp(.58rem,.82cqw,.92rem)!important;line-height:1.2!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;flex:0 1 auto!important;min-width:0!important}
+html body .tv-screen-wrapper .tv-epg-guide-banner .epg-title{font-size:clamp(.54rem,.76cqw,.85rem)!important;line-height:1.2!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;flex:1 1 auto!important;min-width:0!important}
+html body .tv-screen-wrapper .tv-epg-guide-banner .epg-countdown-bar-wrap{height:3px!important;margin-top:.15cqw!important}
+@media(max-width:760px){
+ html body .tv-screen-wrapper .tv-epg-guide-banner{left:3cqw!important;bottom:17cqw!important;width:74cqw!important;max-width:74cqw!important;padding:.8cqw 1cqw!important}
+ html body .tv-screen-wrapper .tv-epg-guide-banner .epg-main-headline{font-size:clamp(.72rem,3cqw,.95rem)!important}
+ html body .tv-screen-wrapper .tv-epg-guide-banner .epg-artist{font-size:clamp(.62rem,2.6cqw,.85rem)!important}
+ html body .tv-screen-wrapper .tv-epg-guide-banner .epg-title{font-size:clamp(.58rem,2.4cqw,.8rem)!important}
+}`;
+document.head.appendChild(css);
+function fixHeadline(){
+  var b=document.getElementById("tv-epg-guide-banner");if(!b)return;
+  var h=b.querySelector(".epg-main-headline");
+  if(h&&h.textContent!=="Következik a következő 30 percben:")h.textContent="Következik a következő 30 percben:";
+  var tag=b.querySelector(".epg-header-tag");if(tag)tag.remove();
+}
+function boot(){fixHeadline();[400,1200,3000].forEach(function(ms){setTimeout(fixHeadline,ms);});
+  var b=document.getElementById("tv-epg-guide-banner");
+  if(b)new MutationObserver(fixHeadline).observe(b,{childList:true,subtree:true,characterData:true});}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+window.CHERRY1_EPG_COMPACT={fixHeadline:fixHeadline,version:"20261217g"};
+})();
+
