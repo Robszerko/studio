@@ -244,6 +244,11 @@
         pointer-events: none; transition: opacity 0.5s ease;
     }
     .tv-news-bg-video.active { opacity: 1; pointer-events: auto; }
+    /* 20261217p: nem aktiv hirreteg SOHA nem takarhatja a klipet,
+       inline opacity sem irhatja felul (beragadt allo kep ellen). */
+    .tv-news-bg-video:not(.active) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+    .tv-hourly-news-magazine:not(.active) { display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+    .tv-video-deck.active { visibility: visible !important; }
 
     /* 🎬 STINGER ÁTTŰNÉS */
     .tv-broadcast-stinger {
@@ -4100,6 +4105,49 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         c1NewsAudioTimer = setInterval(c1NewsAudioTick, 250);
         c1NewsAudioTick();
     }
+
+    /* 20261217p: hirretegek biztos eltuntetese + deck lathatova tetele.
+       Az inline opacity torlese a lenyeg: enelkul a fagyott hirhatter
+       a klip fole ragad (hang megy, kep nem). */
+    function c1HideNewsLayers() {
+        try {
+            if (newsBgVideo) {
+                try { newsBgVideo.pause(); } catch (_) {}
+                newsBgVideo.classList.remove('active');
+                newsBgVideo.style.removeProperty('opacity');
+                newsBgVideo.style.removeProperty('transition');
+                newsBgVideo.style.removeProperty('visibility');
+            }
+            if (hourlyNewsMagazine) {
+                hourlyNewsMagazine.classList.remove('active');
+                hourlyNewsMagazine.style.removeProperty('opacity');
+                hourlyNewsMagazine.style.removeProperty('visibility');
+                hourlyNewsMagazine.style.removeProperty('display');
+            }
+            if (stationClockOverlay) stationClockOverlay.classList.remove('active');
+            var deck = document.getElementById('tv-video-deck-a');
+            if (deck) {
+                deck.classList.add('active');
+                deck.style.removeProperty('opacity');
+                deck.style.removeProperty('visibility');
+            }
+        } catch (_) {}
+    }
+    /* Watchdog: hiradon kivul beragadt hirreteg / lathatatlan jatszo
+       deck azonnali helyreallitasa, reload nelkul. Konnyu, 1 mp. */
+    setInterval(function () {
+        try {
+            if (isHourlyNewsRunning) return;
+            var stuck = false;
+            if (newsBgVideo && (newsBgVideo.classList.contains('active') ||
+                parseFloat(newsBgVideo.style.opacity || '0') > 0)) stuck = true;
+            if (hourlyNewsMagazine && hourlyNewsMagazine.classList.contains('active')) stuck = true;
+            var deck = document.getElementById('tv-video-deck-a');
+            var deckHidden = deck && !deck.paused && deck.readyState >= 2 &&
+                !deck.classList.contains('active');
+            if (stuck || deckHidden) c1HideNewsLayers();
+        } catch (_) {}
+    }, 1000);
     function c1FadeOutNewsMusic(durMs) {
         if (c1NewsAudioTimer) { clearInterval(c1NewsAudioTimer); c1NewsAudioTimer = null; }
         const els = c1NewsAudioEls.slice();
@@ -4446,11 +4494,11 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
 
         // 2. A hírek takarását csak akkor vesszük le, mikor az új dal már elindult:
         setTimeout(() => {
-            if (newsBgVideo) { newsBgVideo.pause(); newsBgVideo.classList.remove('active'); }
-            if (hourlyNewsMagazine) hourlyNewsMagazine.classList.remove('active');
-            if (stationClockOverlay) stationClockOverlay.classList.remove('active');
+            c1HideNewsLayers();
             evaluateAgeRatingVisibility();
         }, 900);
+        /* biztonsagi ismetles: kesoi tick/animacio se ragaszthassa vissza */
+        setTimeout(() => { if (!isHourlyNewsRunning) c1HideNewsLayers(); }, 2500);
     }
 
     /* 🎬 A HÍREK UTÁNI KLIP TŰPONTOS, 0:00-S ELEJÉRŐL INDÍTÓ MOTORJA: */
@@ -7799,7 +7847,7 @@ var g=w.querySelector('.c1-seasonal-greeting');if(!g){g=document.createElement('
 document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList.toggle('active-toggle',b.getAttribute('data-seasonal-btn')===window.c1SeasonalTheme);});};
 </script>
 <script>
-/* 20261217o CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
+/* 20261217p CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
    azonnali visszaallas a normal falioras adasra. Hirado alatt nem aktiv. */
 (function(){
   var q=new URLSearchParams(location.search);
@@ -7898,8 +7946,21 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         updateCard(manifest,deck);
       });
       deck.addEventListener('click',function(){deck.muted=false;deck.play().catch(function(){});});
+      function revealDeck(){
+        deck.classList.add('active');
+        deck.style.removeProperty('opacity');
+        deck.style.removeProperty('visibility');
+        var nb=document.getElementById('tv-news-bg-video');
+        if(nb){try{nb.pause();}catch(e){}nb.classList.remove('active');
+          nb.style.removeProperty('opacity');nb.style.removeProperty('transition');
+          nb.style.removeProperty('visibility');}
+        var mag=document.getElementById('tv-hourly-news-magazine');
+        if(mag){mag.classList.remove('active');mag.style.removeProperty('opacity');
+          mag.style.removeProperty('visibility');mag.style.removeProperty('display');}
+      }
       function apply(){
         if(state.fallback)return;
+        revealDeck();
         if(deck.currentSrc!==src&&deck.src!==src){deck.src=src;deck.load();}
         var seek=function(){
           var target=(Date.now()-startEpoch)/1000;
@@ -7923,6 +7984,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
           try{deck.currentTime=nowOffset;}catch(e){}
         }
         updateCard(manifest,deck);
+        if(state.ready&&!deck.paused&&Date.now()-lastProgress<3000)revealDeck();
         if(state.ready&&!deck.paused&&Date.now()-lastProgress>9000)fallback('stall-9s');
       },1000);
       setTimeout(function(){if(!state.ready)fallback('start-timeout');},12000);
