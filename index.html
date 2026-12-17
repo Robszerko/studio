@@ -1754,6 +1754,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     let c1Transition = null;
     let masterVolume = 0.9;
     let c1UserMuted = false;
+    window.__c1MasterVolume = masterVolume; window.__c1UserMuted = false; window.__c1AutoplayBlocked = false;
     let c1AudioUnlocked = false;
     let c1AutoplayBlocked = false;
     let playbackSessionId = 0;
@@ -3177,6 +3178,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function checkClipStalls() {
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217r: R2 manifest kanonikus */
         const G = window.CHERRY1_STALL_GUARD;
         if (!G || !isTvBroadcasting || isHourlyNewsRunning || isVideoTransitioning) return;
         if (document.visibilityState === 'hidden') return;
@@ -3301,6 +3303,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             });
         }
         deckElement.ontimeupdate = () => {
+            if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217r */
             if (!isTvBroadcasting || isHourlyNewsRunning || colorbarLayer?.classList.contains('active')) return;
             if (deckElement !== getActiveVideoElement()) return;
 
@@ -3364,6 +3367,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         };
 
         deckElement.onended = () => {
+            if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217r */
             if (!isTvBroadcasting || isHourlyNewsRunning) return;
             if (deckElement !== getActiveVideoElement()) return;
             const todayKey = getSelectedDateKey(0);
@@ -3404,6 +3408,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function advanceToNextScheduledClip(opts) {
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217r */
         if (isVideoTransitioning) return;
         executeVideoCrossfade(-1, opts || {});
     }
@@ -3663,6 +3668,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function runBroadcastHealthCheck() {
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217r */
         c1TransitionTick();
         c1SchedulePreloadPreroll();
         if (!isTvBroadcasting || isHourlyNewsRunning || colorbarLayer?.classList.contains('active')) return;
@@ -4030,7 +4036,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             } else if (i !== c1NewsAudioActive) g = 0;
             try { a.muted = muted; a.volume = Math.max(0, Math.min(1, masterVolume * g)); } catch (_) {}
         });
-        if (newsBgVideo && !c1NewsAudioFallbackVideo) { try { newsBgVideo.muted = true; } catch (_) {} }
+        if (newsBgVideo) { try { if (c1NewsAudioFallbackVideo) { newsBgVideo.muted = muted; newsBgVideo.volume = Math.max(0, Math.min(1, masterVolume * c1NewsAudioGain)); } else newsBgVideo.muted = true; } catch (_) {} }
     }
     function c1NewsAudioTick() {
         if (!isHourlyNewsRunning) return;
@@ -5001,6 +5007,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
 
     /* 🎬 GLOBÁLIS ADÁSSZINKRONIZÁLÁS */
     async function syncToCurrentWallClockTime() {
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217r: R2 faliora-offset kanonikus */
         if (isTvBroadcasting && c1EnsureNewsSync('sync')) return;
         if (!isTvBroadcasting || isHourlyNewsRunning) return;
         const now = getBudapestNow();
@@ -5719,7 +5726,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
                     <td style="padding:8px;"><span style="background:${isAutoRotation ? 'rgba(16,185,129,0.18)' : 'rgba(56,189,248,0.15)'}; color:${isAutoRotation ? '#10b981' : 'var(--accent-cyan)'}; padding:2px 8px; border-radius:4px; font-weight:800; font-size:0.70rem;">📁 ${escapeHtml(item.folder || 'klippek')}</span></td>
                     <td style="padding:8px;"><strong>${escapeHtml(item.title)}</strong></td>
                     <td style="padding:8px;"><span style="color:${typeColor}; font-weight:800;">${typeLabel}</span></td>
-                    <td style="padding:8px;"><span style="color:#facc15; font-weight:800;">🟡 ${escapeHtml(item.rating || '12')}</span></td>
+                    <td style="padding:8px;"><span style="color:#facc15; font-weight:800;">🟡 ${escapeHtml(dispItem.rating || '12')}</span></td>
                     <td style="padding:8px; font-family:'JetBrains Mono',monospace;">${durStr}</td>
                     <td style="padding:8px; display:flex; gap:6px; justify-content:flex-end;">
                         <button class="btn-act" style="color:var(--accent-cyan); font-weight:800;" onclick="quickCueItemToRundown('${item.id}')">📥 Adásba</button>
@@ -6547,10 +6554,40 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             if (count > 1) scheduleDuplicateCounts.set(index, count);
         });
 
+        /* 20261217r: aktiv R2 mellett a manifest tenyleges faliora-
+           hatarai a kanonikusak (output_start/card_end), nem a menetrend
+           scheduled idejei; ON AIR/NEXT is manifest-index alapjan megy. */
+        const r2s = (selectedDayIndex === 0 && window.__c1R2State && window.__c1R2State.active &&
+                     window.__c1R2State.manifest) ? window.__c1R2State : null;
+        const r2SegStart = r2s ? r2s.segStartSec : null;
+        const r2SegEnd = r2s ? r2SegStart + (Number(r2s.manifest.segment.duration_sec) || 0) : null;
+        const r2Idxs = r2s ? sched.map((it, i) => i).filter(i => {
+            const it = sched[i];
+            return it && !it.isNews && Number(it.startSec) >= r2SegStart - 1 && Number(it.startSec) < r2SegEnd;
+        }) : [];
         container.innerHTML = sched.map((item, idx) => {
-            const isCurrentOnAir = (selectedDayIndex === 0 && isTvBroadcasting && (idx === currentClipIndex || (currentClipIndex === -1 && curSecToday >= item.startSec && curSecToday < item.endSec)));
-            const isNextCue = (selectedDayIndex === 0 && isTvBroadcasting && idx === (currentClipIndex + 1));
-            const parsed = parseArtistAndTitle(item.title);
+            const r2Pos = r2s ? r2Idxs.indexOf(idx) : -1;
+            const r2Clip = (r2s && r2Pos >= 0) ? (r2s.manifest.clips || [])[r2Pos] : null;
+            const dispItem = r2Clip ? Object.assign({}, item, {
+                title: r2Clip.title,
+                rating: r2Clip.rating || item.rating,
+                year: r2Clip.year || item.year,
+                startSec: Math.round(r2SegStart + r2Clip.output_start_sec),
+                endSec: Math.round(r2SegStart + (r2Clip.card_end_sec || r2Clip.output_end_sec)),
+            }) : item;
+            if (r2Clip) {
+                dispItem.duration = Math.max(1, dispItem.endSec - dispItem.startSec);
+                dispItem.startTimeStr = formatSecToHMS(dispItem.startSec);
+                dispItem.endTimeStr = formatSecToHMS(dispItem.endSec);
+            }
+            const isCurrentOnAir = r2s
+                ? (isTvBroadcasting && r2Pos >= 0 && r2Pos === r2s.clipIndex)
+                : (selectedDayIndex === 0 && isTvBroadcasting && (idx === currentClipIndex || (currentClipIndex === -1 && curSecToday >= item.startSec && curSecToday < item.endSec)));
+            const isNextCue = r2s
+                ? (isTvBroadcasting && ((r2Pos >= 0 && r2Pos === r2s.clipIndex + 1) ||
+                    (r2s.clipIndex >= r2Idxs.length - 1 && idx === (r2Idxs[r2Idxs.length - 1] + 1))))
+                : (selectedDayIndex === 0 && isTvBroadcasting && idx === (currentClipIndex + 1));
+            const parsed = parseArtistAndTitle(dispItem.title);
 
             let statusPill = `<span class="pro-status-pill pill-sched">SCHEDULED</span>`;
             if (isCurrentOnAir) {
@@ -6585,14 +6622,14 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
                 typeColor = '#ff1155';
             }
 
-            const durM = Math.floor(item.duration / 60);
-            const durS = item.duration % 60;
+            const durM = Math.floor(dispItem.duration / 60);
+            const durS = dispItem.duration % 60;
 
             return `
                 <div class="pro-rundown-row ${isCurrentOnAir ? 'row-on-air' : ''} ${isNextCue ? 'row-next-cue' : ''}" id="${isCurrentOnAir ? 'rundown-row-active' : ''}">
                     <div class="pro-time-col">
-                        <span style="color:#ffffff; font-weight:900;">${escapeHtml(item.startTimeStr)}</span>
-                        <span style="font-size:0.68rem; color:var(--accent-amber); font-weight:700;">➔ ${escapeHtml(item.endTimeStr)}</span>
+                        <span style="color:#ffffff; font-weight:900;">${escapeHtml(dispItem.startTimeStr)}</span>
+                        <span style="font-size:0.68rem; color:var(--accent-amber); font-weight:700;">➔ ${escapeHtml(dispItem.endTimeStr)}</span>
                     </div>
                     <div>${statusPill}</div>
                     <div class="pro-title-cell">
@@ -6844,18 +6881,42 @@ function getSelectedDateKey(offset) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+
+    /* 20261217r: master hangerő MINDEN hangforrasra: adasdeck (R2/klip/
+       fallback), hiradozene (dual-audio + fallback video), varakozzene,
+       blokkspot. Korabban a csuszka csak az adasdecket allitotta, igy
+       technikai szunet/hirado alatt nem lehetett hangot allitani. */
+    function c1PublishMasterVolume() {
+        window.__c1MasterVolume = masterVolume;
+        window.__c1UserMuted = c1UserMuted;
+        window.__c1AutoplayBlocked = c1AutoplayBlocked;
+    }
+    function c1ApplyMasterVolumeAll() {
+        c1PublishMasterVolume();
+        try {
+            var deck = (typeof getActiveVideoElement === 'function') ? getActiveVideoElement()
+                     : (typeof getActiveDeck === 'function' ? getActiveDeck() : null);
+            if (deck) { deck.volume = deckTargetVolume(deck); deck.muted = Boolean(c1UserMuted || c1AutoplayBlocked || deck.__c1AutoplayMuted); }
+        } catch(e) {}
+        try { if (typeof c1NewsAudioApplyVolumes === 'function') c1NewsAudioApplyVolumes(); } catch(e) {}
+        try { if (window.CHERRY1_WAITING && window.CHERRY1_WAITING.setVolume)
+            window.CHERRY1_WAITING.setVolume(masterVolume, Boolean(c1UserMuted || c1AutoplayBlocked)); } catch(e) {}
+        try { if (window.__c1SpotMasterGain) window.__c1SpotMasterGain.gain.value =
+            (c1UserMuted || c1AutoplayBlocked) ? 0 : masterVolume; } catch(e) {}
+    }
+
 function setTvVolume(val) {
-    masterVolume = parseFloat(val);
+    masterVolume = Math.max(0, Math.min(1, parseFloat(val) || 0));
     c1UserMuted = !(masterVolume > 0);
     if (masterVolume > 0) { c1AudioUnlocked = true; c1AutoplayBlocked = false; try { deckA.__c1AutoplayMuted = false; } catch(e) {} }
-    const activeDeck = getActiveVideoElement();
-    if (activeDeck) { activeDeck.volume = deckTargetVolume(activeDeck); activeDeck.muted = c1UserMuted; }
-    document.getElementById('tv-vol-text').textContent = Math.round(val * 100) + '%';
+    c1ApplyMasterVolumeAll();
+    document.getElementById('tv-vol-text').textContent = Math.round(masterVolume * 100) + '%';
 }
 
 function handleUserUnmuteClick() {
     c1UserMuted = false;
     unlockAudioOnUserGesture();
+    c1ApplyMasterVolumeAll();
     const activeDeck = getActiveVideoElement();
     if (activeDeck) { 
         activeDeck.muted = false;
@@ -7774,7 +7835,7 @@ var CHERRY1_STALL_GUARD={
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
-<script async src="overlay.js?v=20261217o"></script>
+<script async src="overlay.js?v=20261217r"></script>
 
 
 <style>
@@ -7841,14 +7902,14 @@ var g=w.querySelector('.c1-seasonal-greeting');if(!g){g=document.createElement('
 document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList.toggle('active-toggle',b.getAttribute('data-seasonal-btn')===window.c1SeasonalTheme);});};
 </script>
 <script>
-/* 20261217q CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
+/* 20261217r CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
    azonnali visszaallas a normal falioras adasra. Hirado alatt nem aktiv. */
 (function(){
   var q=new URLSearchParams(location.search);
   if(q.get('r2')==='0')return;
   var forced=q.get('r2pilot')==='1'||q.get('r2')==='1';
   var BASE='https://cherry1-blocks.tkpflix.workers.dev';
-  var state={active:false,ready:false,fallback:false,segment:null,clip:null,offset:null,error:null,forced:forced};
+  var state={active:false,ready:false,fallback:false,segment:null,clip:null,clipIndex:-1,nextClip:null,manifest:null,segStartSec:null,actualStartSec:null,actualEndSec:null,offset:null,drift:null,error:null,forced:forced};
   window.__c1R2State=state;
 
   function budapestParts(now){
@@ -7896,11 +7957,23 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
   }
   function splitTitle(t){var i=String(t||'').indexOf(' - ');return i>0?[t.slice(0,i),t.slice(i+3)]:['CHERRY1',t||''];}
   function updateCard(manifest,deck){
-    var t=deck.currentTime||0,clip=null;
-    (manifest.clips||[]).forEach(function(c){
-      if(t>=c.output_start_sec&&t<(c.card_end_sec||c.output_end_sec))clip=c;
+    var t=deck.currentTime||0,clip=null,clipIdx=-1;
+    (manifest.clips||[]).forEach(function(c,i){
+      if(t>=c.output_start_sec&&t<(c.card_end_sec||c.output_end_sec)){clip=c;clipIdx=i;}
     });
-    if(!clip)return;state.clip=clip.title;
+    if(!clip)return;
+    /* 20261217r: tenyleges faliora-hatarok a manifest output idejeibol
+       (time_scale miatt elterhetnek a scheduled_start-tol); az adasmenet
+       ON AIR/NEXT es idok ezeket kovetik, nem a regi menetrendet. */
+    var changed = clipIdx!==state.clipIndex;
+    state.clip=clip.title;state.clipIndex=clipIdx;
+    state.nextClip=(manifest.clips[clipIdx+1]||{}).title||null;
+    if(state.segStartSec!==null){
+      state.actualStartSec=state.segStartSec+clip.output_start_sec;
+      state.actualEndSec=state.segStartSec+(clip.card_end_sec||clip.output_end_sec);
+    }
+    window.__c1CurrentClip={title:clip.title,genreMismatch:false};
+    if(changed&&typeof renderBroadcastRundown==='function'){try{renderBroadcastRundown();}catch(e){}}
     var p=splitTitle(clip.title);
     var artist=document.getElementById('c1-card-artist'),title=document.getElementById('c1-card-title'),
         tag=document.getElementById('c1-card-tag'),card=document.getElementById('tv-cherry-track-card');
@@ -7931,7 +8004,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       var startEpoch=epochFor(seg.date,seg.startHour,seg.startMin);
       var offset=(Date.now()-startEpoch)/1000;
       if(offset<0||offset>=duration)throw new Error('outside segment');
-      state.active=true;state.offset=offset;
+      state.active=true;state.offset=offset;state.manifest=manifest;state.segStartSec=seg.startHour*3600+seg.startMin*60;
       var src=BASE+'/blocks/'+seg.key+'.mp4';
       var lastProgress=Date.now(),lastTime=offset;
       deck.addEventListener('error',function(){if(state.active)fallback('video-error');});
@@ -7939,7 +8012,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         if(Math.abs((deck.currentTime||0)-lastTime)>0.05){lastTime=deck.currentTime;lastProgress=Date.now();}
         updateCard(manifest,deck);
       });
-      deck.addEventListener('click',function(){deck.muted=false;deck.play().catch(function(){});});
+      deck.addEventListener('click',function(){if(!window.__c1UserMuted){deck.muted=false;deck.volume=(typeof window.__c1MasterVolume==='number'?window.__c1MasterVolume:0.9);}deck.play().catch(function(){});});
       function revealDeck(){
         deck.classList.add('active');
         deck.style.removeProperty('opacity');
@@ -7960,6 +8033,8 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
           var target=(Date.now()-startEpoch)/1000;
           try{if(Math.abs((deck.currentTime||0)-target)>1.5)deck.currentTime=target;}catch(e){}
           deck.playbackRate=1;
+          deck.muted=Boolean(window.__c1UserMuted);
+          deck.volume=(typeof window.__c1MasterVolume==='number'?window.__c1MasterVolume:0.9);
           deck.play().then(function(){state.ready=true;updateCard(manifest,deck);})
             .catch(function(){deck.muted=true;deck.play()
               .then(function(){state.ready=true;state.autoplayMuted=true;updateCard(manifest,deck);})
@@ -7974,7 +8049,9 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         var nowOffset=(Date.now()-startEpoch)/1000;
         if(nowOffset>=duration-0.4){location.reload();return;}
         if(deck.currentSrc!==src&&deck.src!==src){apply();return;}
-        if(Math.abs((deck.currentTime||0)-nowOffset)>2.5){
+        state.drift=(deck.currentTime||0)-nowOffset;
+        deck.playbackRate=1; /* nincs pitch-pull driftkorrekcio */
+        if(Math.abs(state.drift)>2.5&&!deck.seeking){
           try{deck.currentTime=nowOffset;}catch(e){}
         }
         updateCard(manifest,deck);

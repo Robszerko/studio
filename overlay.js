@@ -927,6 +927,10 @@ function playSpotMotif(key){
     if(!window.__c1SpotCtx)window.__c1SpotCtx=new AC();
     var ctx=window.__c1SpotCtx;
     if(ctx.state==="suspended"){ctx.resume();if(ctx.state!=="running")return;}
+    if(!window.__c1SpotMasterGain){window.__c1SpotMasterGain=ctx.createGain();
+      window.__c1SpotMasterGain.connect(ctx.destination);}
+    window.__c1SpotMasterGain.gain.value=(window.__c1UserMuted||window.__c1AutoplayBlocked)?0:
+      (typeof window.__c1MasterVolume==="number"?window.__c1MasterVolume:0.9);
     var m=SPOT_MOTIF[key]||SPOT_MOTIF.mix,t0=ctx.currentTime+.05;
     m.notes.forEach(function(freq,i){
       var osc=ctx.createOscillator(),g=ctx.createGain();
@@ -935,7 +939,7 @@ function playSpotMotif(key){
       g.gain.setValueAtTime(0,t);
       g.gain.linearRampToValueAtTime(m.gain,t+.04);
       g.gain.exponentialRampToValueAtTime(.0001,t+m.step*1.7);
-      osc.connect(g);g.connect(ctx.destination);
+      osc.connect(g);g.connect(window.__c1SpotMasterGain);
       osc.start(t);osc.stop(t+m.step*1.8);
     });
   }catch(e){}
@@ -1741,6 +1745,7 @@ body.c1-offair .c1-waiting{display:none!important}
 @media(max-width:760px){.c1-wait-card{width:88cqw}.c1-wait-logo{width:30cqw}.c1-wait-sub{max-width:90cqw}}`;
 document.head.appendChild(css);
 var el=null,audio=null,on=false,cardIdx=0,cardTimer=null,fadeTimer=null;
+var waitMasterVol=0.9,waitMuted=false; /* 20261217r */
 var lastT=null,lastProgressAt=Date.now(),hintUntil=0,trackIdx=0,everPlayed=false,blackSince=0,lastNewsT=null;
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 function host(){return document.querySelector(".tv-screen-wrapper");}
@@ -1805,8 +1810,9 @@ function playTrack(i){
   trackIdx=((i%TRACKS.length)+TRACKS.length)%TRACKS.length;
   var tr=TRACKS[trackIdx];
   try{audio.src=tr.u;audio.volume=0;
+    audio.muted=waitMuted;
     var p=audio.play();if(p&&p.catch)p.catch(function(){});
-    fadeAudio(0.55);
+    fadeAudio(waitMuted?0:0.55*waitMasterVol);
     var t=el&&el.querySelector(".c1-wait-track");
     if(t)t.textContent="🎵 Várakozózene: "+tr.t;
   }catch(e){}
@@ -1862,7 +1868,9 @@ function tick(){
 }
 setInterval(tick,500);
 window.CHERRY1_WAITING={hint:function(){hintUntil=Date.now()+4000;},
-  isOn:function(){return on;},trackCount:TRACKS.length,version:"20261217l",
+  isOn:function(){return on;},trackCount:TRACKS.length,version:"20261217r",
+  setVolume:function(v,muted){waitMasterVol=Math.max(0,Math.min(1,Number(v)||0));waitMuted=Boolean(muted);
+    if(audio){audio.muted=waitMuted;if(on)fadeAudio(waitMuted?0:0.55*waitMasterVol);}},
   _force:setOn};
 })();
 
