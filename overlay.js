@@ -145,7 +145,7 @@ function applySettings(st){
   }
   if(st.aspect_ratio_mode)document.body.classList.toggle("c1-aspect-zoom",st.aspect_ratio_mode==="zoom");
   var bpHour=0;bpHour=window.__c1BpNow().getHours();
-  var newsOff=(bpHour===0?st.enable_midnight_news===false:(bpHour>=6&&bpHour<=23?st.enable_daytime_news===false:true)); /* 20261217i: 06-23 orankent + ejfeli napi osszefoglalo */
+  var newsOff=(bpHour===0?st.enable_midnight_news===false:(bpHour>=6&&bpHour<=23?st.enable_daytime_news===false:true)); /* 20261217j: 06-23 orankent + ejfeli napi osszefoglalo */
   document.body.classList.toggle("c1-hide-news",newsOff);
   if(newsOff&&typeof window.endHourlyNewsBulletin==="function"){
     var mag=document.getElementById("tv-hourly-news-magazine");
@@ -943,7 +943,7 @@ function playSpotMotif(key){
   }catch(e){}
 }
 function duckForSpot(on){
-  /* 20261217i: fokozatos duck (12 lepes), nincs hirtelen hangerolepes/zorges */
+  /* 20261217j: fokozatos duck (12 lepes), nincs hirtelen hangerolepes/zorges */
   try{
     var vids=document.querySelectorAll("video");
     if(on){
@@ -982,7 +982,7 @@ function maybeBlockSpot(now,cur,busy){
   duckForSpot(true);playSpotMotif(cur.key);
 }
 
-/* 20261217i: logo melletti/sarkaban levo blokkikonok eltavolitva
+/* 20261217j: logo melletti/sarkaban levo blokkikonok eltavolitva
    (pl. ejszakai hold). Bal felso watermark es blokkspot marad. */
 function updateBlockDecor(cur){
   document.querySelectorAll(".c1-block-decor").forEach(function(el){el.remove();});
@@ -1629,7 +1629,7 @@ function c1AudioDecoded(deck){
   return null;
 }
 function c1PreloadPolicy(remaining,slotRemaining,bufferedAhead,eco){
-  /* 20261217i: preload csak egeszseges aktiv pufferrel. Korabban a
+  /* 20261217j: preload csak egeszseges aktiv pufferrel. Korabban a
      veg elott 20 mp-pel pufferallapottol fuggetlenul indult, es a
      szolo klippel versenyzett savszelessegert -> akadas a klip vegen.
      Most: korai preload csak >=8 mp (eco >=6) pufferrel; keson is
@@ -1658,7 +1658,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261217i"
+  version:"20261217j"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
@@ -1667,13 +1667,13 @@ window.CHERRY1_PROGRAM={blocks:BLOCKS,blockAtHour:blockAtHour,nextBlocks:nextBlo
   buildInfoStories:buildInfoStories,version:"2026-12-15-hirkapcsolo"};
 })();
 
-/* ===== 20261217i: kompakt Kovetkezik-30-perc panel + felirat =====
+/* ===== 20261217j: kompakt Kovetkezik-30-perc panel + felirat =====
    Bal also sarokpanel a dalkartya folott: fel szelesseg, negyed
    magassag korul, logo (jobb fent), vizjel (bal fent), NMHH karika
    (jobb lent) es dalkartya (lent kozep) nem utkozik vele. */
 (function(){
 "use strict";
-var css=document.createElement("style");css.id="c1-epg-compact-20261217i";css.textContent=`
+var css=document.createElement("style");css.id="c1-epg-compact-20261217j";css.textContent=`
 html body .tv-screen-wrapper .tv-epg-guide-banner{left:2.2cqw!important;right:auto!important;bottom:12.5cqw!important;width:44cqw!important;max-width:44cqw!important;padding:.65cqw .9cqw .7cqw!important;border-radius:1cqw!important;gap:.5cqw!important;background:linear-gradient(120deg,rgba(24,4,14,.92),rgba(10,10,28,.90) 60%,rgba(40,8,20,.92))!important;box-shadow:0 8px 26px rgba(0,0,0,.65)!important;backdrop-filter:none!important}
 html body .tv-screen-wrapper .tv-epg-guide-banner .epg-top-bar{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:.8cqw!important;padding-bottom:.45cqw!important;border-bottom:1px solid rgba(243,210,122,.35)!important}
 html body .tv-screen-wrapper .tv-epg-guide-banner .epg-header-tag,
@@ -1704,11 +1704,11 @@ function boot(){fixHeadline();[400,1200,3000].forEach(function(ms){setTimeout(fi
   var b=document.getElementById("tv-epg-guide-banner");
   if(b)new MutationObserver(fixHeadline).observe(b,{childList:true,subtree:true,characterData:true});}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
-window.CHERRY1_EPG_COMPACT={fixHeadline:fixHeadline,version:"20261217i"};
+window.CHERRY1_EPG_COMPACT={fixHeadline:fixHeadline,version:"20261217j"};
 })();
 
 
-/* ===== 20261217i: Cherry1 varakozo kepernyo technikai szunetre =====
+/* ===== 20261217j: Cherry1 varakozo kepernyo technikai szunetre =====
    Csak akkor kapcsol be, ha a szolo klip bizonyitottan nem halad
    (befagyott/pause/alacsony readyState) legalabb 2,8 mp-ig, vagy az
    akadasvedelem jelzi a turelm i idot (hint). Normal klipvaltasnal
@@ -1720,7 +1720,7 @@ window.CHERRY1_EPG_COMPACT={fixHeadline:fixHeadline,version:"20261217i"};
 (function(){
 "use strict";
 var TRACKS=[{"t": "'Til Tuesday - Voices Carry", "u": "https://archive.org/download/music-videos_202506/%27Til%20Tuesday%20-%20Voices%20Carry.mp4"}, {"t": "2 Brothers On The 4th Floor - Fairytales", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/2%20Brothers%20On%20The%204th%20Floor%20-%20Fairytales.mp4"}, {"t": "A-Ha - Analogue", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/A-Ha%20-%20Analogue.mp4"}, {"t": "ABBA - The Name Of The Game", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/ABBA%20-%20The%20Name%20Of%20The%20Game.mp4"}, {"t": "Agnes - Release Me", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Agnes%20-%20Release%20Me.mp4"}, {"t": "Alexia - 1996 - Number One", "u": "https://archive.org/download/90s-eurodance-videoclip-compilation-part5/%D0%B2%D1%81%D0%B5%20%D0%BA%D0%BB%D0%B8%D0%BF%D1%8B%20%D1%87%D0%B0%D1%81%D1%82%D1%8C%205/Alexia%20-%201996%20-%20Number%20One.mp4"}, {"t": "Anastacia - Left Outside Alone", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Anastacia%20-%20Left%20Outside%20Alone.mp4"}, {"t": "Army of Lovers - Crucified", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Army%20of%20Lovers%20-%20Crucified.mp4"}, {"t": "ATB - Don't Stop", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/ATB%20-%20Don%27t%20Stop.mp4"}, {"t": "Avril Lavigne - Girlfriend", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Avril%20Lavigne%20-%20Girlfriend.mp4"}, {"t": "Baha Men - Who Let The Dogs Out", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Baha%20Men%20-%20Who%20Let%20The%20Dogs%20Out.mp4"}, {"t": "Beyonce feat. Jay-Z - Crazy In Love", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Beyonce%20feat.%20Jay-Z%20-%20Crazy%20In%20Love.mp4"}, {"t": "Billy Idol - Flesh For Fantasy", "u": "https://archive.org/download/music-videos_202506/Billy%20Idol%20-%20Flesh%20For%20Fantasy.mp4"}, {"t": "Black Eyed Peas - Let's Get It Started", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Black%20Eyed%20Peas%20-%20Let%27s%20Get%20It%20Started.mp4"}, {"t": "Blink 182 - Always", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Blink%20182%20-%20Always.mp4"}, {"t": "Blues Traveler - Run-Around", "u": "https://archive.org/download/music-videos_202506/Blues%20Traveler%20-%20Run-Around.mp4"}, {"t": "Bon Jovi - Thank You For Loving Me", "u": "https://archive.org/download/music-videos_202506/Bon%20Jovi%20-%20Thank%20You%20For%20Loving%20Me.mp4"}, {"t": "Britney Spears - Hold It Against Me", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Britney%20Spears%20-%20Hold%20It%20Against%20Me.mp4"}, {"t": "Bruno Mars - That’s What I Like", "u": "https://archive.org/download/bruno-mars-24-k-magic-official-music-video/Bruno%20Mars%20-%20That%E2%80%99s%20What%20I%20Like%20%5BOfficial%20Music%20Video%5D.mp4"}, {"t": "Bryan Adams - Summer Of '69", "u": "https://archive.org/download/music-videos_202506/Bryan%20Adams%20-%20Summer%20Of%20%2769.mp4"}, {"t": "Cappella - U Got 2 Let The Music", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Cappella%20-%20U%20Got%202%20Let%20The%20Music.mp4"}, {"t": "Captain Jack - Drill Instructor", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Captain%20Jack%20-%20Drill%20Instructor.mp4"}, {"t": "Celine Dion - My Heart Will Go On", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Celine%20Dion%20-%20My%20Heart%20Will%20Go%20On.mp4"}, {"t": "Cher, Beavis And Butt-Head - I Got You Babe", "u": "https://archive.org/download/music-videos_202506/Cher%2C%20Beavis%20And%20Butt-Head%20-%20I%20Got%20You%20Babe.mp4"}, {"t": "Chilliwack - My Girl (Gone, Gone, Gone)", "u": "https://archive.org/download/music-videos_202506/Chilliwack%20-%20My%20Girl%20%28Gone%2C%20Gone%2C%20Gone%29.mp4"}, {"t": "Christopher Cross - Arthur's Theme (Best That You Can Do)", "u": "https://archive.org/download/music-videos_202506/Christopher%20Cross%20-%20Arthur%27s%20Theme%20%28Best%20That%20You%20Can%20Do%29.ia.mp4"}, {"t": "Coolio - Gangsta's Paradise", "u": "https://archive.org/download/music-videos_202506/Coolio%20-%20Gangsta%27s%20Paradise.mp4"}, {"t": "Crystal Waters - Gypsy Woman (La Da Dee)", "u": "https://archive.org/download/90s-eurodance-videoclip-compilation-part5/%D0%B2%D1%81%D0%B5%20%D0%BA%D0%BB%D0%B8%D0%BF%D1%8B%20%D1%87%D0%B0%D1%81%D1%82%D1%8C%205/Crystal%20Waters%20-%20Gypsy%20Woman%20%28La%20Da%20Dee%29.mp4"}, {"t": "DaBaby - Rockstar", "u": "https://archive.org/download/rockstar-da-baby-ft.-roddy-ricch-2020/Rockstar%20~%20DaBaby%20ft.%20Roddy%20Ricch%20%5B2020%5D.mp4"}, {"t": "Dead Or Alive - You Spin Me Round (Like A Record)", "u": "https://archive.org/download/music-videos_202506/Dead%20Or%20Alive%20-%20You%20Spin%20Me%20Round%20%28Like%20A%20Record%29.ia.mp4"}, {"t": "Disclosure ft. Sam Smith - Latch", "u": "https://archive.org/download/disclosure-latch-feat-sam-smith-official-video/Disclosure%20%20%20Latch%20feat%20Sam%20Smith%20%20%28Official%20Video%29.mp4"}, {"t": "Drake - Hotline Bling", "u": "https://archive.org/download/jamshasolterovideooficial1080phd/Drake%20-%20Hotline%20Bling%281080P_HD%29.ia.mp4"}, {"t": "Electronic - Getting Away With It", "u": "https://archive.org/download/music-videos_202506/Electronic%20-%20Getting%20Away%20With%20It.mp4"}, {"t": "Eminem - Not Afraid", "u": "https://archive.org/download/music-videos_202506/Eminem%20-%20Not%20Afraid.mp4"}, {"t": "Evanescence - Everybody’s Fool", "u": "https://archive.org/download/music-videos_202506/Evanescence%20-%20Everybody%E2%80%99s%20Fool.mp4"}, {"t": "Extreme - More Than Words", "u": "https://archive.org/download/music-videos_202506/Extreme%20-%20More%20Than%20Words.mp4"}, {"t": "Fatboy Slim - Weapon Of Choice", "u": "https://archive.org/download/fatboy-slim-ft.-bootsy-collins-weapon-of-choice-official-4k-video/Fatboy%20Slim%20ft.%20Bootsy%20Collins%20-%20Weapon%20Of%20Choice%20%5BOfficial%204k%20Video%5D.mp4"}, {"t": "Foo Fighters - Best Of You", "u": "https://archive.org/download/music-videos_202506/Foo%20Fighters%20-%20Best%20Of%20You.mp4"}, {"t": "Geto Boys - Mind Playing Tricks On Me", "u": "https://archive.org/download/video-clip-hip-hop-blue-dance-charm/Geto%20Boys%20-%20Mind%20Playing%20Tricks%20On%20Me%20%28Official%20Video%29%20%5BExplicit%5D.mp4"}, {"t": "Heart - Alone", "u": "https://archive.org/download/music-videos_202506/Heart%20-%20Alone.mp4"}, {"t": "Hot Chocolate - You Sexy Thing", "u": "https://archive.org/download/disco-clips/Hot%20Chocolate%20-%20You%20Sexy%20Thing.mp4"}, {"t": "Huey Lewis & The News - The Power Of Love", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Huey%20Lewis%20%26%20The%20News%20-%20The%20Power%20Of%20Love.mp4"}, {"t": "INXS - New Sensation", "u": "https://archive.org/download/music-videos_202506/INXS%20-%20New%20Sensation.mp4"}, {"t": "Jean Michel Jarre - Oxygene", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Jean%20Michel%20Jarre%20-%20Oxygene.mp4"}, {"t": "John Parr - St. Elmo's Fire (Man In Motion)", "u": "https://archive.org/download/music-videos_202506/John%20Parr%20-%20St.%20Elmo%27s%20Fire%20%28Man%20In%20Motion%29.mp4"}, {"t": "Kiss - Lick It Up", "u": "https://archive.org/download/music-videos_202506/Kiss%20-%20Lick%20It%20Up.mp4"}, {"t": "Lady Gaga - Applause", "u": "https://archive.org/download/lady-gaga-applause-4k-prores-music-video/LADY_GAGA_APPLAUSE_USUV71301730_MASTER_4K_FINAL_PRORES422HQ.mp4"}, {"t": "Lifehouse - You And Me", "u": "https://archive.org/download/music-videos_202506/Lifehouse%20-%20You%20And%20Me.mp4"}, {"t": "Los Lobos - La Bamba", "u": "https://archive.org/download/music-videos-collection-1970-2010-compilation/Los%20Lobos%20-%20La%20Bamba.mp4"}, {"t": "Madonna - Open Your Heart", "u": "https://archive.org/download/music-videos_202506/Madonna%20-%20Open%20Your%20Heart.mp4"}];
-var css=document.createElement("style");css.id="c1-waiting-20261217i";css.textContent=`
+var css=document.createElement("style");css.id="c1-waiting-20261217j";css.textContent=`
 .c1-waiting{position:absolute;inset:0;z-index:57;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4cqw;padding:3cqw;box-sizing:border-box;text-align:center;color:#fff;font-family:'Outfit',sans-serif;background:radial-gradient(120% 90% at 50% 0%,rgba(190,18,60,.55),rgba(30,4,22,.94) 55%,rgba(6,3,18,.98));opacity:0;visibility:hidden;transition:opacity .5s linear,visibility 0s linear .5s;contain:layout paint;pointer-events:none}
 .c1-waiting.c1-wait-on{opacity:1;visibility:visible;transition:opacity .5s linear}
 .c1-wait-logo{width:13cqw;min-width:90px;max-width:190px}
@@ -1849,11 +1849,11 @@ function tick(){
 }
 setInterval(tick,500);
 window.CHERRY1_WAITING={hint:function(){hintUntil=Date.now()+4000;},
-  isOn:function(){return on;},trackCount:TRACKS.length,version:"20261217i",
+  isOn:function(){return on;},trackCount:TRACKS.length,version:"20261217j",
   _force:setOn};
 })();
 
-/* ===== 20261217i: CHERRY1 profi hirado-hatterblokk (kozos studio+viewer) =====
+/* ===== 20261217j: CHERRY1 profi hirado-hatterblokk (kozos studio+viewer) =====
    A feltoltott hiradoklip zeneje/kepe fut hatterben, erre jon a TV-arculat:
    felso sav, fokartya, also feliratsav, hirsav, ora, folyamatjelzo.
    Konnyu: csak opacity/transform, masodpercenkenti ora-frissites. */
@@ -1878,7 +1878,7 @@ function fetchPackage(edition){
     }).finally(function(){delete pkgPromise[edition];});
   return pkgPromise[edition];
 }
-var css=document.createElement("style");css.id="c1-news-20261217i";css.textContent=[
+var css=document.createElement("style");css.id="c1-news-20261217j";css.textContent=[
 ".tv-hourly-news-magazine{padding:2.6cqw 3.4cqw 6.4cqw!important;background:linear-gradient(180deg,rgba(4,8,20,.42),rgba(4,8,20,.18) 42%,rgba(4,8,20,.62))!important}",
 ".tv-hourly-news-magazine .magazine-top-bar{background:linear-gradient(90deg,rgba(190,10,55,.94),rgba(10,16,38,.92) 46%,rgba(8,47,86,.90));border:.14cqw solid rgba(255,255,255,.35);border-radius:.8cqw;padding:.75cqw 1.2cqw;box-shadow:0 .7cqw 2cqw rgba(0,0,0,.55)}",
 ".tv-hourly-news-magazine #mag-main-title-txt{font-size:clamp(1rem,1.7cqw,1.7rem)!important;letter-spacing:.04em;text-transform:uppercase}",
@@ -1950,6 +1950,6 @@ setInterval(function(){
   if((now.getMinutes()===55||now.getMinutes()===57||now.getMinutes()===59)&&(now.getHours()>=5&&now.getHours()<=23))
     fetchPackage(now.getHours()===23?"midnight":"hourly").catch(function(){});
 },30000);
-window.CHERRY1_NEWS={fetchPackage:fetchPackage,version:"20261217i",
+window.CHERRY1_NEWS={fetchPackage:fetchPackage,version:"20261217j",
   hourlyDurationSec:240,midnightDurationSec:600};
 })();
