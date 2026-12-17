@@ -4042,14 +4042,14 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         const els = c1NewsAudioEls, act = els[c1NewsAudioActive];
         if (act && Number.isFinite(act.duration) && act.duration > 10 && !c1NewsAudioFade) {
             const left = act.duration - (act.currentTime || 0);
-            if (left <= 2.5 && remainMs > 4000) {
+            if (left <= 6 && remainMs > 7000) {
                 const nxt = els[1 - c1NewsAudioActive];
                 try {
                     if (nxt.src !== act.src) nxt.src = c1NewsAudioSrc;
                     nxt.currentTime = 0;
                     const pr = nxt.play();
                     if (pr && pr.catch) pr.catch(() => {});
-                    c1NewsAudioFade = { from: c1NewsAudioActive, at: Date.now(), dur: Math.max(600, left * 1000) };
+                    c1NewsAudioFade = { from: c1NewsAudioActive, at: Date.now(), dur: Math.max(1000, left * 1000) };
                 } catch (_) {}
             }
         }
@@ -4063,9 +4063,9 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         if (newsBgVideo && Number.isFinite(newsBgVideo.duration) && newsBgVideo.duration > 10) {
             const d = newsBgVideo.duration, t = newsBgVideo.currentTime || 0;
             let op = 1;
-            if (d - t < 1.25) op = 0.35 + 0.65 * Math.max(0, (d - t) / 1.25);
-            else if (t < 1.25) op = 0.35 + 0.65 * Math.min(1, t / 1.25);
-            newsBgVideo.style.transition = 'opacity .25s linear';
+            if (d - t < 3) op = 0.45 + 0.55 * Math.max(0, (d - t) / 3);
+            else if (t < 3) op = 0.45 + 0.55 * Math.min(1, t / 3);
+            newsBgVideo.style.transition = 'opacity .5s linear';
             newsBgVideo.style.opacity = String(op);
         }
         c1NewsAudioApplyVolumes();
@@ -4078,6 +4078,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         els.forEach(a => { try { a.pause(); } catch (_) {} });
         const act = els[0];
         act.src = src;
+        try { els[1].src = src; els[1].preload='auto'; els[1].load(); } catch (_) {}
         const seekToWall = () => {
             try {
                 const el = c1NewsWallElapsed();
@@ -4435,7 +4436,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         renderActiveWeatherPage = null;
         weatherFinalFadeStarted = false;
         if (newsBgVideo) { newsBgVideo.onended = null; newsBgVideo.onerror = null; newsBgVideo.onloadedmetadata = null; newsBgVideo.ontimeupdate = null; }
-        c1FadeOutNewsMusic(2200); /* zene a kovetkezo klipbe uszik, nem fut ki */
+        c1FadeOutNewsMusic(3500); /* zene a kovetkezo klipbe uszik, nem fut ki */
         if (magWeatherDashboard) magWeatherDashboard.classList.remove('final-fade-out');
 
         // 1. A hírek utáni dalt MINDIG az elejétől (0:00-tól) indítjuk el a takarás alatt:
@@ -7731,7 +7732,7 @@ var CHERRY1_STALL_GUARD={
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
-<script async src="overlay.js?v=20261217n"></script>
+<script async src="overlay.js?v=20261217o"></script>
 
 
 <style>
@@ -7798,7 +7799,7 @@ var g=w.querySelector('.c1-seasonal-greeting');if(!g){g=document.createElement('
 document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList.toggle('active-toggle',b.getAttribute('data-seasonal-btn')===window.c1SeasonalTheme);});};
 </script>
 <script>
-/* 20261217n CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
+/* 20261217o CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
    azonnali visszaallas a normal falioras adasra. Hirado alatt nem aktiv. */
 (function(){
   var q=new URLSearchParams(location.search);
@@ -7828,7 +7829,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         return {date:p.date,startHour:prevHour,startMin:10,endHour:p.hour,endMin:10,
           key:p.date+'_'+pad(prevHour)+'1000_'+pad(p.hour)+'1000'};
       }
-      endHour=(p.hour+1)%24;
+      endHour=(p.hour+1)%24;if(p.hour===5){endHour=6;endMin=0;}
     }
     return {date:p.date,startHour:p.hour,startMin:startMin,endHour:endHour,endMin:endMin,
       key:p.date+'_'+pad(p.hour)+pad(startMin)+'00_'+pad(endHour)+pad(endMin)+'00'};
@@ -7839,6 +7840,11 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
     var p=budapestParts(new Date(guess));
     var shown=Date.parse(p.date+'T'+pad(p.hour)+':'+pad(p.minute)+':'+pad(p.second)+'Z');
     return guess-(shown-guess);
+  }
+  function newsEndDelayMs(){
+    var p=budapestParts(new Date()),endMin=(p.hour===0?10:4);
+    var elapsed=p.minute*60+p.second;
+    return Math.max(250,(endMin*60-elapsed)*1000+150);
   }
   function fallback(reason){
     if(state.fallback)return;state.fallback=true;state.error=String(reason||'r2-error');
@@ -7867,8 +7873,9 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
     if(box)box.classList.add('rating-visible');
   }
 
+  function startR2(){
   var seg=segmentFor(new Date());
-  if(!seg){state.error='news-window';return;}
+  if(!seg){state.error='news-window';setTimeout(startR2,Math.max(250,newsEndDelayMs()));return;}
   state.segment=seg.key;
   try{if(!forced&&sessionStorage.getItem('c1-r2-fallback-'+seg.key)){state.error='fallback-session';return;}}catch(e){}
 
@@ -7923,8 +7930,11 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
     .catch(function(e){
       /* Hianyzo kesz szegmens nem hiba: normal adas marad. */
       state.error=String(e&&e.message||e);
+      if(/manifest 404/.test(state.error)&&!forced){setTimeout(startR2,30000);return;}
       if(forced&&!/manifest 404/.test(state.error))fallback(e);
     });
+  }
+  startR2();
 })();
 </script>
 
