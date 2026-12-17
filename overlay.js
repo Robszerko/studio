@@ -1860,6 +1860,15 @@ function tick(){
     (d.readyState<2||d.videoWidth===0||d.paused||d.ended||now-lastProgressAt>1200);
   if(black){if(!blackSince)blackSince=now;}else blackSince=0;
   var frozenFor=now-lastProgressAt;
+  /* 20261217t: aktiv R2 szegmens halado deckje mellett a varakozo
+     kepernyo nem kapcsolhat be klipvaltaskor (osszefuzott fajl, nincs
+     betoltes); csak valodi, tartos leallasnal (>6 mp) jon be. */
+  var r2Active=!!(window.__c1R2State&&window.__c1R2State.active);
+  if(r2Active&&d&&!d.paused&&d.readyState>=2&&d.videoWidth>0&&frozenFor<=6000){
+    if(on)setOn(false);
+    blackSince=0;
+    return;
+  }
   if(on){
     if(progressing||newsProgressing||graphicsVisible)setOn(false);
   }else if(now>=suppressUntil&&now-bootAt>7000&&((blackSince&&now-blackSince>3000)||
@@ -1873,7 +1882,7 @@ function tick(){
 setInterval(tick,500);
 window.CHERRY1_WAITING={hint:function(){hintUntil=Date.now()+4000;},
   suppress:function(ms){suppressUntil=Date.now()+(ms||4000);blackSince=0;lastProgressAt=Date.now();setOn(false);},
-  isOn:function(){return on;},trackCount:TRACKS.length,version:"20261217s",
+  isOn:function(){return on;},trackCount:TRACKS.length,version:"20261217t",
   setVolume:function(v,muted){waitMasterVol=Math.max(0,Math.min(1,Number(v)||0));waitMuted=Boolean(muted);
     if(audio){audio.muted=waitMuted;if(on)fadeAudio(waitMuted?0:0.55*waitMasterVol);}},
   _force:setOn};

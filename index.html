@@ -940,6 +940,9 @@
     .epg-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: .65cqw !important; }
     .epg-countdown-bar-fill.running { animation-duration: var(--epg-duration, 20s) !important; }
     .epg-item { min-width:0; padding:.52cqw .75cqw; }
+    .epg-item .epg-time { font-size:clamp(.5rem,.68cqw,.78rem); letter-spacing:.2px; white-space:nowrap; }
+    .epg-item .epg-artist { display:block; }
+    .epg-item .epg-title { display:block; }
     .epg-artist, .epg-title { overflow:hidden; text-overflow:ellipsis; }
     .epg-main-headline { min-width:0; }
     @media (max-width: 520px) {
@@ -2716,6 +2719,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function playMediaSource(deckElement, streamUrl, offsetSec = 0, isLive = false) {
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217t manifest kanonikus: fo motor nem nyul a deckhez */
         try { deckElement.__c1ClipUrl = streamUrl; } catch(e) {}
         const isDeckA = (deckElement === deckA);
         const nowMs = Date.now();
@@ -2999,6 +3003,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
 
     /* 🍒 TISZTÍTOTT LOWER-THIRD ZENEKÁRTYA */
     function setCherryTrackCard(badgeText, rawTitle, timeStr = null, isFlip = false, meta = null) {
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217t: manifest kanonikus */
         const parsed = parseArtistAndTitle(rawTitle);
         if (c1CardTag) {
             c1CardTag.textContent = badgeText;
@@ -3055,6 +3060,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function showCherryTrackCard() {
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217t: manifest kanonikus */
         if (!cherryTrackCard || !canShowLowerThird()) return;
         endBottomNewsCrawler();
         if (tvEpgGuideBanner) tvEpgGuideBanner.classList.remove('comb-in');
@@ -3063,6 +3069,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function hideCherryTrackCard() {
+        if (window.__c1R2State && window.__c1R2State.active) { isTrackCardOpen = false; return; } /* 20261217t: manifest kartya marad, flag torlodik (promo indulhat) */
         if (!cherryTrackCard) return;
         isTrackCardOpen = false;
         cherryTrackCard.classList.remove('card-active');
@@ -3455,6 +3462,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function preloadDeckForClip(deckElement, clip) {
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217t manifest kanonikus: fo motor nem nyul a deckhez */
         if (!clip || clip.isNews || clip.isSpecialLink || clip.isLiveStream) return false;
         c1WarmNextSource(getCanonicalStreamUrl(clip.filename, clip.url));
         c1SetPreloadState('empty'); return false;
@@ -3736,59 +3744,65 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
 
     /* 📺 EPG SÁV — a kijelzett pillanattól számított pontos 30 perces ablak */
     function showUpcomingEpgGuide() {
-        if (!isTvBroadcasting || isHourlyNewsRunning || isTrackCardOpen || isCrawlerActive || isEpgActive) return;
-        const todayKey = getSelectedDateKey(0);
-        const schedule = weekSchedules[todayKey] || [];
-        if (schedule.length === 0 || currentClipIndex === -1) return;
-
+        /* 20261217t: promo kanonikus forrasa R2 alatt a manifest (tenyleges
+           adasba kerulesi idopont = szegmenskezdet + output_start_sec),
+           kulonben a menetrend. Tetelenkent: 'Mikor kerul adasba:' ido,
+           felette eloado, kulon sorban alatta a dal pontos cime. */
+        window.__c1PromoState={news:isHourlyNewsRunning,card:isTrackCardOpen,crawler:isCrawlerActive,epg:isEpgActive,at:Date.now()};
+        if (isHourlyNewsRunning || isTrackCardOpen || isCrawlerActive || isEpgActive) return;
+        if (typeof isTvBroadcasting !== 'undefined' && !isTvBroadcasting) return;
         const now = getBudapestNow();
         const curSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
         const endWindowSec = curSec + 30 * 60;
-        const timeline = [];
-
-        schedule.forEach((item, index) => {
-            if (!item || item.isNews || index === currentClipIndex) return;
-            const start = Number(item.startSec);
-            if (!Number.isFinite(start)) return;
-            if (start > curSec && start < Math.min(endWindowSec, 86400)) {
-                timeline.push({ item, timelineStartSec: start });
-            }
-        });
-
-        // Ha a 30 perces időablak átlépi az éjfélt, a következő napi adástervet is figyelembe vesszük.
-        if (endWindowSec > 86400) {
-            const tomorrowKey = getSelectedDateKey(1);
-            const tomorrowSchedule = weekSchedules[tomorrowKey] || [];
-            tomorrowSchedule.forEach(item => {
-                if (!item || item.isNews) return;
-                const start = Number(item.startSec);
-                if (!Number.isFinite(start)) return;
-                const timelineStartSec = 86400 + start;
-                if (timelineStartSec > curSec && timelineStartSec < endWindowSec) {
-                    timeline.push({ item, timelineStartSec });
+        const entries = [];
+        const r2 = (window.__c1R2State && window.__c1R2State.active && window.__c1R2State.manifest) ? window.__c1R2State : null;
+        let manifestCoverUntil = -1;
+        if (r2 && r2.segStartSec !== null && r2.segStartSec !== undefined) {
+            (r2.manifest.clips || []).forEach((clip, idx) => {
+                const airSec = r2.segStartSec + Number(clip.output_start_sec || 0);
+                manifestCoverUntil = Math.max(manifestCoverUntil, r2.segStartSec + Number(clip.card_end_sec || clip.output_end_sec || 0));
+                if (idx > r2.clipIndex && airSec > curSec && airSec < endWindowSec) {
+                    entries.push({ title: clip.title, airSec });
                 }
             });
         }
-
-        const upcoming = timeline.sort((a, b) => a.timelineStartSec - b.timelineStartSec)
-            .slice(0, 8).map(entry => entry.item);
+        if (entries.length < 8) {
+            const schedule = weekSchedules[getSelectedDateKey(0)] || [];
+            schedule.forEach(item => {
+                if (!item || item.isNews) return;
+                const start = Number(item.startSec);
+                if (!Number.isFinite(start)) return;
+                if (start > Math.max(curSec, manifestCoverUntil) && start < Math.min(endWindowSec, 86400)) {
+                    entries.push({ title: item.title, airSec: start });
+                }
+            });
+            if (endWindowSec > 86400) {
+                (weekSchedules[getSelectedDateKey(1)] || []).forEach(item => {
+                    if (!item || item.isNews) return;
+                    const start = Number(item.startSec);
+                    if (!Number.isFinite(start)) return;
+                    const airSec = 86400 + start;
+                    if (airSec > curSec && airSec < endWindowSec) entries.push({ title: item.title, airSec });
+                });
+            }
+        }
+        const upcoming = entries.sort((a, b) => a.airSec - b.airSec).slice(0, 8);
         if (upcoming.length === 0) return;
-
         if (epgCurrentClock) epgCurrentClock.textContent = now.toLocaleTimeString('hu-HU');
-        if (epgShowHeadline) {
-            const dayConf = tvDaypartConfig[currentDaypartKey] || tvDaypartConfig.delelott;
+        if (typeof epgShowHeadline !== 'undefined' && epgShowHeadline) {
             epgShowHeadline.textContent = 'Következik a következő 30 percben:';
         }
-
         if (epgItemsContainer) {
-            epgItemsContainer.innerHTML = upcoming.map((item, idx) => {
-                const parsed = parseArtistAndTitle(item.title);
-                const rawTime = String(item.startTimeStr || '');
-                const timeLabel = rawTime.match(/^\d{2}:\d{2}/)?.[0] || rawTime;
+            epgItemsContainer.innerHTML = upcoming.map((entry, idx) => {
+                const parsed = parseArtistAndTitle(entry.title);
+                const sec = ((Math.round(entry.airSec) % 86400) + 86400) % 86400;
+                const timeLabel = String(Math.floor(sec / 3600)).padStart(2, '0') + ':' +
+                    String(Math.floor(sec % 3600 / 60)).padStart(2, '0') + ':' +
+                    String(sec % 60).padStart(2, '0');
                 return `
                     <div class="epg-item">
                         <div class="epg-item-header">
-                            <span class="epg-time">${idx === 0 ? '▶ ' : ''}${escapeHtml(timeLabel)}</span>
+                            <span class="epg-time">${idx === 0 ? '▶ ' : ''}Mikor kerül adásba: ${timeLabel}</span>
                         </div>
                         <div class="epg-artist">${escapeHtml(parsed.artist)}</div>
                         <div class="epg-title">${escapeHtml(parsed.title)}</div>
@@ -3796,9 +3810,6 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
                 `;
             }).join('');
         }
-
-        // A meglévő 4 oszlopot megtartjuk: egy sor 1–4 kártyával 20 mp,
-        // két sor 5–8 kártyával 40 mp képernyőidőt kap.
         const rows = Math.max(1, Math.ceil(upcoming.length / 4));
         const displayDurationMs = rows * 20000;
         isEpgActive = true;
@@ -3807,15 +3818,12 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             tvEpgGuideBanner.classList.remove('comb-out');
             tvEpgGuideBanner.classList.add('comb-in');
         }
-
-        if (epgCountdownFill) {
+        if (typeof epgCountdownFill !== 'undefined' && epgCountdownFill) {
             epgCountdownFill.style.setProperty('--epg-duration', `${displayDurationMs / 1000}s`);
             epgCountdownFill.classList.remove('running');
-            // Reset only the small progress element, not the video or TV screen.
             void epgCountdownFill.offsetWidth;
             epgCountdownFill.classList.add('running');
         }
-
         setTimeout(() => {
             if (tvEpgGuideBanner) {
                 tvEpgGuideBanner.classList.remove('comb-in');
@@ -4963,14 +4971,17 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             }
         }
         if (isTvBroadcasting && curClip) {
-            const elSec = Math.max(0, curSec - curClip.startSec);
-            const totalDur = curClip.duration || 180;
+            /* 20261217t: aktiv R2 mellett a progress a manifest kliphatarai
+               szerint megy (a regi currentClipIndex elavult lehet). */
+            const r2p = (window.__c1R2State && window.__c1R2State.active) ? window.__c1R2State : null;
+            const elSec = r2p ? Math.max(0, r2p.clipPosSec || 0) : Math.max(0, curSec - curClip.startSec);
+            const totalDur = r2p ? Math.max(1, r2p.clipDurSec || 180) : (curClip.duration || 180);
             const pct = Math.min(100, Math.round((elSec / totalDur) * 100));
 
-            const pBar = document.getElementById(`pbar-${curClip.id}`);
+            const pBar = document.querySelector('#rundown-row-active .pro-progress-bar') || document.getElementById(`pbar-${curClip.id}`);
             if (pBar && pBar.__c1Pct !== pct) { pBar.__c1Pct = pct; pBar.style.width = `${pct}%`; }
 
-            const tcText = document.getElementById(`live-tc-${curClip.id}`);
+            const tcText = document.querySelector('#rundown-row-active .c1-live-tc') || document.getElementById(`live-tc-${curClip.id}`);
             if (tcText) {
                 const elM = Math.floor(elSec / 60), elS = elSec % 60;
                 const totM = Math.floor(totalDur / 60), totS = totalDur % 60;
@@ -6331,6 +6342,19 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             blockPickStats[genBlock.key][tierLabel] = (blockPickStats[genBlock.key][tierLabel] || 0) + 1;
             // Aznap ismetles csak akkor lehet, ha a teljes keszlet mar lement aznap.
             let candidates = sourcePool.filter(clip => !clip._identityKeys.some(k => usedTodayKeys.has(k)));
+            /* 20261217t: ha a blokk sajat keszlete kimerult aznap, eloszor
+               mas keszletek meg aznap nem jatszott klipjei jonnek (least-
+               recently-played pontozassal), ismetles csak vegso esetben. */
+            if (candidates.length === 0) {
+                const fallbackAll = pool.concat(aiAll, turkishPool, dance2000Pool);
+                const seenFb = new Set();
+                candidates = fallbackAll.filter(clip => {
+                    if (seenFb.has(clip)) return false;
+                    seenFb.add(clip);
+                    return clip._identityKeys && !clip._identityKeys.some(k => usedTodayKeys.has(k));
+                });
+                if (candidates.length > 0) tierLabel = tierLabel + ' (aznapi ismetles helyett tartalek keszlet)';
+            }
             const reuseMode = candidates.length === 0;
             if (reuseMode) candidates = sourcePool.slice();
 
@@ -6626,7 +6650,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             const durS = dispItem.duration % 60;
 
             return `
-                <div class="pro-rundown-row ${isCurrentOnAir ? 'row-on-air' : ''} ${isNextCue ? 'row-next-cue' : ''}" id="${isCurrentOnAir ? 'rundown-row-active' : ''}">
+                <div class="pro-rundown-row ${isCurrentOnAir ? 'row-on-air' : ''} ${isNextCue ? 'row-next-cue' : ''}" id="${isCurrentOnAir ? 'rundown-row-active' : ''}"${r2Pos >= 0 ? ` data-r2pos="${r2Pos}"` : ''}>
                     <div class="pro-time-col">
                         <span style="color:#ffffff; font-weight:900;">${escapeHtml(dispItem.startTimeStr)}</span>
                         <span style="font-size:0.68rem; color:var(--accent-amber); font-weight:700;">➔ ${escapeHtml(dispItem.endTimeStr)}</span>
@@ -6646,7 +6670,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
                         <span style="font-family:'JetBrains Mono',monospace; font-weight:800; color:#facc15; font-size:0.75rem;">🟡 ${escapeHtml(item.rating || '12')}</span>
                     </div>
                     <div style="font-family:'JetBrains Mono',monospace; color:#cbd5e1; font-weight:800;">
-                        ${durM}:${String(durS).padStart(2,'0')}
+                        ${durM}:${String(durS).padStart(2,'0')}${isCurrentOnAir ? '<div class="c1-live-tc" style="color:#ff8fa5;font-size:0.68rem;">0:00 / ' + durM + ':' + String(durS).padStart(2,'0') + '</div>' : ''}
                     </div>
 <div style="display:flex; justify-content:flex-end; gap:6px;">
 <button class="btn-act" style="padding:3px 8px; color:var(--accent-amber);" onclick="editRundownItem('${item.id}')">✏️</button>
@@ -7835,7 +7859,7 @@ var CHERRY1_STALL_GUARD={
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
-<script async src="overlay.js?v=20261217s"></script>
+<script async src="overlay.js?v=20261217t"></script>
 
 
 <style>
@@ -7902,7 +7926,7 @@ var g=w.querySelector('.c1-seasonal-greeting');if(!g){g=document.createElement('
 document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList.toggle('active-toggle',b.getAttribute('data-seasonal-btn')===window.c1SeasonalTheme);});};
 </script>
 <script>
-/* 20261217s CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
+/* 20261217t CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
    azonnali visszaallas a normal falioras adasra. Hirado alatt nem aktiv. */
 (function(){
   var q=new URLSearchParams(location.search);
@@ -7957,8 +7981,85 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
     location.replace(u.toString());
   }
   function splitTitle(t){var i=String(t||'').indexOf(' - ');return i>0?[t.slice(0,i),t.slice(i+3)]:['CHERRY1',t||''];}
+  function fmtMS(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+  /* 20261217t: konnyu adaslanac-szinkron klipvaltaskor. Korabban minden
+     klipvaltas teljes rundown-ujraepitest inditott (~400 sor innerHTML +
+     smooth scroll), ami gyenge TV-n akadas/varakozo kepet es hangkiesest
+     okozott, pedig az R2 szegmens egybefuzott. Most csak az ON AIR/NEXT
+     sorok osztalyai/pilljei cserelodnek; teljes render csak ha a sorok
+     meg nincsenek a DOM-ban. */
+  function syncRundownRows(clipIdx){
+    var list=document.getElementById('pro-rundown-scroll-list');
+    if(!list){return;}
+    var rows=list.querySelectorAll('[data-r2pos]');
+    if(!rows.length){
+      if(typeof renderBroadcastRundown==='function'){try{renderBroadcastRundown();}catch(e){}}
+      return;
+    }
+    var activeRow=null;
+    rows.forEach(function(row){
+      var pos=Number(row.getAttribute('data-r2pos'));
+      var isCur=pos===clipIdx,isNext=pos===clipIdx+1;
+      row.classList.toggle('row-on-air',isCur);
+      row.classList.toggle('row-next-cue',isNext);
+      if(isCur){row.id='rundown-row-active';activeRow=row;}
+      else if(row.id==='rundown-row-active')row.removeAttribute('id');
+      var pill=row.querySelector('.pro-status-pill');
+      if(pill){
+        var want=isCur?'pill-on-air':(isNext?'pill-next':'pill-sched');
+        if(!pill.classList.contains(want)){
+          pill.className='pro-status-pill '+want;
+          pill.textContent=isCur?'\u25CF ON AIR':(isNext?'\u25B6 NEXT CUE':'SCHEDULED');
+        }
+      }
+      if(isCur&&!row.querySelector('.c1-live-tc')){
+        var tcEl=document.createElement('div');tcEl.className='c1-live-tc';row.appendChild(tcEl);
+      }
+      var rail=row.querySelector('.pro-progress-rail');
+      if(isCur&&!rail){
+        rail=document.createElement('div');rail.className='pro-progress-rail';
+        rail.innerHTML='<div class="pro-progress-bar"></div>';
+        row.appendChild(rail);
+      }else if(!isCur&&rail){rail.remove();}
+    });
+    if(activeRow){
+      var target=activeRow.offsetTop-(list.clientHeight/2)+(activeRow.clientHeight/2);
+      try{list.scrollTo({top:Math.max(0,target),behavior:'smooth'});}catch(e){}
+    }
+  }
+  /* 20261217t: progress-sav + idoallapot az aktiv sorban es a dalkartyan,
+     csak szazalekvaltozasnal ir DOM-ot (olcsó gyenge TV-n is). */
+  function updateProgressDom(clip){
+    var pct=Math.round((state.clipProgress||0)*100);
+    var row=document.getElementById('rundown-row-active');
+    if(row){
+      var bar=row.querySelector('.pro-progress-bar');
+      if(bar&&bar.__c1Pct!==pct){bar.__c1Pct=pct;bar.style.width=pct+'%';}
+      var tc=row.querySelector('.c1-live-tc');
+      if(tc){
+        var txt=fmtMS(state.clipPosSec||0)+' / '+fmtMS(state.clipDurSec||0);
+        if(tc.__c1Tc!==txt){tc.__c1Tc=txt;tc.textContent=txt;}
+      }
+    }
+    var card=document.getElementById('tv-cherry-track-card');
+    if(card){
+      var fill=card.querySelector('.c1-card-progress-fill');
+      if(!fill){
+        var wrap=document.createElement('div');wrap.className='c1-card-progress';
+        wrap.innerHTML='<div class="c1-card-progress-fill"></div>';
+        card.appendChild(wrap);fill=wrap.firstChild;
+      }
+      if(fill.__c1Pct!==pct){fill.__c1Pct=pct;fill.style.width=pct+'%';}
+    }
+  }
   function updateCard(manifest,deck){
     var t=deck.currentTime||0,clip=null,clipIdx=-1;
+    /* Amig a seek nincs bizonyitva (ready=false), a kartya/adaslanc a
+       faliora-offsetet koveti, nem a deck 0 poziciojat. */
+    if(!state.ready&&state.startEpoch){
+      var wallT=(Date.now()-state.startEpoch)/1000;
+      if(Math.abs(t-wallT)>2)t=wallT;
+    }
     (manifest.clips||[]).forEach(function(c,i){
       if(t>=c.output_start_sec&&t<(c.card_end_sec||c.output_end_sec)){clip=c;clipIdx=i;}
     });
@@ -7968,20 +8069,36 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
        ON AIR/NEXT es idok ezeket kovetik, nem a regi menetrendet. */
     var changed = clipIdx!==state.clipIndex;
     state.clip=clip.title;state.clipIndex=clipIdx;
+    /* 20261217t: klipen beluli pozicio/progress a manifest hatarai alapjan */
+    var clipStart=clip.output_start_sec,clipEnd=(clip.card_end_sec||clip.output_end_sec);
+    state.clipPosSec=Math.max(0,t-clipStart);
+    state.clipDurSec=Math.max(1,clipEnd-clipStart);
+    state.clipProgress=Math.min(1,state.clipPosSec/state.clipDurSec);
     state.nextClip=(manifest.clips[clipIdx+1]||{}).title||null;
     if(state.segStartSec!==null){
       state.actualStartSec=state.segStartSec+clip.output_start_sec;
       state.actualEndSec=state.segStartSec+(clip.card_end_sec||clip.output_end_sec);
     }
     window.__c1CurrentClip={title:clip.title,genreMismatch:false};
-    if(changed&&typeof renderBroadcastRundown==='function'){try{renderBroadcastRundown();}catch(e){}}
-    var p=splitTitle(clip.title);
-    var artist=document.getElementById('c1-card-artist'),title=document.getElementById('c1-card-title'),
-        tag=document.getElementById('c1-card-tag'),card=document.getElementById('tv-cherry-track-card');
-    if(artist)artist.textContent=p[0]+(clip.year?' • '+clip.year:'');
-    if(title)title.textContent=p[1];
-    if(tag)tag.textContent='CHERRY1';
-    if(card)card.classList.add('card-active');
+    if(changed)syncRundownRows(clipIdx);
+    else{var ar=document.getElementById('rundown-row-active');
+      if(!ar||Number(ar.getAttribute('data-r2pos'))!==clipIdx)syncRundownRows(clipIdx);}
+    updateProgressDom(clip);
+    /* 20261217t: egyetlen kanonikus forras: manifest kliphatar +
+       tenyleges videopozicio. A kartya csak klipvaltaskor ir DOM-ot,
+       az evszam az overlay arany spanbe kerul (nem duplazodik). */
+    if(changed){
+      var p=splitTitle(clip.title);
+      var artist=document.getElementById('c1-card-artist'),title=document.getElementById('c1-card-title'),
+          tag=document.getElementById('c1-card-tag'),card=document.getElementById('tv-cherry-track-card');
+      if(artist){artist.textContent=p[0].toUpperCase();artist.style.opacity='1';artist.style.transform='translateY(0)';}
+      if(title){title.textContent=p[1];title.style.display=p[1]?'block':'none';title.style.opacity='1';title.style.transform='translateY(0)';}
+      if(tag)tag.textContent='MOST SZÓL';
+      if(window.CHERRY1_PROGRAM&&window.CHERRY1_PROGRAM.setCardYear){
+        try{window.CHERRY1_PROGRAM.setCardYear(clip.year||null);}catch(e){}
+      }
+      if(card)card.classList.add('card-active');
+    }
     var rating=String(clip.rating||'12'),num=document.getElementById('nmhh-number-text'),
         ring=document.getElementById('nmhh-ring-box'),box=document.getElementById('tv-age-rating-container');
     if(num)num.textContent=rating==='0'?'☺':rating;
@@ -8005,7 +8122,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       var startEpoch=epochFor(seg.date,seg.startHour,seg.startMin);
       var offset=(Date.now()-startEpoch)/1000;
       if(offset<0||offset>=duration)throw new Error('outside segment');
-      state.active=true;state.offset=offset;state.manifest=manifest;state.segStartSec=seg.startHour*3600+seg.startMin*60;
+      state.active=true;state.offset=offset;state.startEpoch=startEpoch;state.manifest=manifest;state.segStartSec=seg.startHour*3600+seg.startMin*60;
       var src=BASE+'/blocks/'+seg.key+'.mp4';
       var lastProgress=Date.now(),lastTime=offset;
       deck.addEventListener('error',function(){if(state.active)fallback('video-error');});
@@ -8029,10 +8146,15 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       function apply(){
         if(state.fallback)return;
         revealDeck();
-        if(deck.currentSrc!==src&&deck.src!==src){deck.src=src;deck.load();}
-        var seek=function(){
-          var target=(Date.now()-startEpoch)/1000;
-          try{if(Math.abs((deck.currentTime||0)-target)>0.35)deck.currentTime=target;}catch(e){}
+        var srcChanged=(deck.currentSrc!==src&&deck.src!==src);
+        if(srcChanged){deck.src=src;deck.load();}
+        /* 20261217t: frissites/belepes kanonikus manifest-offsetre seekel,
+           play CSAK seeked/bizonyitott pozicio utan. Korabban regi media
+           readyState-je miatt a seek meg a load elott tortent, a load
+           nullazta, es a klip elolrol indult falioras pozicio helyett. */
+        var seekTries=0;
+        var playNow=function(){
+          revealDeck();
           deck.playbackRate=1;
           deck.muted=Boolean(window.__c1UserMuted);
           deck.volume=(typeof window.__c1MasterVolume==='number'?window.__c1MasterVolume:0.9);
@@ -8041,8 +8163,39 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
               .then(function(){state.ready=true;state.autoplayMuted=true;updateCard(manifest,deck);})
               .catch(function(e){fallback(e);});});
         };
-        if(deck.readyState>=1)seek();
-        else deck.addEventListener('loadedmetadata',seek,{once:true});
+        var seek=function(){
+          var target=(Date.now()-startEpoch)/1000;
+          if(target<0||target>=duration){location.reload();return;}
+          if(Math.abs((deck.currentTime||0)-target)<=0.5){playNow();return;}
+          seekTries++;
+          var done=false;
+          var onSeeked=function(){
+            if(done)return;done=true;
+            deck.removeEventListener('seeked',onSeeked);
+            var t2=(Date.now()-startEpoch)/1000;
+            if(Math.abs((deck.currentTime||0)-t2)<=1.0||seekTries>=3)playNow();
+            else seek();
+          };
+          deck.addEventListener('seeked',onSeeked);
+          deck.style.opacity='0';deck.muted=true;
+          try{deck.currentTime=target;}catch(e){}
+          var pp=deck.play();if(pp&&pp.catch)pp.catch(function(){});
+          var retry=setInterval(function(){
+            if(done){clearInterval(retry);return;}
+            var tr=(Date.now()-startEpoch)/1000;
+            if(Math.abs((deck.currentTime||0)-tr)<=1.0){clearInterval(retry);onSeeked();}
+            else if(!deck.seeking){try{deck.currentTime=tr;}catch(e){}}
+          },1200);
+          setTimeout(function(){clearInterval(retry);},11000);
+          setTimeout(function(){
+            if(done)return;
+            var t3=(Date.now()-startEpoch)/1000;
+            if(Math.abs((deck.currentTime||0)-t3)<=1.0){done=true;deck.removeEventListener('seeked',onSeeked);playNow();}
+            else if(seekTries<3){done=true;deck.removeEventListener('seeked',onSeeked);seek();}
+          },2500);
+        };
+        if(srcChanged||deck.readyState<1)deck.addEventListener('loadedmetadata',seek,{once:true});
+        else seek();
       }
       deck.preload='auto';
       /* 20261217s: kattintasra AZONNAL pontos falioras pozicio + play,
@@ -8053,9 +8206,18 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         try{if(window.CHERRY1_WAITING&&window.CHERRY1_WAITING.suppress)window.CHERRY1_WAITING.suppress(4000);}catch(e){}
         var target=(Date.now()-startEpoch)/1000;
         if(target<0||target>=duration)return;
-        try{if(deck.readyState>=1&&Math.abs((deck.currentTime||0)-target)>0.35&&!deck.seeking)deck.currentTime=target;}catch(e){}
+        var needSeek=deck.readyState>=1&&Math.abs((deck.currentTime||0)-target)>0.35;
+        try{if(needSeek&&!deck.seeking)deck.currentTime=target;}catch(e){}
         deck.playbackRate=1;
-        if(!window.__c1UserMuted){deck.muted=false;deck.volume=(typeof window.__c1MasterVolume==='number'?window.__c1MasterVolume:0.9);}
+        if(needSeek){
+          deck.muted=true;
+          var unmute=function(){deck.removeEventListener('seeked',unmute);
+            if(!window.__c1UserMuted){deck.muted=false;deck.volume=(typeof window.__c1MasterVolume==='number'?window.__c1MasterVolume:0.9);}
+            revealDeck();updateCard(manifest,deck);};
+          deck.addEventListener('seeked',unmute);
+          setTimeout(function(){var t4=(Date.now()-startEpoch)/1000;
+            if(Math.abs((deck.currentTime||0)-t4)<=1.0)unmute();},2500);
+        }else if(!window.__c1UserMuted){deck.muted=false;deck.volume=(typeof window.__c1MasterVolume==='number'?window.__c1MasterVolume:0.9);}
         var pr=deck.play();if(pr&&pr.catch)pr.catch(function(){});
         updateCard(manifest,deck);
       };
@@ -8075,6 +8237,20 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
           try{deck.currentTime=nowOffset;}catch(e){}
         }
         updateCard(manifest,deck);
+        /* 20261217t: hangallapot-orseg. Osszefuzott szegmensben klipvaltasnal
+           nincs betoltes; ha a fo motor ducking/spot miatt lenemitotta vagy
+           nullazta a decket, azonnal visszaallitjuk a master hangot
+           (felhasznaloi nemitas tiszteletben tartva). */
+        if(state.gesture&&!window.__c1UserMuted){
+          var mv=(typeof window.__c1MasterVolume==='number'?window.__c1MasterVolume:0.9);
+          if(deck.muted)deck.muted=false;
+          if(mv>0&&deck.volume<mv*0.5)deck.volume=mv;
+          if(deck.paused&&state.ready){var pr2=deck.play();if(pr2&&pr2.catch)pr2.catch(function(){});}
+        }
+        /* Halado R2 adasnal a varakozo kepernyo nem ugorhat be. */
+        if(state.ready&&!deck.paused&&Date.now()-lastProgress<2500){
+          try{if(window.CHERRY1_WAITING&&window.CHERRY1_WAITING.suppress)window.CHERRY1_WAITING.suppress(2500);}catch(e){}
+        }
         if(state.ready&&!deck.paused&&Date.now()-lastProgress<3000)revealDeck();
         if(state.ready&&!deck.paused&&Date.now()-lastProgress>9000)fallback('stall-9s');
       },1000);
