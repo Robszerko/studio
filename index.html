@@ -2093,6 +2093,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     const deckB = document.getElementById('tv-video-deck-b'); /* B deck: kovetkezo klip elotoltese, egy aktiv dekoderrel */
     const c1DiagQuery = new URLSearchParams(window.location.search);
     const c1SingleDeckDiag = c1DiagQuery.get('diag') === '1' && c1DiagQuery.get('singleDeck') === '1';
+    const c1PlayerV2Requested = c1DiagQuery.get('player') === 'v2';
     const newsBgVideo = document.getElementById('tv-news-bg-video');
     const ambientCanvas = document.getElementById('tv-ambient-blur-canvas');
     const ambientCtx = ambientCanvas.getContext('2d', { alpha: false, willReadFrequently: false });
@@ -2552,7 +2553,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         return `${WORKER_URL}/api/radio/stream?filename=${encodeURIComponent(filename)}`;
     }
 
-    function getActiveVideoElement() { return c1SingleDeckDiag ? deckA : (activeDeckName === 'B' ? deckB : deckA); }
+    function getActiveVideoElement() { return (c1SingleDeckDiag || c1PlayerV2Requested) ? deckA : (activeDeckName === 'B' ? deckB : deckA); }
     /* 🔊 HANGKIEGYENLÍTÉS (loudness normalizálás, gerjedés nélkül)
        Lánc: deck -> lassú AGC gain -> kompresszor -> limiter -> master.
        Nincs visszacsatolás (nincs mikrofon, a gráf egyirányú), a gain
@@ -2637,7 +2638,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     window.addEventListener('pointerdown', initAudioNormalization, { passive: true });
     window.addEventListener('keydown', initAudioNormalization);
 
-    function getInactiveVideoElement() { return c1SingleDeckDiag ? deckA : (activeDeckName === 'B' ? deckA : deckB); }
+    function getInactiveVideoElement() { return (c1SingleDeckDiag || c1PlayerV2Requested) ? deckA : (activeDeckName === 'B' ? deckA : deckB); }
 
     function c1RemovePendingStart(deck) {
         if (!deck || !deck.__c1PendingStartHandler) return;
@@ -3764,6 +3765,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     }
 
     function checkClipStalls() {
+        if (c1PlayerV2Requested && window.__c1PlayerV2) return;
         if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217r: R2 manifest kanonikus */
         const G = window.CHERRY1_STALL_GUARD;
         if (!G || !isTvBroadcasting || isHourlyNewsRunning || isVideoTransitioning) return;
@@ -3859,7 +3861,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     }
     function c1SchedulePreloadPreroll() {
         const nowMs = Date.now();
-        if (c1SingleDeckDiag || nowMs - c1PreloadTickAt < 4000 || isVideoTransitioning || isHourlyNewsRunning) return;
+        if (c1SingleDeckDiag || c1PlayerV2Requested || nowMs - c1PreloadTickAt < 4000 || isVideoTransitioning || isHourlyNewsRunning) return;
         c1PreloadTickAt = nowMs;
         if (typeof isTvBroadcasting !== 'undefined' && !isTvBroadcasting) return;
         if (currentClipIndex < 0) return;
@@ -4023,6 +4025,11 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                 startOutroTrackSequence(schedule, curClip, playbackSessionId);
             }
 
+            if (c1PlayerV2Requested && window.__c1PlayerV2 && window.__c1PlayerV2.owns(deckElement)) {
+                window.__c1PlayerV2.onTimeUpdate();
+                return;
+            }
+
             c1SchedulePreloadPreroll();
             if (c1TryEarlyFade(schedule, curClip, remaining, deckElement)) return;
 
@@ -4046,6 +4053,10 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         };
 
         deckElement.onended = () => {
+            if (c1PlayerV2Requested && window.__c1PlayerV2 && window.__c1PlayerV2.owns(deckElement)) {
+                window.__c1PlayerV2.onEnded();
+                return;
+            }
             if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217r */
             if (!isTvBroadcasting || isHourlyNewsRunning) return;
             if (deckElement !== getActiveVideoElement()) return;
@@ -4134,7 +4145,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     }
 
     function preloadDeckForClip(deckElement, clip) {
-        if (c1SingleDeckDiag) return false;
+        if (c1SingleDeckDiag || c1PlayerV2Requested) return false;
         if (window.__c1R2State && window.__c1R2State.active) return false;
         if (!deckElement || !clip || clip.isNews || clip.isSpecialLink || clip.isLiveStream) return false;
         const url = getCanonicalStreamUrl(clip.filename, clip.url);
@@ -4144,6 +4155,12 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
     /* 🎬 DINAMIKUS DUAL-DECK ÁTFEDÉS (ELŐTÖLTVE, KARIKÁZÁS NÉLKÜL) */
     function executeVideoCrossfade(customTargetIndex = -1, opts = {}) {
+        if (c1PlayerV2Requested && window.__c1PlayerV2) {
+            const result = customTargetIndex === -1
+                ? window.__c1PlayerV2.goNext(opts.reason || 'manual-next')
+                : window.__c1PlayerV2.goToIndex(customTargetIndex, opts);
+            return Promise.resolve(result);
+        }
         /* Az inner async fuggveny hibai Promise-rejectkent terjednek, ezert
            a szinkron try/catch onmagaban nem eleg. Minden hibanal oldjuk
            fel az atmeneti zarat, hogy a lejatszas ujraprobalhato maradjon. */
@@ -4432,6 +4449,10 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     }
 
     function runBroadcastHealthCheck() {
+        if (c1PlayerV2Requested && window.__c1PlayerV2) {
+            if (isTvBroadcasting && !isHourlyNewsRunning) window.__c1PlayerV2.tick('health-check');
+            return;
+        }
         if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217r */
         c1TransitionTick();
         c1SchedulePreloadPreroll();
@@ -4714,6 +4735,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         if (isHourlyNewsRunning) return false;
 
         isHourlyNewsRunning = true;
+        if (c1PlayerV2Requested && window.__c1PlayerV2) window.__c1PlayerV2.pauseForExternal('hourly-news-countdown');
         isMidnightEdition = Boolean(forceMidnight);
         activeWeatherTier = 0;
         renderActiveWeatherPage = null;
@@ -4735,6 +4757,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         const waitMs = startImmediately ? 250 : (isManualTest ? 4000 : Math.max(100, nextMinuteMs));
         newsLaunchTimer = setTimeout(() => {
             newsLaunchTimer = null;
+            if (c1PlayerV2Requested && window.__c1PlayerV2) window.__c1PlayerV2.pauseForExternal('hourly-news-active');
             // A takarítás külön hibája se akadályozhassa meg az órás hírblokk indítását.
             try { purgeDeckMemory(deckA); } catch (_) {}
             if (deckA) deckA.classList.remove('active');
@@ -4746,6 +4769,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                 log(`⚠️ A hírblokk indítása közben hiba történt: ${error && error.message ? error.message : error}`, 'warn');
                 // Ne maradjon beragadva a vezérlés; a következő órás indítás próbálkozhat újra.
                 isHourlyNewsRunning = false;
+                if (c1PlayerV2Requested && window.__c1PlayerV2 && isTvBroadcasting) setTimeout(() => window.__c1PlayerV2.syncToWallClock(), 300);
                 if (hourlyNewsMagazine) hourlyNewsMagazine.classList.remove('active');
                 if (newsBgVideo) { try { newsBgVideo.pause(); } catch (_) {} newsBgVideo.classList.remove('active'); }
             }
@@ -5803,6 +5827,11 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             if (schedule.length === 0) { showColorBarScreen(); return; }
         }
 
+        if (c1PlayerV2Requested && window.__c1PlayerV2) {
+            window.__c1PlayerV2.syncToWallClock();
+            return;
+        }
+
         let foundIdx = schedule.findIndex(item =>
             curSec >= Number(item.startSec || 0) && curSec < Number(item.endSec || 0));
         c1Diag.record('schedule.wallclock.match', {
@@ -6067,6 +6096,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             if (btn) { btn.textContent = "📺 ÉLŐ TV ADÁS BEKAPCSOLÁSA"; btn.style.background = "var(--cherry-red)"; }
             if (badge) badge.classList.remove('live');
             if (watermarkAnchor) watermarkAnchor.style.display = 'none';
+            if (c1PlayerV2Requested && window.__c1PlayerV2) window.__c1PlayerV2.stop('broadcast-off');
             purgeDeckMemory(deckA);
             purgeDeckMemory(deckB);
             showColorBarScreen();
@@ -7987,6 +8017,96 @@ window.addEventListener('DOMContentLoaded', async () => {
         document.body.appendChild(diagBadge);
         c1Diag.record('diag.single_deck.enabled', { activeDeck: 'A', secondDeckHidden: true, preloading: false });
     }
+    if (c1PlayerV2Requested && window.CHERRY1PlayerEngineV2) {
+        document.documentElement.classList.add('c1-player-engine-v2');
+        const playerBadge = document.createElement('div');
+        playerBadge.id = 'c1-player-engine-v2-badge';
+        playerBadge.textContent = 'PLAY ENGINE 2.0 · SINGLE OWNER';
+        playerBadge.style.cssText = 'position:fixed;top:10px;left:10px;z-index:2147483647;padding:7px 11px;border:1px solid #86efac;border-radius:9px;background:rgba(6,78,59,.94);color:#fff;font:800 11px system-ui;letter-spacing:.04em;pointer-events:none';
+        document.body.appendChild(playerBadge);
+        window.__c1PlayerV2 = window.CHERRY1PlayerEngineV2.create({
+            video: deckA,
+            getSchedule: () => weekSchedules[getSelectedDateKey(0)] || [],
+            getNowSec: () => { const n=getBudapestNow(); return n.getHours()*3600+n.getMinutes()*60+n.getSeconds()+n.getMilliseconds()/1000; },
+            getSource: clip => getCanonicalStreamUrl(clip.filename, clip.url),
+            getVolume: () => deckTargetVolume(deckA),
+            getMuted: () => Boolean(c1UserMuted || c1AutoplayBlocked || deckA.__c1AutoplayMuted),
+            isBroadcasting: () => isTvBroadcasting,
+            isExternalMode: () => isHourlyNewsRunning,
+            isNewsEnabled: hour => isNewsEnabledForHour(hour),
+            isBoundaryNext: (current,next) => c1IsBoundaryNext(current,next),
+            getSegueLead: duration => c1SegueLeadSec(duration),
+            onTransitionStart: (index,clip,reason) => {
+                isVideoTransitioning = true;
+                activeDeckName = 'A';
+                playbackSessionId++;
+                resetTrackGraphicsState();
+                c1Diag.record('player.v2.transition.start',{index,title:String(clip&&clip.title||'').slice(0,140),reason});
+            },
+            onClipActivated: (index,clip,reason) => {
+                currentClipIndex = index;
+                lastFailedClipIndex = -1;
+                activeDeckName = 'A';
+                isVideoTransitioning = false;
+                hideColorBarScreen();
+                detectVideoAspectRatio(deckA);
+                reconcileClipDurationFromDeck(deckA,clip,getSelectedDateKey(0));
+                currentAgeRating = clip.rating || '12';
+                updateAgeRatingBadgeUI();
+                evaluateAgeRatingVisibility();
+                if (wmMainLogoBox) wmMainLogoBox.classList.toggle('is-live',Boolean(clip.isLiveStream));
+                applyDaypartTheme(clip.cat || getDaypartKeyForHour(getBudapestNow().getHours()));
+                renderBroadcastRundown();
+                c1Diag.record('player.v2.clip.active',{index,title:String(clip.title||'').slice(0,140),reason,currentTime:Number(deckA.currentTime||0)});
+                if (!window.__c1StudioFirstClipVerified) {
+                    window.__c1StudioFirstClipVerified = true;
+                    if (typeof window.__c1BootReady === 'function') window.__c1BootReady();
+                }
+            },
+            onTransitionFailed: (index,clip,reason) => {
+                isVideoTransitioning = false;
+                lastFailedClipIndex = index;
+                log('⚠️ A klip nem indult el stabilan: '+String(clip&&clip.title||'ismeretlen')+'. Nem ugrik tovább automatikusan; ugyanaz a klip újrapróbálható.', 'error');
+                c1Diag.record('player.v2.transition.failed',{index,title:String(clip&&clip.title||'').slice(0,140),reason},'error');
+            },
+            onNewsDue: hour => {
+                const started = startHourlyNewsBulletin(false,hour===0,true,true);
+                if (started) lastNewsSlotKey = getSelectedDateKey(0)+'_'+String(hour).padStart(2,'0');
+            },
+            onAutoplayBlocked: () => {
+                c1AutoplayBlocked = true;
+                c1PublishMasterVolume();
+                if (unmuteBanner) unmuteBanner.style.display = 'flex';
+            },
+            onPlaying: () => {
+                if (deckA.muted && !c1UserMuted && !c1AudioUnlocked) {
+                    c1AutoplayBlocked = true;
+                    if (unmuteBanner) unmuteBanner.style.display = 'flex';
+                } else if (!c1UserMuted) {
+                    c1AudioUnlocked = true;
+                    c1AutoplayBlocked = false;
+                    if (unmuteBanner) unmuteBanner.style.display = 'none';
+                }
+            },
+            onResume: () => {
+                isVideoTransitioning = false;
+                log('▶️ A lejátszás ugyanarról a klipről helyreállt.','info');
+            },
+            onPauseFailure: reason => {
+                isVideoTransitioning = false;
+                log('⚠️ A jelenlegi klip megállt: '+String(reason)+'. A rendszer nem léptetett át másik dalra.','error');
+            },
+            onNoScheduleSlot: () => {
+                showColorBarScreen();
+                if (window.__c1BootStatus) window.__c1BootStatus('🍒 A pontos adásidő egyeztetése…');
+            },
+            onState: state => c1Diag.record('player.v2.state',{phase:state.phase,index:state.activeIndex,pending:state.pendingIndex,reason:state.reason}),
+            onDiagnostic: (name,data,level) => c1Diag.record(name,Object.assign({engine:'v2'},data),level),
+            onLog: (message,level) => log(message,level)
+        });
+        try { purgeDeckMemory(deckB); } catch (e) {}
+        c1Diag.record('player.v2.enabled',{videoElement:'tv-video-deck-a',secondDeck:false,legacyTransitionOwner:false});
+    }
     try { hasExplicitMidnightNewsPreference = localStorage.getItem(STORAGE_KEY_MIDNIGHT_NEWS_CONFIGURED) === '1'; } catch (e) {}
     enableLiteModeForWeakDevices();
     if (shouldAutoUseEcoLiteMode()) setEcoLiteMode(true, true);
@@ -8889,6 +9009,7 @@ var CHERRY1_STALL_GUARD={
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
+<script src="playback-engine-v2.js?v=20261218b"></script>
 <script async src="overlay.js?v=20261218c"></script>
 
 
