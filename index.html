@@ -1166,6 +1166,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
 
         <div class="c1-hold-layer" aria-hidden="true"></div>
         <video id="tv-video-deck-a" class="tv-video-deck active aspect-mode-contain" playsinline preload="auto"></video>
+        <video id="tv-video-deck-b" class="tv-video-deck aspect-mode-contain" playsinline preload="auto"></video>
 
         <video id="tv-news-bg-video" class="tv-news-bg-video" playsinline loop preload="none"></video>
 
@@ -2083,7 +2084,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     ];
 
     const deckA = document.getElementById('tv-video-deck-a');
-    const deckB = deckA; /* 20261217l: egy deck, nincs masodik dekoder */
+    const deckB = document.getElementById('tv-video-deck-b'); /* B deck: kovetkezo klip elotoltese, egy aktiv dekoderrel */
     const newsBgVideo = document.getElementById('tv-news-bg-video');
     const ambientCanvas = document.getElementById('tv-ambient-blur-canvas');
     const ambientCtx = ambientCanvas.getContext('2d', { alpha: false, willReadFrequently: false });
@@ -2275,7 +2276,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         return `${WORKER_URL}/api/radio/stream?filename=${encodeURIComponent(filename)}`;
     }
 
-    function getActiveVideoElement() { return deckA; }
+    function getActiveVideoElement() { return activeDeckName === 'B' ? deckB : deckA; }
     /* 🔊 HANGKIEGYENLÍTÉS (loudness normalizálás, gerjedés nélkül)
        Lánc: deck -> lassú AGC gain -> kompresszor -> limiter -> master.
        Nincs visszacsatolás (nincs mikrofon, a gráf egyirányú), a gain
@@ -2304,7 +2305,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
                 c1MasterGain = c1AudioCtx.createGain();
                 c1MasterGain.gain.value = 1;
                 comp.connect(limiter); limiter.connect(c1MasterGain); c1MasterGain.connect(c1AudioCtx.destination);
-                [deckA].forEach(deck => {
+                [deckA, deckB].forEach(deck => {
                     if (!deck || c1DeckNodes.has(deck)) return;
                     try {
                         const src = c1AudioCtx.createMediaElementSource(deck);
@@ -2360,7 +2361,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     window.addEventListener('pointerdown', initAudioNormalization, { passive: true });
     window.addEventListener('keydown', initAudioNormalization);
 
-    function getInactiveVideoElement() { return deckA; }
+    function getInactiveVideoElement() { return activeDeckName === 'B' ? deckA : deckB; }
 
     function purgeDeckMemory(deck) {
         if (!deck) return;
@@ -2879,7 +2880,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function applyAspectRatioToDecks() {
-        const decks = [deckA];
+        const decks = [deckA, deckB];
         if (isCurrentVideo43) {
             if (currentAspectRatioMode === 'zoom') {
                 decks.forEach(d => { d.classList.remove('aspect-mode-contain'); d.classList.add('aspect-mode-zoom'); });
@@ -2979,8 +2980,8 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function unlockAudioOnUserGesture() {
-        c1AudioUnlocked = true; c1AutoplayBlocked = false; try { deckA.__c1AutoplayMuted = false; } catch(e) {}
-        ensureDeckAudio(deckA);
+        c1AudioUnlocked = true; c1AutoplayBlocked = false; try { deckA.__c1AutoplayMuted = false; deckB.__c1AutoplayMuted = false; } catch(e) {}
+        ensureDeckAudio(getActiveVideoElement());
         if (newsBgVideo) c1NewsAudioApplyVolumes();
         if (unmuteBanner) unmuteBanner.style.display = 'none';
     }
@@ -3313,8 +3314,9 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         if (bufAhead < 8) return; /* csak egeszseges pufferrel, dekodolas nelkul */
         const nextClip = schedule[(currentClipIndex + 1) % schedule.length];
         if (!nextClip || nextClip.isNews || nextClip.isSpecialLink || nextClip.isLiveStream) return;
+        preloadDeckForClip(getInactiveVideoElement(), nextClip);
         c1WarmNextSource(getCanonicalStreamUrl(nextClip.filename, nextClip.url));
-        c1SetPreloadState('empty');
+        c1SetPreloadState('loading');
     }
 
     function attachDeckTimeMonitor(deckElement) {
@@ -3480,10 +3482,36 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function preloadDeckForClip(deckElement, clip) {
-        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217v manifest kanonikus: fo motor nem nyul a deckhez */
-        if (!clip || clip.isNews || clip.isSpecialLink || clip.isLiveStream) return false;
-        c1WarmNextSource(getCanonicalStreamUrl(clip.filename, clip.url));
-        c1SetPreloadState('empty'); return false;
+        if (window.__c1R2State && window.__c1R2State.active) return;
+        if (!deckElement || !clip || clip.isNews || clip.isSpecialLink || clip.isLiveStream) return false;
+        const url = getCanonicalStreamUrl(clip.filename, clip.url);
+        c1WarmNextSource(url);
+        /* A kovetkezo MP4 valodi letoltese a masik, inaktiv decken indul.
+           HLS-nel csak kapcsolatot melegitunk, hogy ne fusson ket HLS worker. */
+        if (/\\.m3u8?(?:[?#]|$)/i.test(url)) return false;
+        if (deckElement.__c1PreparedSrc !== url || deckElement.error) {
+            try {
+                if (deckElement.__c1PendingStartHandler) {
+                    deckElement.removeEventListener('loadedmetadata', deckElement.__c1PendingStartHandler);
+                    deckElement.removeEventListener('canplay', deckElement.__c1PendingStartHandler);
+                    deckElement.removeEventListener('seeked', deckElement.__c1PendingStartHandler);
+                    deckElement.__c1PendingStartHandler = null;
+                }
+                deckElement.pause();
+                deckElement.removeAttribute('src');
+                deckElement.__c1PlayToken = (deckElement.__c1PlayToken || 0) + 1;
+                deckElement.__c1PreparedSrc = url;
+                deckElement.__c1PendingOffset = 0;
+                deckElement.__c1PendingOffsetAt = Date.now();
+                deckElement.__c1SeekDone = false;
+                deckElement.preload = 'auto';
+                deckElement.muted = true;
+                deckElement.volume = 0;
+                deckElement.src = url;
+            } catch(e) { return false; }
+        }
+        c1SetPreloadState(deckElement.readyState >= 2 ? 'ready' : 'loading');
+        return true;
     }
 
     /* 🎬 DINAMIKUS DUAL-DECK ÁTFEDÉS (ELŐTÖLTVE, KARIKÁZÁS NÉLKÜL) */
@@ -3504,7 +3532,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         const currentDeck = getActiveVideoElement();
         const incomingDeck = getInactiveVideoElement();
         const previousDeckName = activeDeckName;
-        const incomingDeckName = 'A'; activeDeckName = 'A';
+        const incomingDeckName = activeDeckName === 'A' ? 'B' : 'A';
 
         let nextIdx = (customTargetIndex !== -1) ? customTargetIndex : ((currentClipIndex + 1) % schedule.length);
         let newClip = schedule[nextIdx];
