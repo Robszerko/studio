@@ -2093,7 +2093,8 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     const deckB = document.getElementById('tv-video-deck-b'); /* B deck: kovetkezo klip elotoltese, egy aktiv dekoderrel */
     const c1DiagQuery = new URLSearchParams(window.location.search);
     const c1SingleDeckDiag = c1DiagQuery.get('diag') === '1' && c1DiagQuery.get('singleDeck') === '1';
-    const c1PlayerV2Requested = c1DiagQuery.get('player') === 'v2';
+    // V2 az alapértelmezett lejátszó. A régi motor csak ?player=legacy címmel kérhető.
+    const c1PlayerV2Requested = c1DiagQuery.get('player') !== 'legacy';
     const newsBgVideo = document.getElementById('tv-news-bg-video');
     const ambientCanvas = document.getElementById('tv-ambient-blur-canvas');
     const ambientCtx = ambientCanvas.getContext('2d', { alpha: false, willReadFrequently: false });
@@ -2353,7 +2354,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                 }
             } catch(e) {}
             record('diag.session.start', {
-                version: c1PlayerV2Requested ? '20261218-player-v2h' : (c1SingleDeckDiag ? '20261218-singledeck1' : '20261218-diag4'),
+                version: c1PlayerV2Requested ? '20261218-player-v2i-default' : (c1SingleDeckDiag ? '20261218-singledeck1' : '20261218-diag4'),
                 environment: env()
             });
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
@@ -8024,11 +8025,13 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
     if (c1PlayerV2Requested && window.CHERRY1PlayerEngineV2) {
         document.documentElement.classList.add('c1-player-engine-v2');
-        const playerBadge = document.createElement('div');
-        playerBadge.id = 'c1-player-engine-v2-badge';
-        playerBadge.textContent = 'PLAY ENGINE 2.0 · SINGLE OWNER';
-        playerBadge.style.cssText = 'position:fixed;top:10px;left:10px;z-index:2147483647;padding:7px 11px;border:1px solid #86efac;border-radius:9px;background:rgba(6,78,59,.94);color:#fff;font:800 11px system-ui;letter-spacing:.04em;pointer-events:none';
-        document.body.appendChild(playerBadge);
+        if (c1DiagQuery.get('diag') === '1') {
+            const playerBadge = document.createElement('div');
+            playerBadge.id = 'c1-player-engine-v2-badge';
+            playerBadge.textContent = 'PLAY ENGINE 2.0 · SINGLE OWNER';
+            playerBadge.style.cssText = 'position:fixed;top:10px;left:10px;z-index:2147483647;padding:7px 11px;border:1px solid #86efac;border-radius:9px;background:rgba(6,78,59,.94);color:#fff;font:800 11px system-ui;letter-spacing:.04em;pointer-events:none';
+            document.body.appendChild(playerBadge);
+        }
         window.__c1PlayerV2 = window.CHERRY1PlayerEngineV2.create({
             video: deckA,
             getSchedule: () => weekSchedules[getSelectedDateKey(0)] || [],
