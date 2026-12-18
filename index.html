@@ -1719,6 +1719,9 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
 
 <script>
     const WORKER_URL = "https://kepbenoszlop.androjid21.workers.dev";
+    // A lejátszóval közös, kis méretű induló adáscsomag – a teljes terv csak háttérben töltődik.
+    const NOW_NEXT_URL = "https://cherry1-now-next.androjid21-2c2.workers.dev/api/radio/now-next";
+    const VIEWER_NOW_NEXT_CACHE_KEY = "cherry1_viewer_now_next_v1";
     // Idojaras: Open-Meteo, ingyenes, kulcs nelkul, realtime tizedes adatok.
     const OPEN_METEO_CACHE_KEY = "cherry1_open_meteo_cache_v1";
     const OPEN_METEO_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -7309,16 +7312,83 @@ window.addEventListener('DOMContentLoaded', async () => {
         return true;
     };
     let c1ScheduleRefreshStarted = false;
-    const c1RefreshScheduleBackground = () => {
+    const c1RefreshScheduleBackground = (waitForPlayback = true) => {
         if (c1ScheduleRefreshStarted) return;
         c1ScheduleRefreshStarted = true;
-        c1AfterBoot(async () => {
+        const loadFullSchedule = async () => {
             for (let attempt = 0; attempt < 8; attempt++) {
-                const sched = await safeFetchJson(`${WORKER_URL}/api/radio/schedule?_t=${Date.now()}`, { timeoutMs: 15000 });
+                const sched = await safeFetchJson(WORKER_URL + '/api/radio/schedule?_t=' + Date.now(), { timeoutMs: 15000 });
                 if (c1ApplyCloudSchedule(sched)) return;
                 if (attempt < 7) await new Promise(r => setTimeout(r, [1500,3000,6000,10000,15000,15000,15000][attempt]));
             }
-        });
+        };
+        // Sikeres gyors indulás után a teljes terv várja meg az első klipet.
+        // Ha a kis csomag nem érhető el, a teljes terv azonnal tartalékként indul.
+        if (waitForPlayback) c1AfterBoot(loadFullSchedule);
+        else loadFullSchedule();
+    };
+
+    const c1ApplyNowNextBoot = packet => {
+        if (!packet || !Array.isArray(packet.items) || !packet.items.length || !packet.current) return false;
+        if (isVideoTransitioning) return true;
+        // A Worker csomag órája hideg induláskor tartalék a később érkező HTTP Date szinkronig.
+        if (Number(packet.serverNowMs) > 0 && Number(packet.validUntilMs || 0) > Date.now() && !isCloudSynced) {
+            const off = Number(packet.serverNowMs) - Date.now();
+            if (Math.abs(off) < 300000) serverTimeOffsetMs = off;
+        }
+        const todayKey = getSelectedDateKey(0);
+        const tomorrowKey = getSelectedDateKey(1);
+        const normalized = packet.items.map(it => {
+            const copy = Object.assign({}, it);
+            const dayOffset = Number(it.dayOffset || 0) * 86400;
+            copy.startSec = Number(it.startSec || 0) + dayOffset;
+            copy.endSec = Number(it.endSec || 0) + dayOffset;
+            return copy;
+        }).sort((a, b) => Number(a.startSec || 0) - Number(b.startSec || 0));
+        const now = getBudapestNow();
+        const checkSec = now.getHours() * 3600 + now.getMinutes() * 60 +
+            now.getSeconds() + now.getMilliseconds() / 1000;
+        if (!normalized.some(it => checkSec >= Number(it.startSec || 0) && checkSec < Number(it.endSec || 0))) return false;
+
+        // Csak átmeneti lejátszási ablak: nem jelöljük teljesnek és nem mentjük heti tervként.
+        const nextSchedules = Object.assign({}, weekSchedules);
+        nextSchedules[todayKey] = normalized;
+        const tomorrowItems = packet.items.filter(it => Number(it.dayOffset || 0) === 1)
+            .map(it => Object.assign({}, it));
+        if (tomorrowItems.length) nextSchedules[tomorrowKey] = tomorrowItems;
+        if (Array.isArray(packet.fallbacks) && packet.fallbacks.length) {
+            nextSchedules.__c1_fallbacks = packet.fallbacks.map(it => Object.assign({}, it));
+        }
+        weekSchedules = nextSchedules;
+
+        if (packet.settings && typeof packet.settings === 'object') {
+            applyLoadedBroadcastSettings(packet.settings);
+        } else {
+            try { if (!localStorage.getItem(STORAGE_KEY_SETTINGS)) isTvBroadcasting = true; } catch(e) {}
+        }
+        if (packet.schedule_rev) {
+            window.c1ScheduleRev = String(packet.schedule_rev);
+            try { localStorage.setItem('c1-schedule-rev', window.c1ScheduleRev); } catch(e) {}
+        }
+        try { localStorage.setItem(VIEWER_NOW_NEXT_CACHE_KEY, JSON.stringify(packet)); } catch(e) {}
+        if (isTvBroadcasting) syncToCurrentWallClockTime().catch(() => {});
+        renderBroadcastRundown();
+        log("⚡ Gyors induló adásablak betöltve; a teljes heti terv háttérben érkezik.", 'success');
+        return true;
+    };
+
+    const c1LoadCachedNowNextBoot = () => {
+        try {
+            const packet = JSON.parse(localStorage.getItem(VIEWER_NOW_NEXT_CACHE_KEY) || 'null');
+            if (packet && Number(packet.validUntilMs || 0) > Date.now() && c1ApplyNowNextBoot(packet)) return true;
+        } catch(e) {}
+        return false;
+    };
+
+    const c1FetchNowNextBoot = async () => {
+        const packet = await safeFetchJson(NOW_NEXT_URL + '?_t=' + Date.now(), { timeoutMs: 23000 });
+        if (!packet || packet.ok === false || !c1ApplyNowNextBoot(packet)) return false;
+        return true;
     };
     const c1FetchSettingsRetry = async () => {
         const delays = [1500,3000,6000,10000,15000,15000,15000];
@@ -7333,38 +7403,22 @@ window.addEventListener('DOMContentLoaded', async () => {
                 try { knownRev = localStorage.getItem('c1-schedule-rev') || ''; } catch(e){}
                 if (rev) { window.c1ScheduleRev = rev; try { localStorage.setItem('c1-schedule-rev', rev); } catch(e){} }
                 if (c1HasCacheToday) {
-                    if (!rev || rev !== knownRev) c1RefreshScheduleBackground();
-                    // valtozatlan rev + ervenyes cache: nincs schedule-letoltes
-                }
-                if (isTvBroadcasting && weekSchedules[c1TodayKey0]?.length && currentClipIndex === -1) syncToCurrentWallClockTime().catch(() => {});
-                return cloud;
-            }
-            if (attempt < 7) await new Promise(r => setTimeout(r, delays[attempt]));
-        }
-        if (c1HasCacheToday) c1RefreshScheduleBackground();
-        return null;
-    };
-    const c1DeferLibraries = () => c1AfterBoot(() => { loadR2Library().catch(() => {}); loadExternalLibrary().catch(() => {}); });
-    if (c1HasCacheToday) {
         canonicalWeekSchedules = cloneScheduleData(c1TrimScheduleForCache(weekSchedules));
         scheduleInitialLoadDone = true;
         c1FetchSettingsRetry().catch(() => {});
         c1DeferLibraries();
     } else {
+        // Nincs helyi heti cache: a Studio se várja meg a 2,4 MB-os menetrendet.
+        // Előbb a Cherry1music-kal közös, rövid now/next csomagból indul,
+        // a teljes szerkeszthető heti tervet pedig a háttérben tölti le.
+        canonicalWeekSchedules = cloneScheduleData(c1TrimScheduleForCache(weekSchedules));
         c1FetchSettingsRetry().catch(() => {});
-        let cloudSched = null;
-        for (let attempt = 0; attempt < 8 && !cloudSched; attempt++) {
-            const sched = await safeFetchJson(`${WORKER_URL}/api/radio/schedule?_t=${Date.now()}`, { timeoutMs: 15000 });
-            if (sched && Array.isArray(sched[c1TodayKey0]) && sched[c1TodayKey0].length) cloudSched = sched;
-            else if (attempt < 7) {
-                if (window.__c1BootStatus) window.__c1BootStatus('🍒 Adásmenet betöltése, újrapróbálkozás…');
-                await new Promise(r => setTimeout(r, [1500,3000,6000,10000,15000,15000,15000][attempt]));
-            }
-        }
-        if (cloudSched) c1ApplyCloudSchedule(cloudSched);
-        else { canonicalWeekSchedules = cloneScheduleData(weekSchedules); scheduleInitialLoadDone = true; }
-        if (isTvBroadcasting) syncToCurrentWallClockTime().catch(() => {});
         c1DeferLibraries();
+        const cachedNowNextApplied = c1LoadCachedNowNextBoot();
+        c1FetchNowNextBoot().then(ok => {
+            if (ok || cachedNowNextApplied) c1RefreshScheduleBackground(true);
+            else c1RefreshScheduleBackground(false);
+        }).catch(() => c1RefreshScheduleBackground(false));
     }
 
     // 20261217l: ejfeli napi osszefoglalo alapbol BE, felho-kapcsolo dont.
