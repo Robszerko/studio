@@ -72,7 +72,8 @@
     }
     function sameActive(index,key){
       return state.activeIndex===index&&state.activeKey===key&&
-        state.phase!=="idle"&&state.phase!=="error"&&state.phase!=="stopped";
+        state.phase!=="idle"&&state.phase!=="error"&&state.phase!=="stopped"&&
+        state.phase!=="external"&&state.phase!=="paused-error"&&state.phase!=="buffer-error";
     }
     function setMediaAudio(){
       let muted=Boolean(call("getMuted",video));
