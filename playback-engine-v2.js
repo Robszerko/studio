@@ -190,6 +190,7 @@
     }
     function startPlayback(gen,mutedRetry){
       if(!currentGeneration(gen)||state.phase==="external")return;
+      if(state.phase==="starting"&&!mutedRetry)return;
       if(video.error){handleMediaError(gen,"media-error-before-play");return;}
       if(video.readyState<2){
         setPhase("loading","waiting-canplay");
@@ -255,6 +256,11 @@
     }
     function retrySameSource(gen,reason){
       if(!currentGeneration(gen)||state.phase==="external")return;
+      if(state.pendingIndex<0&&state.activeIndex>=0){
+        state.pendingIndex=state.activeIndex;
+        state.pendingKey=state.activeKey;
+        state.pendingOffset=currentOffset(getSchedule()[state.activeIndex]);
+      }
       if(state.loadAttempts<2){
         const clip=getSchedule()[state.pendingIndex>=0?state.pendingIndex:state.activeIndex];
         if(!clip){failCurrent(reason);return;}
@@ -390,7 +396,7 @@
       }
     }
     function onEnded(){
-      if(state.phase==="external"||state.phase==="idle"||state.phase==="stopped"||state.phase==="error")return;
+      if(state.ended||state.phase==="external"||state.phase==="idle"||state.phase==="stopped"||state.phase==="error")return;
       state.ended=true;
       state.lastProgressAt=now();
       setPhase("holding","media-ended-waiting-for-schedule");
