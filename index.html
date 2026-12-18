@@ -2170,15 +2170,249 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
     function log(msg, type = 'info') {
         const box = document.getElementById('studio-log');
-        if (!box) return;
-        const div = document.createElement('div');
-        if (type === 'success') div.style.color = '#10b981';
-        if (type === 'warn') div.style.color = '#f59e0b';
-        if (type === 'error') div.style.color = '#ef4444';
-        div.textContent = `[${getBudapestNow().toLocaleTimeString('hu-HU')}] ${msg}`;
-        box.appendChild(div);
-        while (box.children.length > 35) box.removeChild(box.firstChild);
-        box.scrollTop = box.scrollHeight;
+        if (box) {
+            const div = document.createElement('div');
+            if (type === 'success') div.style.color = '#10b981';
+            if (type === 'warn') div.style.color = '#f59e0b';
+            if (type === 'error') div.style.color = '#ef4444';
+            div.textContent = `[${getBudapestNow().toLocaleTimeString('hu-HU')}] ${msg}`;
+            box.appendChild(div);
+            while (box.children.length > 35) box.removeChild(box.firstChild);
+            box.scrollTop = box.scrollHeight;
+        }
+        try {
+            if ((type === 'warn' || type === 'error') && typeof c1Diag !== 'undefined') {
+                c1Diag.record('player.log', { type, message: String(msg).slice(0, 320) }, type === 'error' ? 'error' : 'warn');
+            }
+        } catch(e) {}
+    }
+
+    /* ===== C1 STUDIO DIAGNOSZTIKA v1 =====
+       ?diag=1 eseten pontos boot/hálózat/media/atmenet nyomkovetes.
+       A diagnosztikai adat csak akkor kuldodik fel, ha a mod explicit be van kapcsolva.
+       Video URL query stringek es kulcsok soha nem kerulnek a naploba. */
+    const c1Diag = (() => {
+        let enabled = false;
+        try { enabled = new URLSearchParams(location.search).get('diag') === '1'; } catch(e) {}
+        const endpoint = 'https://cherry1-now-next.androjid21-2c2.workers.dev/api/radio/diag';
+        const sessionId = 'studio-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+        const events = [];
+        const pending = [];
+        let sending = false, sentCount = 0, sendError = '', panel = null, panelList = null, statusEl = null;
+        const maxEvents = 260;
+        const safeUrl = raw => {
+            try { const u = new URL(String(raw || ''), location.href); return u.origin + u.pathname; }
+            catch(e) { return String(raw || '').split('?')[0].slice(0, 180); }
+        };
+        const env = () => {
+            const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
+            return {
+                userAgent: navigator.userAgent || '',
+                platform: navigator.platform || '',
+                hardwareConcurrency: navigator.hardwareConcurrency || null,
+                deviceMemory: navigator.deviceMemory || null,
+                language: navigator.language || '',
+                timezone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch(e) { return ''; } })(),
+                screen: { width: screen.width || 0, height: screen.height || 0, dpr: window.devicePixelRatio || 1 },
+                viewport: { width: innerWidth || 0, height: innerHeight || 0 },
+                online: navigator.onLine,
+                visibility: document.visibilityState,
+                network: {
+                    effectiveType: c.effectiveType || '', rtt: c.rtt || null,
+                    downlink: c.downlink || null, saveData: Boolean(c.saveData)
+                }
+            };
+        };
+        function refreshPanel() {
+            if (!enabled || !panel) return;
+            if (statusEl) statusEl.textContent = `Esemény: ${events.length} · elküldve: ${sentCount} · várakozik: ${pending.length}` + (sendError ? ' · küldési hiba: ' + sendError : '');
+            if (panelList) {
+                panelList.textContent = events.slice(-10).reverse().map(e =>
+                    new Date(e.at).toLocaleTimeString('hu-HU') + '  ' + e.level.toUpperCase() + '  ' + e.name +
+                    (e.data && e.data.reason ? ' · ' + e.data.reason : '')
+                ).join('\n');
+            }
+        }
+        function persist() {
+            if (!enabled) return;
+            try {
+                localStorage.setItem('c1_studio_diag_v1', JSON.stringify({
+                    sessionId, events: events.slice(-maxEvents), pending: pending.slice(-80), sentCount
+                }));
+            } catch(e) {}
+        }
+        function record(name, data = {}, level = 'info') {
+            if (!enabled) return null;
+            let safeData = {};
+            try {
+                safeData = JSON.parse(JSON.stringify(data || {}, (key, value) => {
+                    if (typeof value === 'string' && /(currentSrc|sourceUrl|streamUrl|videoUrl|\.url$)/i.test(key)) return safeUrl(value);
+                    if (typeof value === 'string' && value.length > 700) return value.slice(0, 700) + '…';
+                    return value;
+                }));
+            } catch(e) { safeData = { serializationError: String(e && e.message || e) }; }
+            const item = {
+                id: sessionId + '-' + events.length + '-' + Date.now().toString(36),
+                sessionId, at: Date.now(), perfMs: Math.round(performance.now()),
+                level: ['info','warn','error'].includes(level) ? level : 'info',
+                name: String(name || 'event').slice(0, 80),
+                data: safeData
+            };
+            events.push(item);
+            pending.push(item);
+            while (events.length > maxEvents) events.shift();
+            while (pending.length > 80) pending.shift();
+            if (events.length % 8 === 0 || level === 'error') persist();
+            refreshPanel();
+            if (level === 'error' || pending.length >= 16) setTimeout(() => flush(false), 0);
+            return item;
+        }
+        async function flush(force = false) {
+            if (!enabled || sending || !pending.length || (!force && pending.length < 16)) return false;
+            sending = true;
+            const batch = pending.slice(0, 40);
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST', mode: 'cors', credentials: 'omit', keepalive: true,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sessionId, page: location.origin + location.pathname,
+                        sentAt: Date.now(), events: batch
+                    })
+                });
+                let result = null;
+                try { result = await response.json(); } catch(e) {}
+                if (!response.ok || !result || result.ok !== true) throw new Error('HTTP ' + response.status);
+                const ids = new Set(batch.map(x => x.id));
+                for (let i = pending.length - 1; i >= 0; i--) if (ids.has(pending[i].id)) pending.splice(i, 1);
+                sentCount += Number(result.accepted || batch.length);
+                sendError = '';
+                persist();
+                refreshPanel();
+                return true;
+            } catch(e) {
+                sendError = String(e && e.message || e).slice(0, 100);
+                refreshPanel();
+                persist();
+                return false;
+            } finally { sending = false; }
+        }
+        function snapshot() {
+            let player = {};
+            try { player = typeof c1DiagPlayerSnapshot === 'function' ? c1DiagPlayerSnapshot() : {}; } catch(e) { player = { error: String(e) }; }
+            return {
+                createdAt: new Date().toISOString(), sessionId,
+                page: location.origin + location.pathname, environment: env(),
+                player, events: events.slice(), pendingCount: pending.length, sentCount
+            };
+        }
+        function exportFile() {
+            if (!enabled) return;
+            const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'studio-diagnosztika-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+        function mount() {
+            if (!enabled || !document.body || panel) return;
+            const style = document.createElement('style');
+            style.textContent = `
+              #c1-diag-fab{position:fixed;right:12px;bottom:12px;z-index:2147483646;background:#7f1d1d;color:#fff;border:1px solid #fca5a5;border-radius:20px;padding:8px 13px;font:800 12px system-ui;box-shadow:0 2px 12px #0008}
+              #c1-diag-panel{position:fixed;right:12px;bottom:52px;z-index:2147483647;width:min(410px,calc(100vw - 24px));max-height:58vh;overflow:auto;background:#111827;color:#f8fafc;border:1px solid #f87171;border-radius:12px;padding:12px;font:12px system-ui;box-shadow:0 8px 30px #000b}
+              #c1-diag-panel button{background:#263449;color:#fff;border:1px solid #64748b;border-radius:7px;padding:7px 9px;margin:4px 4px 4px 0;font:700 11px system-ui}
+              #c1-diag-status{color:#fde68a;margin:5px 0 8px}#c1-diag-events{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;color:#cbd5e1}
+            `;
+            document.head.appendChild(style);
+            const fab = document.createElement('button');
+            fab.id = 'c1-diag-fab'; fab.type = 'button'; fab.textContent = 'DIAG · élő napló';
+            panel = document.createElement('section'); panel.id = 'c1-diag-panel';
+            panel.innerHTML = '<strong>STUDIO · HIBAKERESŐ</strong><div id="c1-diag-status"></div><button id="c1-diag-send">Küldés most</button><button id="c1-diag-export">JSON mentése</button><button id="c1-diag-close">Bezárás</button><div id="c1-diag-events"></div>';
+            document.body.appendChild(fab); document.body.appendChild(panel);
+            statusEl = panel.querySelector('#c1-diag-status');
+            panelList = panel.querySelector('#c1-diag-events');
+            fab.addEventListener('click', () => { panel.hidden = !panel.hidden; });
+            panel.querySelector('#c1-diag-send').addEventListener('click', () => flush(true));
+            panel.querySelector('#c1-diag-export').addEventListener('click', exportFile);
+            panel.querySelector('#c1-diag-close').addEventListener('click', () => { panel.hidden = true; });
+            panel.hidden = false;
+            refreshPanel();
+        }
+        if (enabled) {
+            try {
+                const old = JSON.parse(localStorage.getItem('c1_studio_diag_v1') || 'null');
+                if (old && Array.isArray(old.events)) {
+                    old.events.slice(-45).forEach(e => events.push(e));
+                    if (Array.isArray(old.pending)) old.pending.slice(-20).forEach(e => pending.push(e));
+                    sentCount = Number(old.sentCount) || 0;
+                }
+            } catch(e) {}
+            record('diag.session.start', { version: '20261218-diag1', environment: env() });
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
+            else setTimeout(mount, 0);
+            window.addEventListener('error', e => record('runtime.error', {
+                message: String(e.message || '').slice(0, 300),
+                file: safeUrl(e.filename), line: e.lineno || 0, column: e.colno || 0
+            }, 'error'), true);
+            window.addEventListener('unhandledrejection', e => {
+                const reason = e.reason || {};
+                record('runtime.unhandled_rejection', {
+                    name: String(reason.name || ''), message: String(reason.message || reason || '').slice(0, 300)
+                }, 'error');
+            });
+            document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
+            window.addEventListener('pagehide', () => flush(true));
+            try {
+                if ('PerformanceObserver' in window) {
+                    const po = new PerformanceObserver(list => list.getEntries().forEach(entry => {
+                        if (entry.entryType === 'resource' && entry.duration > 1800 &&
+                            /(workers\.dev|workers\.com|archive\.org|androjid21\.workers\.dev)/i.test(entry.name)) {
+                            record('resource.slow', {
+                                url: safeUrl(entry.name), durationMs: Math.round(entry.duration),
+                                transferSize: entry.transferSize || 0, initiatorType: entry.initiatorType || ''
+                            }, 'warn');
+                        } else if (entry.entryType === 'longtask' && entry.duration > 250) {
+                            record('browser.long_task', { durationMs: Math.round(entry.duration) }, 'warn');
+                        }
+                    }));
+                    try { po.observe({ type: 'resource', buffered: true }); } catch(e) { po.observe({ entryTypes: ['resource'] }); }
+                }
+            } catch(e) {}
+        }
+        return { enabled, sessionId, endpoint, record, flush, snapshot, exportFile, safeUrl };
+    })();
+
+    function c1DiagPlayerSnapshot() {
+        const now = getBudapestNow();
+        const todayKey = getSelectedDateKey(0);
+        const schedule = (weekSchedules && weekSchedules[todayKey]) || [];
+        const deck = typeof getActiveVideoElement === 'function' ? getActiveVideoElement() : null;
+        const current = schedule[currentClipIndex] || null;
+        const mediaError = deck && deck.error ? { code: deck.error.code || 0, message: deck.error.message || '' } : null;
+        return {
+            broadcasting: Boolean(isTvBroadcasting), transitioning: Boolean(isVideoTransitioning),
+            activeDeck: activeDeckName, currentClipIndex, lastFailedClipIndex,
+            scheduleDate: todayKey, scheduleCount: schedule.length,
+            wallClock: now.toISOString(), wallClockSec: now.getHours()*3600 + now.getMinutes()*60 + now.getSeconds() + now.getMilliseconds()/1000,
+            currentClip: current ? { title: current.title || '', startSec: current.startSec, endSec: current.endSec } : null,
+            media: deck ? {
+                source: c1Diag.safeUrl(deck.currentSrc || deck.__c1PreparedSrc || deck.src),
+                paused: deck.paused, ended: deck.ended, seeking: deck.seeking,
+                readyState: deck.readyState, networkState: deck.networkState,
+                currentTime: Number(deck.currentTime || 0), duration: Number.isFinite(deck.duration) ? deck.duration : null,
+                videoWidth: deck.videoWidth || 0, videoHeight: deck.videoHeight || 0, error: mediaError
+            } : null,
+            startup: {
+                settingsKnown: Boolean(c1StartupSettingsKnown),
+                scheduleReady: Boolean(window.__c1StudioScheduleReady),
+                firstClipVerified: Boolean(window.__c1StudioFirstClipVerified),
+                bootOk: Boolean(window.__c1BootOk),
+                serverTimeOffsetMs: Number(serverTimeOffsetMs) || 0,
+                cloudSynced: Boolean(isCloudSynced)
+            },
+            preloadState: incomingDeckPreloadState || ''
+        };
     }
 
     /* Teljesitmeny: a Budapest-faliora Intl-szamitas masodpercenkent egyszer
@@ -2199,21 +2433,27 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     }
 
     async function syncServerTimeWithWorker() {
+        const diagStarted = performance.now();
+        c1Diag.record('clock.sync.start', { endpoint: '/api/radio/settings', method: 'HEAD' });
         try {
-            const start = performance.now();
             const res = await fetch(`${WORKER_URL}/api/radio/settings?_t=${Date.now()}`, { method: 'HEAD', cache: 'no-cache', signal: (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(3000) : undefined });
-            const roundTrip = (performance.now() - start) / 2;
+            const elapsedMs = Math.round(performance.now() - diagStarted);
+            const roundTrip = elapsedMs / 2;
             const serverDateHeader = res.headers.get('date');
             if (serverDateHeader) {
                 const serverTimeMs = new Date(serverDateHeader).getTime() + roundTrip;
                 serverTimeOffsetMs = serverTimeMs - Date.now();
                 isCloudSynced = true;
+                c1Diag.record('clock.sync.ok', { status: res.status, elapsedMs, roundTripMs: Math.round(roundTrip), offsetMs: Math.round(serverTimeOffsetMs) });
                 const syncTag = document.getElementById('cloud-sync-text');
                 if (syncTag) syncTag.textContent = "FELHŐ SZINKRON: OK (±" + Math.round(roundTrip) + "ms)";
                 log(`🌐 Szerver idő szinkronizálva (Offset: ${serverTimeOffsetMs} ms)`, 'success');
+            } else {
+                c1Diag.record('clock.sync.no_date_header', { status: res.status, elapsedMs }, 'warn');
             }
         } catch(e) {
             isCloudSynced = false;
+            c1Diag.record('clock.sync.failed', { elapsedMs: Math.round(performance.now() - diagStarted), name: e.name || '', message: String(e.message || e).slice(0, 180) }, 'error');
         }
     }
 
@@ -2231,12 +2471,24 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     async function safeFetchJson(url, options = {}) {
         const controller = (!options.signal && typeof AbortController !== 'undefined') ? new AbortController() : null;
         const timer = controller ? setTimeout(() => controller.abort(), Number(options.timeoutMs) || 10000) : null;
+        const diagPath = (() => { try { return new URL(url, location.href).pathname; } catch(e) { return String(url).split('?')[0]; } })();
+        const diagRelevant = /\/api\/radio\/(now-next|schedule|settings|metadata|list)/.test(diagPath);
+        const diagStarted = performance.now();
+        if (diagRelevant) c1Diag.record('http.request.start', { path: diagPath, method: options.method || 'GET', timeoutMs: Number(options.timeoutMs) || 10000 });
         try {
             const res = await fetch(url, controller ? { ...options, signal: controller.signal } : options);
-            if (!res.ok) return null;
-            return await res.json();
-        } catch (e) { return null; }
-        finally { if (timer) clearTimeout(timer); }
+            const elapsedMs = Math.round(performance.now() - diagStarted);
+            if (!res.ok) {
+                if (diagRelevant) c1Diag.record('http.response.bad_status', { path: diagPath, status: res.status, elapsedMs }, 'error');
+                return null;
+            }
+            const json = await res.json();
+            if (diagRelevant) c1Diag.record('http.response.ok', { path: diagPath, status: res.status, elapsedMs, bytes: Number(res.headers.get('content-length')) || null });
+            return json;
+        } catch (e) {
+            if (diagRelevant) c1Diag.record('http.request.failed', { path: diagPath, elapsedMs: Math.round(performance.now() - diagStarted), name: e.name || '', message: String(e.message || e).slice(0, 180) }, 'error');
+            return null;
+        } finally { if (timer) clearTimeout(timer); }
     }
 
     function cleanTrackString(raw) {
@@ -2774,6 +3026,12 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     function c1PrepareDeckSource(deckElement, streamUrl, isLive = false, preloadOnly = false) {
         if (!deckElement || !streamUrl) return false;
         streamUrl = String(streamUrl);
+        c1Diag.record('media.source.prepare', {
+            deck: deckElement === deckA ? 'A' : deckElement === deckB ? 'B' : 'unknown',
+            source: c1Diag.safeUrl(streamUrl), live: Boolean(isLive), preloadOnly: Boolean(preloadOnly),
+            samePreparedSource: deckElement.__c1PreparedSrc === streamUrl,
+            readyState: deckElement.readyState, networkState: deckElement.networkState
+        });
 
         /* HLS-t csak felmelegitunk a kovetkezo deckhez; ne fusson ket HLS worker. */
         if (preloadOnly && /\.m3u8?(?:[?#]|$)/i.test(streamUrl)) {
@@ -2823,11 +3081,18 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         const onCanPlay = () => {
             if (deckElement.__c1PrepareToken === token && deckElement.__c1PreparedSrc === streamUrl) {
                 deckElement.__c1SourceState = 'ready';
+                c1Diag.record('media.source.canplay', { deck: isDeckA ? 'A' : 'B', source: c1Diag.safeUrl(streamUrl), readyState: deckElement.readyState, networkState: deckElement.networkState });
             }
         };
         const onError = () => {
             if (deckElement.__c1PrepareToken === token && deckElement.__c1PreparedSrc === streamUrl) {
                 deckElement.__c1SourceState = 'error';
+                c1Diag.record('media.source.error', {
+                    deck: isDeckA ? 'A' : 'B', source: c1Diag.safeUrl(streamUrl),
+                    mediaErrorCode: deckElement.error && deckElement.error.code || 0,
+                    mediaErrorMessage: deckElement.error && deckElement.error.message || '',
+                    readyState: deckElement.readyState, networkState: deckElement.networkState
+                }, 'error');
                 c1TransitionTick();
             }
         };
@@ -3325,11 +3590,27 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     function c1IsEco() { return document.body.classList.contains('c1-eco') || document.body.classList.contains('eco-lite-mode'); }
     function c1SafePlay(deck, isCurrent, onError, onPlaying) {
         const G = window.CHERRY1_STALL_GUARD;
-        if (G && G.playDeck) return G.playDeck(deck, { isCurrent, onError, onPlaying });
-        let req; try { req = deck.play(); } catch(e) { if (onError) onError(e); return null; }
-        if (req && req.catch) req.then(() => { if (onPlaying) onPlaying(); }).catch(e => {
-            if (e && e.name === 'NotAllowedError') { deck.muted = true; deck.volume = 0; deck.__c1AutoplayMuted = true; deck.play().catch(err => onError && onError(err)); }
-            else if (onError) onError(e);
+        const diagDeck = deck === deckA ? 'A' : deck === deckB ? 'B' : 'unknown';
+        const diagOk = () => {
+            c1Diag.record('media.play.promise_resolved', { deck: diagDeck, currentTime: Number(deck.currentTime || 0), readyState: deck.readyState, paused: deck.paused });
+            if (onPlaying) onPlaying();
+        };
+        const diagFail = err => {
+            c1Diag.record('media.play.rejected', {
+                deck: diagDeck, name: String(err && err.name || ''),
+                message: String(err && err.message || err || '').slice(0, 240),
+                readyState: deck.readyState, networkState: deck.networkState,
+                mediaErrorCode: deck.error && deck.error.code || 0
+            }, 'error');
+            if (onError) onError(err);
+        };
+        if (G && G.playDeck) return G.playDeck(deck, { isCurrent, onError: diagFail, onPlaying: diagOk });
+        let req; try { req = deck.play(); } catch(e) { diagFail(e); return null; }
+        if (req && req.catch) req.then(diagOk).catch(e => {
+            if (e && e.name === 'NotAllowedError') {
+                deck.muted = true; deck.volume = 0; deck.__c1AutoplayMuted = true;
+                deck.play().then(diagOk).catch(diagFail);
+            } else diagFail(e);
         });
         return null;
     }
@@ -3385,6 +3666,15 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                 seeking: deck.seeking, readyState: deck.readyState,
                 error: Boolean(deck.error) || deck.__c1SourceState === 'error' });
         } catch(e) { result = { action: state.committed ? 'verify-fail' : 'recover', reason: 'exception' }; }
+        if (result && result.action && result.action !== 'wait' && result.action !== 'stale') {
+            c1Diag.record('transition.guard.action', {
+                action: result.action, reason: result.reason || '',
+                elapsedMs: Date.now() - (state.startedAt || Date.now()),
+                committed: Boolean(state.committed), currentTime: Number(deck.currentTime || 0),
+                paused: deck.paused, seeking: deck.seeking, readyState: deck.readyState,
+                networkState: deck.networkState, mediaErrorCode: deck.error && deck.error.code || 0
+            }, ['recover','verify-fail'].includes(result.action) ? 'error' : 'info');
+        }
         if (!result || result.action === 'wait' || result.action === 'stale') return false;
         if (result.action === 'commit' && !state.committed) {
             state.committed = true;
@@ -3526,6 +3816,22 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     function attachDeckTimeMonitor(deckElement) {
         if (!deckElement.__c1StallWired) {
             deckElement.__c1StallWired = true;
+            const diagDeckName = deckElement === deckA ? 'A' : 'B';
+            ['loadstart','loadedmetadata','loadeddata','canplay','canplaythrough','playing','waiting','stalled','suspend','abort','emptied','seeking','seeked','error','ended'].forEach(evName => {
+                deckElement.addEventListener(evName, () => {
+                    const isError = evName === 'error';
+                    c1Diag.record('media.event.' + evName, {
+                        deck: diagDeckName, active: deckElement === getActiveVideoElement(),
+                        source: c1Diag.safeUrl(deckElement.currentSrc || deckElement.__c1PreparedSrc || deckElement.src),
+                        currentTime: Number(deckElement.currentTime || 0),
+                        duration: Number.isFinite(deckElement.duration) ? Math.round(deckElement.duration * 10) / 10 : null,
+                        paused: deckElement.paused, ended: deckElement.ended, seeking: deckElement.seeking,
+                        readyState: deckElement.readyState, networkState: deckElement.networkState,
+                        mediaErrorCode: deckElement.error && deckElement.error.code || 0,
+                        mediaErrorMessage: deckElement.error && deckElement.error.message || ''
+                    }, isError ? 'error' : ['waiting','stalled','abort','ended'].includes(evName) ? 'warn' : 'info');
+                });
+            });
             ['waiting', 'stalled'].forEach(evName => deckElement.addEventListener(evName, () => {
                 if (deckElement === getActiveVideoElement() && c1StallTracker) c1StallTracker.noteWaiting(Date.now());
             }));
@@ -3741,6 +4047,14 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         }
 
         const previousClipIndex = currentClipIndex;
+        c1Diag.record('transition.start', {
+            session: transitionSessionId, index: nextIdx, previousIndex: previousClipIndex,
+            title: String(newClip.title || '').slice(0, 180),
+            source: c1Diag.safeUrl(getCanonicalStreamUrl(newClip.filename, newClip.url)),
+            joinOffsetSec: Math.round(joinOffsetSec * 100) / 100,
+            deck: incomingDeckName, previousDeck: previousDeckName,
+            scheduleCount: schedule.length, earlyFade: Boolean(opts.earlyFade)
+        });
         // Ha az elozo klip valodi vege tulnyult az idosavon, a kovetkezo
         // klip faliora-pozicioban csatlakozik (join in progress), igy a
         // menetrend es a szinkron nem csuszik el.
@@ -3791,6 +4105,11 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
         let transitionFinished = false;
         const performDeckSwap = () => {
+            c1Diag.record('transition.deck_swap_commit', {
+                session: transitionSessionId, index: nextIdx, title: String(newClip.title || '').slice(0, 180),
+                currentTime: Number(incomingDeck.currentTime || 0), readyState: incomingDeck.readyState,
+                paused: incomingDeck.paused, networkState: incomingDeck.networkState
+            });
             lastFailedClipIndex = -1;
             if (newClip && newClip.isStallFiller) newClip.__c1FillerStartedAt = Date.now();
             detectVideoAspectRatio(incomingDeck);
@@ -3827,6 +4146,11 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             }
         };
         const verifyDeckSwap = () => {
+            c1Diag.record('transition.verified', {
+                session: transitionSessionId, index: nextIdx, title: String(newClip.title || '').slice(0, 180),
+                currentTime: Number(incomingDeck.currentTime || 0), readyState: incomingDeck.readyState,
+                elapsedMs: Date.now() - (c1Transition && c1Transition.guard && c1Transition.guard.state() ? c1Transition.guard.state().startedAt : Date.now())
+            });
             incomingDeck.style.removeProperty('transition');
             incomingDeck.classList.add('active');
             incomingDeck.classList.remove('incoming-top','fading-out');
@@ -3839,6 +4163,15 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             }
         };
         const failTransition = (reason) => {
+            c1Diag.record('transition.failed', {
+                session: transitionSessionId, reason: String(reason || 'unknown'),
+                index: nextIdx, title: String(newClip.title || '').slice(0, 180),
+                source: c1Diag.safeUrl(nextSrc), deck: incomingDeckName,
+                currentTime: Number(incomingDeck.currentTime || 0), paused: incomingDeck.paused,
+                readyState: incomingDeck.readyState, networkState: incomingDeck.networkState,
+                mediaErrorCode: incomingDeck.error && incomingDeck.error.code || 0,
+                mediaErrorMessage: incomingDeck.error && incomingDeck.error.message || ''
+            }, 'error');
             if (opts.earlyFade) window.__c1EarlyFadeFailedIdx = previousClipIndex;
             if (transitionFinished) return;
             transitionFinished = true;
@@ -5298,6 +5631,12 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
         let foundIdx = schedule.findIndex(item =>
             curSec >= Number(item.startSec || 0) && curSec < Number(item.endSec || 0));
+        c1Diag.record('schedule.wallclock.match', {
+            date: todayKey, currentSec: Math.round(curSec * 100) / 100,
+            scheduleCount: schedule.length, foundIndex: foundIdx,
+            firstStartSec: schedule.length ? Number(schedule[0].startSec || 0) : null,
+            lastEndSec: schedule.length ? Number(schedule[schedule.length - 1].endSec || 0) : null
+        }, foundIdx < 0 ? 'warn' : 'info');
         if (foundIdx === -1) {
             /* A kis induló ablaknak lehet hatara/res; soha ne inditsuk a tomb elso klipjet 0-rol. */
             const liveDeck = getActiveVideoElement();
@@ -7460,6 +7799,7 @@ async function saveWeekSchedules() {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
+    c1Diag.record('boot.dom_content_loaded', { pageReadyState: document.readyState, lite: Boolean(window.__c1Lite), online: navigator.onLine });
     try { hasExplicitMidnightNewsPreference = localStorage.getItem(STORAGE_KEY_MIDNIGHT_NEWS_CONFIGURED) === '1'; } catch (e) {}
     enableLiteModeForWeakDevices();
     if (shouldAutoUseEcoLiteMode()) setEcoLiteMode(true, true);
@@ -7605,7 +7945,14 @@ window.addEventListener('DOMContentLoaded', async () => {
     };
 
     const c1ApplyNowNextBoot = (packet, playbackOnly = false) => {
-        if (!packet || !Array.isArray(packet.items) || !packet.items.length || !packet.current) return false;
+        if (!packet || !Array.isArray(packet.items) || !packet.items.length || !packet.current) {
+            c1Diag.record('boot.now_next.invalid_shape', {
+                packetPresent: Boolean(packet), hasItems: Boolean(packet && Array.isArray(packet.items)),
+                itemCount: packet && Array.isArray(packet.items) ? packet.items.length : 0,
+                hasCurrent: Boolean(packet && packet.current), workerError: packet && packet.error || ''
+            }, 'error');
+            return false;
+        }
         if (isVideoTransitioning && !playbackOnly) return true;
         // A Worker csomag órája hideg induláskor tartalék a később érkező HTTP Date szinkronig.
         if (Number(packet.serverNowMs) > 0 && Number(packet.validUntilMs || 0) > Date.now() && !isCloudSynced) {
@@ -7624,7 +7971,16 @@ window.addEventListener('DOMContentLoaded', async () => {
         const now = getBudapestNow();
         const checkSec = now.getHours() * 3600 + now.getMinutes() * 60 +
             now.getSeconds() + now.getMilliseconds() / 1000;
-        if (!normalized.some(it => checkSec >= Number(it.startSec || 0) && checkSec < Number(it.endSec || 0))) return false;
+        const coversNow = normalized.some(it => checkSec >= Number(it.startSec || 0) && checkSec < Number(it.endSec || 0));
+        if (!coversNow) {
+            c1Diag.record('boot.now_next.no_current_slot', {
+                checkSec: Math.round(checkSec * 100) / 100, itemCount: normalized.length,
+                firstStartSec: normalized.length ? normalized[0].startSec : null,
+                lastEndSec: normalized.length ? normalized[normalized.length - 1].endSec : null,
+                serverNowMs: Number(packet.serverNowMs || 0), clientNowMs: Date.now()
+            }, 'error');
+            return false;
+        }
 
         if (playbackOnly) {
             /* Van teljes Studio-cache: a now/next csak friss ellenorzes, nem cserelheti le a teljes szerkesztheto napot. */
@@ -7683,9 +8039,21 @@ window.addEventListener('DOMContentLoaded', async () => {
     };
 
     const c1FetchNowNextBoot = async (playbackOnly = false) => {
+        c1Diag.record('boot.now_next.fetch.start', { playbackOnly, endpoint: '/api/radio/now-next' });
+        const started = performance.now();
         const packet = await safeFetchJson(NOW_NEXT_URL + '?_t=' + Date.now(), { timeoutMs: 23000 });
-        if (!packet || packet.ok === false || !c1ApplyNowNextBoot(packet, playbackOnly)) return false;
-        return true;
+        if (!packet || packet.ok === false) {
+            c1Diag.record('boot.now_next.fetch.failed', { elapsedMs: Math.round(performance.now() - started), packetPresent: Boolean(packet), workerError: packet && packet.error || '' }, 'error');
+            return false;
+        }
+        const applied = c1ApplyNowNextBoot(packet, playbackOnly);
+        c1Diag.record(applied ? 'boot.now_next.applied' : 'boot.now_next.rejected', {
+            elapsedMs: Math.round(performance.now() - started), playbackOnly,
+            itemCount: Array.isArray(packet.items) ? packet.items.length : 0,
+            hasCurrent: Boolean(packet.current), validUntilMs: Number(packet.validUntilMs || 0),
+            scheduleRev: String(packet.schedule_rev || ''), applied
+        }, applied ? 'info' : 'error');
+        return Boolean(applied);
     };
     const c1FetchSettingsRetry = async () => {
         const delays = [1500,3000,6000,10000,15000,15000,15000];
@@ -7715,6 +8083,12 @@ window.addEventListener('DOMContentLoaded', async () => {
     };
     const c1DeferLibraries = () => c1AfterBoot(() => { loadR2Library().catch(() => {}); loadExternalLibrary().catch(() => {}); });
 
+    c1Diag.record('boot.local_cache_checked', {
+        today: c1TodayKey0, itemCount: c1CachedTodayItems.length,
+        coversCurrentWallClock: c1HasPlayableCacheToday, currentSec: Math.round(c1CacheNowSec * 100) / 100,
+        broadcasting: Boolean(isTvBroadcasting), settingsKnown: Boolean(c1StartupSettingsKnown),
+        scheduleRev: String(window.c1ScheduleRev || '')
+    }, c1HasPlayableCacheToday ? 'info' : 'warn');
     if (c1HasPlayableCacheToday) {
         canonicalWeekSchedules = cloneScheduleData(c1TrimScheduleForCache(weekSchedules));
         scheduleInitialLoadDone = true;
