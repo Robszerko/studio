@@ -3922,7 +3922,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                                                 value: c1Diag.safeUrl(String(value || '')),
                                                 currentTime: Number(this.currentTime || 0),
                                                 playToken: Number(this.__c1PlayToken || 0),
-                                                stack: String(new Error().stack || '').split('\\n').slice(1, 8).join('\\n')
+                                                stack: String(new Error().stack || '').split('\n').slice(1, 8).join('\n')
                                             }, 'warn');
                                         } catch (_) {}
                                     }
