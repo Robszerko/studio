@@ -10,7 +10,7 @@
     if(!video) throw new Error("PlayerEngine: video element missing");
 
     const state={
-      phase:"idle", generation:0, activeIndex:-1, pendingIndex:-1,
+      phase:"idle", generation:0, activeIndex:-1, pendingIndex:-1, failedIndex:-1,
       activeKey:"", pendingKey:"", source:"", fallbackSource:"",
       reason:"", startedAt:0, lastProgressAt:0, lastProgressTime:0,
       lastTickAt:0, playAttempts:0, loadAttempts:0, resumeAttempts:0,
@@ -45,7 +45,7 @@
     function snapshot(){
       return {
         phase:state.phase,generation:state.generation,activeIndex:state.activeIndex,
-        pendingIndex:state.pendingIndex,activeKey:state.activeKey,pendingKey:state.pendingKey,
+        pendingIndex:state.pendingIndex,failedIndex:state.failedIndex,activeKey:state.activeKey,pendingKey:state.pendingKey,
         source:state.source,reason:state.reason,playAttempts:state.playAttempts,
         loadAttempts:state.loadAttempts,resumeAttempts:state.resumeAttempts,
         lastProgressAt:state.lastProgressAt,ended:state.ended,externalReason:state.externalReason,
@@ -103,6 +103,7 @@
       }
       const key=clipKey(clip);
       if(sameActive(index,key)&&!video.error){
+        if(state.ended||state.phase==="holding")return true;
         const target=getOffset(clip,offset);
         const drift=Math.abs((Number(video.currentTime)||0)-target);
         const tolerance=/archive\.org\//i.test(state.source)?12:2.5;
@@ -115,13 +116,13 @@
       }
       if(state.phase==="loading"||state.phase==="seeking"||state.phase==="starting"||state.phase==="verifying"){
         if(state.pendingIndex===index&&state.pendingKey===key)return true;
-        if(reason!=="wall-clock"&&reason!=="manual")return false;
+        if(reason!=="wall-clock"&&!String(reason||"").startsWith("manual")&&reason!=="next")return false;
       }
       cleanupPending();
       clearTimer("recovery");
       state.generation++;
       const gen=state.generation;
-      state.pendingIndex=index;state.pendingKey=key;state.source=sourceOverride||getSource(clip,false);
+      state.pendingIndex=index;state.pendingKey=key;state.failedIndex=-1;state.source=sourceOverride||getSource(clip,false);
       state.fallbackSource=clip.fallbackUrl?String(clip.fallbackUrl):"";
       state.reason=String(reason||"schedule");
       state.startedAt=now();state.lastProgressAt=now();
@@ -297,6 +298,7 @@
       const index=state.pendingIndex>=0?state.pendingIndex:state.activeIndex;
       const clip=getSchedule()[index];
       state.error=String(reason||"playback-failed");
+      state.failedIndex=index;
       state.pendingIndex=-1;state.pendingKey="";
       state.expectedPauseUntil=now()+1800;
       state.phase="error";
@@ -461,7 +463,8 @@
     function goNext(reason){
       const schedule=getSchedule();
       if(!schedule.length)return false;
-      const from=state.pendingIndex>=0?state.pendingIndex:state.activeIndex;
+      const from=state.pendingIndex>=0?state.pendingIndex:
+        (state.phase==="error"&&state.failedIndex>=0?state.failedIndex:state.activeIndex);
       const start=from>=0?from:findCurrentIndex(schedule);
       const idx=findNextMusicIndex(schedule,start>=0?start:-1);
       if(idx<0)return false;
