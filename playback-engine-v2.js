@@ -13,7 +13,7 @@
       phase:"idle", generation:0, activeIndex:-1, pendingIndex:-1, failedIndex:-1,
       activeKey:"", pendingKey:"", source:"", fallbackSource:"",
       reason:"", startedAt:0, lastProgressAt:0, lastProgressTime:0,
-      lastTickAt:0, playAttempts:0, loadAttempts:0, resumeAttempts:0,
+      lastTickAt:0, playAttempts:0, playRequestId:0, loadAttempts:0, resumeAttempts:0,
       stallReloads:0, expectedPauseUntil:0, ended:false, externalReason:"",
       error:"", isMutedFallback:false
     };
@@ -199,6 +199,8 @@
       }
       clearTimer("retry");clearTimer("start");
       state.playAttempts++;
+      const requestId=++state.playRequestId;
+      const requestIsCurrent=()=>currentGeneration(gen)&&requestId===state.playRequestId;
       setPhase("starting",mutedRetry?"muted-autoplay-retry":"play-request");
       try{
         if(mutedRetry){
@@ -209,11 +211,11 @@
         const promise=video.play();
         if(promise&&typeof promise.then==="function"){
           promise.then(function(){
-            if(!currentGeneration(gen))return;
+            if(!requestIsCurrent())return;
             diag("player.play.promise-resolved",{index:state.pendingIndex,paused:Boolean(video.paused),currentTime:Number(video.currentTime||0)});
             if(!video.paused&&state.phase!=="playing")commitPlaying(gen);
           }).catch(function(err){
-            if(!currentGeneration(gen))return;
+            if(!requestIsCurrent())return;
             const name=String(err&&err.name||"");
             if(name==="NotAllowedError"&&!mutedRetry){
               startPlayback(gen,true);return;
@@ -512,6 +514,7 @@
         if(n-state.lastProgressAt>18000){
           if(state.stallReloads<1){
             state.stallReloads++;
+            state.lastProgressAt=n;
             const clip=getSchedule()[state.activeIndex];
             const offset=currentOffset(clip);
             state.pendingIndex=state.activeIndex;state.pendingKey=state.activeKey;
