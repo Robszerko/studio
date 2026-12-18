@@ -7532,22 +7532,32 @@ window.addEventListener('DOMContentLoaded', async () => {
     };
     let c1CloudSettings = null;
     const c1ApplyCloudSchedule = cloudSched => {
-        if (!cloudSched || typeof cloudSched !== 'object' || !Array.isArray(cloudSched[c1TodayKey0]) || !cloudSched[c1TodayKey0].length) return false;
-        const beforeSig = c1SchedSig(weekSchedules[c1TodayKey0]);
+        if (!cloudSched || typeof cloudSched !== 'object') return false;
+        const todayKey = getSelectedDateKey(0);
+        const cloudToday = Array.isArray(cloudSched[todayKey]) ? cloudSched[todayKey] : [];
+        if (!cloudToday.length) return false;
+        const cloudNow = getBudapestNow();
+        const cloudNowSec = cloudNow.getHours() * 3600 + cloudNow.getMinutes() * 60 +
+            cloudNow.getSeconds() + cloudNow.getMilliseconds() / 1000;
+        const cloudCoversNow = cloudToday.some(item =>
+            cloudNowSec >= Number(item.startSec || 0) && cloudNowSec < Number(item.endSec || 0));
+        // Futó adás közben csak az aktuális falióra-időt lefedő teljes tervet fogadjuk el.
+        if (isTvBroadcasting && !cloudCoversNow) return false;
+        const beforeSig = c1SchedSig(weekSchedules[todayKey]);
         const mergedSched = {};
         if (localSchedCache && typeof localSchedCache === 'object') {
             for (const [k, v] of Object.entries(localSchedCache)) if (Array.isArray(v) && v.length) mergedSched[k] = v;
         }
         for (const [k, v] of Object.entries(cloudSched)) if (Array.isArray(v) && v.length) mergedSched[k] = v;
         weekSchedules = mergedSched;
-        if (c1SchedSig(weekSchedules[c1TodayKey0]) !== beforeSig) lastFailedClipIndex = -1;
+        if (c1SchedSig(weekSchedules[todayKey]) !== beforeSig) lastFailedClipIndex = -1;
         for (const k of Object.keys(mergedSched)) if (!Array.isArray(cloudSched[k]) || !cloudSched[k].length) markScheduleDirty(k);
         canonicalWeekSchedules = cloneScheduleData(c1TrimScheduleForCache(weekSchedules));
         try { localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(c1TrimScheduleForCache(weekSchedules))); } catch(e){}
         scheduleInitialLoadDone = true;
         window.__c1StudioScheduleReady = true;
         log("🌐 Rögzített felhő adásmenet sikeresen betöltve!", 'success');
-        if (isTvBroadcasting && c1SchedSig(weekSchedules[c1TodayKey0]) !== beforeSig) syncToCurrentWallClockTime().catch(() => {});
+        if (isTvBroadcasting && c1SchedSig(weekSchedules[todayKey]) !== beforeSig) syncToCurrentWallClockTime().catch(() => {});
         if (dirtyScheduleDays.size > 0) saveWeekSchedules().catch(() => {});
         return true;
     };
