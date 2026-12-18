@@ -2353,7 +2353,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                 }
             } catch(e) {}
             record('diag.session.start', {
-                version: c1PlayerV2Requested ? '20261218-player-v2e' : (c1SingleDeckDiag ? '20261218-singledeck1' : '20261218-diag4'),
+                version: c1PlayerV2Requested ? '20261218-player-v2f' : (c1SingleDeckDiag ? '20261218-singledeck1' : '20261218-diag4'),
                 environment: env()
             });
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
@@ -8080,6 +8080,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             onNewsDue: hour => {
                 const started = startHourlyNewsBulletin(false,hour===0,true,true);
                 if (started) lastNewsSlotKey = getSelectedDateKey(0)+'_'+String(hour).padStart(2,'0');
+                return Boolean(started);
             },
             onAutoplayBlocked: () => {
                 c1AutoplayBlocked = true;
@@ -9022,7 +9023,7 @@ var CHERRY1_STALL_GUARD={
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
-<script src="playback-engine-v2.js?v=20261218e"></script>
+<script src="playback-engine-v2.js?v=20261218f"></script>
 <script async src="overlay.js?v=20261218c"></script>
 
 
