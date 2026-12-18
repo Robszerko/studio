@@ -149,8 +149,13 @@
         video.playsInline=true;
         video.autoplay=false;
         video.playbackRate=1;
-        video.src=source;
-        video.load();
+        const prepared=typeof o.prepareSource==="function"
+          ? call("prepareSource",video,source,clip,{attempt:state.loadAttempts,fallback:Boolean(isFallback)})
+          : false;
+        if(prepared!==true){
+          video.src=source;
+          video.load();
+        }
       }catch(e){failCurrent("source-load:"+String(e&&e.message||e));return;}
       diag("player.source.load",{index:state.pendingIndex,title:String(clip.title||"").slice(0,130),source:safeUrl(source),offset:Math.round(offset*100)/100,attempt:state.loadAttempts,fallback:Boolean(isFallback)});
       setPhase("loading",isFallback?"fallback-source":"source-load");
@@ -293,6 +298,9 @@
     function handleMediaError(gen,reason){
       if(!currentGeneration(gen))return;
       retrySameSource(gen,reason||"media-error");
+    }
+    function sourceError(reason){
+      handleMediaError(state.generation,reason||"external-source-error");
     }
     function failCurrent(reason){
       clearTimers();
@@ -599,7 +607,7 @@
 
     return {
       startAt:startAt,goToIndex:goToIndex,goNext:goNext,syncToWallClock:syncToWallClock,
-      tick:tick,onTimeUpdate:onTimeUpdate,onEnded:onEnded,pauseForExternal:pauseForExternal,
+      tick:tick,onTimeUpdate:onTimeUpdate,onEnded:onEnded,onSourceError:sourceError,pauseForExternal:pauseForExternal,
       stop:stop,owns:owns,destroy:destroy,snapshot:snapshot,getState:function(){return state;}
     };
   }
