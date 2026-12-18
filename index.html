@@ -2388,6 +2388,8 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             deck.pause();
             deck.removeAttribute('src');
             deck.__c1PreparedSrc = '';
+            deck.__c1SourceState = 'empty';
+            deck.__c1LastLoadAt = 0;
             deck.__c1PendingOffset = 0;
             deck.__c1SeekDone = false;
             deck.__c1PlayToken = (deck.__c1PlayToken || 0) + 1;
@@ -3037,8 +3039,8 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             attempt();
         };
 
-        const sameSource = deckElement.__c1PreparedSrc === streamUrl &&
-            Boolean(deckElement.currentSrc || deckElement.src);
+        /* HLS.js alatt a video.src ures maradhat; a sajat forrasazonosito a kanonikus. */
+        const sameSource = deckElement.__c1PreparedSrc === streamUrl;
 
         if (sameSource && !deckElement.error && deckElement.__c1SourceState !== 'error') {
             deckElement.__c1PendingOffset = offsetSec;
@@ -3723,7 +3725,6 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         let searched = 0;
         while (newClip && searched < schedule.length &&
             (newClip.isNews || nextIdx === lastFailedClipIndex)) {
-            if (nextIdx === lastFailedClipIndex) lastFailedClipIndex = -1;
             nextIdx = (nextIdx + 1) % schedule.length;
             newClip = schedule[nextIdx];
             searched++;
@@ -5105,6 +5106,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             const previousDateKey = lastObservedScheduleDateKey;
             lastObservedScheduleDateKey = todayKeyForRollover;
             currentClipIndex = -1;
+            lastFailedClipIndex = -1;
             if (isTvBroadcasting && !isHourlyNewsRunning && !isDayRolloverSyncing) {
                 isDayRolloverSyncing = true;
                 Promise.resolve().then(async () => {
@@ -7502,6 +7504,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
         for (const [k, v] of Object.entries(cloudSched)) if (Array.isArray(v) && v.length) mergedSched[k] = v;
         weekSchedules = mergedSched;
+        if (c1SchedSig(weekSchedules[c1TodayKey0]) !== beforeSig) lastFailedClipIndex = -1;
         for (const k of Object.keys(mergedSched)) if (!Array.isArray(cloudSched[k]) || !cloudSched[k].length) markScheduleDirty(k);
         canonicalWeekSchedules = cloneScheduleData(c1TrimScheduleForCache(weekSchedules));
         try { localStorage.setItem(STORAGE_KEY_SCHEDULE, JSON.stringify(c1TrimScheduleForCache(weekSchedules))); } catch(e){}
