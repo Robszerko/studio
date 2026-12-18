@@ -2957,7 +2957,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
        nincs csend/fekete sem rovid klip utan. */
     function c1SegueLeadSec(realDur) {
         const d = Number(realDur) || 0;
-        if (d >= 60) return 2;
+        if (d >= 60) return 0;
         if (d >= 30) return 3;
         if (d >= 20) return 1.5;
         return 0;
