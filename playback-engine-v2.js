@@ -93,9 +93,7 @@
         const hour=Math.floor(Number(clip.startSec||0)/3600);
         const until=Number(clip.startSec||0)-getNowSec();
         if(Boolean(call("isNewsEnabled",hour))&&until>=0&&until<=20){
-          pauseForExternal("hourly-news");
-          call("onNewsDue",hour);
-          return true;
+          if(Boolean(call("onNewsDue",hour)))return true;
         }
         const next=findNextMusicIndex(schedule,index);
         if(next<0){log("A kovetkezo adaselem hirdeto-blokk; varakozas a megfelelo idopontig.","info");return false;}
@@ -257,6 +255,7 @@
       state.pendingIndex=-1;state.pendingKey="";
       state.ended=false;state.resumeAttempts=0;state.lastProgressAt=now();
       state.lastProgressTime=Number(video.currentTime)||0;
+      if(firstCommit)state.stallReloads=0;
       state.expectedPauseUntil=0;
       setPhase("playing","verified-playing-event");
       if(firstCommit)call("onClipActivated",index,clip,state.reason,snapshot());
@@ -491,9 +490,7 @@
       if(clip.isNews){
         const hour=Math.floor(Number(clip.startSec||0)/3600);
         if(call("isNewsEnabled",hour)){
-          pauseForExternal("hourly-news");
-          call("onNewsDue",hour);
-          return true;
+          if(Boolean(call("onNewsDue",hour)))return true;
         }
         const alt=schedule.findIndex(item=>!item.isNews&&Number(item.startSec||0)>=Math.floor(sec/3600)*3600&&Number(item.startSec||0)<Math.floor(sec/3600)*3600+3600);
         if(alt>=0)index=alt;
@@ -540,9 +537,7 @@
         const hour=Math.floor(Number(next.startSec||0)/3600);
         const until=Number(next.startSec||0)-wall;
         if(Boolean(call("isNewsEnabled",hour))&&until>=0&&until<=20){
-          pauseForExternal("hourly-news");
-          call("onNewsDue",hour);
-          return;
+          if(Boolean(call("onNewsDue",hour)))return;
         }
       }
       const end=Number(cur.endSec||0);
@@ -566,14 +561,11 @@
         if(next.isNews){
           const hour=Math.floor(Number(next.startSec||0)/3600);
           const until=Number(next.startSec||0)-wall;
-          if(Boolean(call("isNewsEnabled",hour))&&until>=0&&until<=20){
-            pauseForExternal("hourly-news");
-            call("onNewsDue",hour);return;
-          }
-          if(!Boolean(call("isNewsEnabled",hour))){
-            const afterNews=findNextMusicIndex(schedule,nextIdx);
-            if(afterNews>=0){beginLoad(afterNews,0,"news-disabled");return;}
-          }
+          const newsEnabled=Boolean(call("isNewsEnabled",hour));
+          const newsStarted=newsEnabled&&Boolean(call("onNewsDue",hour));
+          if(newsStarted)return;
+          const afterNews=findNextMusicIndex(schedule,nextIdx);
+          if(afterNews>=0){beginLoad(afterNews,0,newsEnabled?"news-start-blocked":"news-disabled");return;}
           return;
         }
         beginLoad(nextIdx,0,"schedule");
