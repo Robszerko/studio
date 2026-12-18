@@ -254,6 +254,7 @@ html.c1-lite body{background:#030407!important}
     .c1-hold-layer b { color:#ff3355; }
 
     .tv-video-deck.active { opacity: 1; z-index: 3; pointer-events: auto; }
+    .tv-video-deck.active.fading-out { opacity: 0; z-index: 2; pointer-events: none; }
     .tv-video-deck.aspect-mode-zoom { object-fit: cover !important; }
     .tv-video-deck.aspect-mode-contain { object-fit: contain !important; }
 
@@ -2608,6 +2609,9 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
 
     function performAudioCrossfade(outDeck, inDeck, durationMs = 600) {
         if (audioFadeInterval) clearInterval(audioFadeInterval);
+        /* Ha a felhasznalo mar feloldotta a hangot, az elozo deck autoplay-flagje
+           nem némíthatja el a következő klipet. */
+        if (c1AudioUnlocked && !c1UserMuted) { c1AutoplayBlocked = false; inDeck.__c1AutoplayMuted = false; }
         const inTarget = deckTargetVolume(inDeck);
         const steps = document.body.classList.contains('c1-eco') || document.body.classList.contains('eco-lite-mode') ? 9 : 12;
         const stepTime = durationMs / steps;
@@ -3488,7 +3492,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         c1WarmNextSource(url);
         /* A kovetkezo MP4 valodi letoltese a masik, inaktiv decken indul.
            HLS-nel csak kapcsolatot melegitunk, hogy ne fusson ket HLS worker. */
-        if (/\\.m3u8?(?:[?#]|$)/i.test(url)) return false;
+        if (/\.m3u8?(?:[?#]|$)/i.test(url)) return false;
         if (deckElement.__c1PreparedSrc !== url || deckElement.error) {
             try {
                 if (deckElement.__c1PendingStartHandler) {
@@ -3618,7 +3622,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         const performDeckSwap = () => {
             if (newClip && newClip.isStallFiller) newClip.__c1FillerStartedAt = Date.now();
             detectVideoAspectRatio(incomingDeck);
-            currentDeck.classList.add('active');
+            currentDeck.classList.add('active','fading-out');
             incomingDeck.classList.add('active','incoming-top');
             activeDeckName = incomingDeckName;
             applyAspectRatioToDecks();
@@ -3654,6 +3658,8 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
             incomingDeck.style.removeProperty('transition');
             incomingDeck.classList.add('active');
             incomingDeck.classList.remove('incoming-top','fading-out');
+            currentDeck.classList.remove('active','incoming-top','fading-out');
+            try { currentDeck.pause(); currentDeck.volume = 0; currentDeck.muted = true; purgeDeckMemory(currentDeck); } catch(e) {}
             applyDaypartTheme(newClip.cat || getDaypartKeyForHour(getBudapestNow().getHours()));
         };
         const failTransition = (reason) => {
