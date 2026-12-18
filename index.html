@@ -2362,8 +2362,22 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                     name: String(reason.name || ''), message: String(reason.message || reason || '').slice(0, 300)
                 }, 'error');
             });
-            document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
-            window.addEventListener('pagehide', () => flush(true));
+            const recordLifecycle = name => record('page.lifecycle.' + name, {
+                visibility: document.visibilityState,
+                focused: typeof document.hasFocus === 'function' ? document.hasFocus() : null,
+                activeElement: String(document.activeElement && document.activeElement.tagName || ''),
+                fullscreen: Boolean(document.fullscreenElement || document.webkitFullscreenElement)
+            }, 'warn');
+            document.addEventListener('visibilitychange', () => {
+                recordLifecycle('visibilitychange');
+                if (document.visibilityState === 'hidden') flush(true);
+            });
+            window.addEventListener('blur', () => recordLifecycle('blur'));
+            window.addEventListener('focus', () => recordLifecycle('focus'));
+            window.addEventListener('pagehide', () => { recordLifecycle('pagehide'); flush(true); });
+            window.addEventListener('pageshow', () => recordLifecycle('pageshow'));
+            document.addEventListener('freeze', () => recordLifecycle('freeze'));
+            document.addEventListener('resume', () => recordLifecycle('resume'));
             setInterval(() => { if (pending.length) flush(true); }, 15000);
             try {
                 if ('PerformanceObserver' in window) {
@@ -3859,27 +3873,52 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             const diagDeckName = deckElement === deckA ? 'A' : 'B';
             /* Diag modban rogzitjuk, melyik kod hivja meg a deck.pause()-t.
                Ez kuloniti el a forras altal okozott megallast a Studio sajat leallitasatol. */
-            if (c1Diag.enabled && !deckElement.__c1DiagPauseWrapped) {
+            /* Diag modban a prototipus-szintu hivasokat is elkapjuk,
+               igy a prototype.call(deck) sem keruli meg a merest. */
+            if (c1Diag.enabled && !window.__c1DiagMediaMethodsWrapped) {
                 try {
-                    const nativePause = deckElement.pause;
-                    deckElement.pause = function() {
-                        try {
-                            c1Diag.record('media.pause.call', {
-                                deck: diagDeckName,
-                                active: this === getActiveVideoElement(),
-                                currentTime: Number(this.currentTime || 0),
-                                source: c1Diag.safeUrl(this.currentSrc || this.__c1PreparedSrc || this.src),
-                                playToken: Number(this.__c1PlayToken || 0),
-                                stack: String(new Error().stack || '').split('\n').slice(1, 9).join('\n')
-                            }, 'warn');
-                        } catch (_) {}
-                        return nativePause.apply(this, arguments);
-                    };
-                    deckElement.__c1DiagPauseWrapped = true;
+                    const proto = window.HTMLMediaElement && window.HTMLMediaElement.prototype;
+                    if (proto && typeof proto.pause === 'function') {
+                        const nativePause = proto.pause;
+                        proto.pause = function() {
+                            if (this === deckA || this === deckB) {
+                                try {
+                                    c1Diag.record('media.pause.call', {
+                                        deck: this === deckA ? 'A' : 'B',
+                                        active: this === getActiveVideoElement(),
+                                        currentTime: Number(this.currentTime || 0),
+                                        source: c1Diag.safeUrl(this.currentSrc || this.__c1PreparedSrc || this.src),
+                                        playToken: Number(this.__c1PlayToken || 0),
+                                        via: 'HTMLMediaElement.prototype.pause',
+                                        stack: String(new Error().stack || '').split('\n').slice(1, 10).join('\n')
+                                    }, 'warn');
+                                } catch (_) {}
+                            }
+                            return nativePause.apply(this, arguments);
+                        };
+                        const nativeLoad = proto.load;
+                        if (typeof nativeLoad === 'function') {
+                            proto.load = function() {
+                                if (this === deckA || this === deckB) {
+                                    try {
+                                        c1Diag.record('media.load.call', {
+                                            deck: this === deckA ? 'A' : 'B',
+                                            active: this === getActiveVideoElement(),
+                                            currentTime: Number(this.currentTime || 0),
+                                            source: c1Diag.safeUrl(this.currentSrc || this.__c1PreparedSrc || this.src),
+                                            playToken: Number(this.__c1PlayToken || 0),
+                                            stack: String(new Error().stack || '').split('\n').slice(1, 10).join('\n')
+                                        }, 'warn');
+                                    } catch (_) {}
+                                }
+                                return nativeLoad.apply(this, arguments);
+                            };
+                        }
+                        window.__c1DiagMediaMethodsWrapped = true;
+                    }
                 } catch (_) {}
-            }
-            ['loadstart','loadedmetadata','loadeddata','canplay','canplaythrough','playing','pause','waiting','stalled','suspend','abort','emptied','seeking','seeked','error','ended'].forEach(evName => {
-                deckElement.addEventListener(evName, () => {
+            }            ['loadstart','loadedmetadata','loadeddata','canplay','canplaythrough','playing','pause','waiting','stalled','suspend','abort','emptied','seeking','seeked','error','ended'].forEach(evName => {
+                deckElement.addEventListener(evName, (mediaEvent) => {
                     const isError = evName === 'error';
                     c1Diag.record('media.event.' + evName, {
                         deck: diagDeckName, active: deckElement === getActiveVideoElement(),
@@ -3889,7 +3928,12 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                         paused: deckElement.paused, ended: deckElement.ended, seeking: deckElement.seeking,
                         readyState: deckElement.readyState, networkState: deckElement.networkState,
                         mediaErrorCode: deckElement.error && deckElement.error.code || 0,
-                        mediaErrorMessage: deckElement.error && deckElement.error.message || ''
+                        mediaErrorMessage: deckElement.error && deckElement.error.message || '',
+                        eventTrusted: Boolean(mediaEvent && mediaEvent.isTrusted),
+                        pageVisibility: document.visibilityState,
+                        pageFocused: typeof document.hasFocus === 'function' ? document.hasFocus() : null,
+                        playbackRate: Number(deckElement.playbackRate || 1),
+                        muted: Boolean(deckElement.muted), volume: Number(deckElement.volume || 0)
                     }, isError ? 'error' : ['pause','waiting','stalled','abort','ended'].includes(evName) ? 'warn' : 'info');
                 });
             });
