@@ -3843,12 +3843,17 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             try {
                 c1RollbackTransition(state);
 
-                /* A deck indexe mindig a tenylegesen meg futó decket jelentse.
-                   A sikertelen celindex csak a kovetkezo probalkozasnal lepjen at. */
-                lastFailedClipIndex = nextIdx;
-                currentClipIndex = previousClipIndex;
+                /* Ha volt valoban futo elozo deck, arra allunk vissza.
+                   Hideg indulaskor viszont nincs mihez visszaterni: ilyenkor
+                   a logikai index a sikertelen klip marad, igy a kovetkezo
+                   probalkozas rogton a kovetkezo adaselemet veszi elo. */
                 const previousClip = schedule[previousClipIndex];
-                if (previousClip) {
+                const previousDeckWasPlaying = Boolean(previousClip && currentDeck &&
+                    !currentDeck.paused && !currentDeck.ended &&
+                    currentDeck.readyState >= 2 && (currentDeck.currentTime || 0) > 0.3);
+                lastFailedClipIndex = nextIdx;
+                currentClipIndex = previousDeckWasPlaying ? previousClipIndex : nextIdx;
+                if (previousDeckWasPlaying) {
                     currentAgeRating = previousClip.rating || '12';
                     updateAgeRatingBadgeUI();
                     evaluateAgeRatingVisibility();
