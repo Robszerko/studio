@@ -2264,7 +2264,8 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             while (pending.length > 80) pending.shift();
             if (events.length % 8 === 0 || level === 'error') persist();
             refreshPanel();
-            if (level === 'error' || pending.length >= 16) setTimeout(() => flush(false), 0);
+            if (level === 'error') setTimeout(() => flush(true), 0);
+            else if (pending.length >= 16) setTimeout(() => flush(false), 0);
             return item;
         }
         async function flush(force = false) {
@@ -2363,6 +2364,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             });
             document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
             window.addEventListener('pagehide', () => flush(true));
+            setInterval(() => { if (pending.length) flush(true); }, 15000);
             try {
                 if ('PerformanceObserver' in window) {
                     const po = new PerformanceObserver(list => list.getEntries().forEach(entry => {
@@ -3140,6 +3142,13 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         if (!deckElement || !streamUrl) return;
         streamUrl = String(streamUrl);
         try { deckElement.__c1ClipUrl = streamUrl; } catch(e) {}
+        c1Diag.record('media.play.request', {
+            deck: deckElement === deckA ? 'A' : deckElement === deckB ? 'B' : 'unknown',
+            source: c1Diag.safeUrl(streamUrl), requestedOffsetSec: Number(offsetSec) || 0,
+            live: Boolean(isLive), forceOffset: Boolean(forceOffset),
+            sourceMatches: deckElement.__c1PreparedSrc === streamUrl,
+            readyState: deckElement.readyState, paused: deckElement.paused
+        });
 
         const nowMs = Date.now();
         const targetOffset = () => isLive ? 0 : Math.max(0,
@@ -3148,6 +3157,12 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
         const tryPlay = () => {
             const tokenAtPlay = deckElement.__c1PlayToken = (deckElement.__c1PlayToken || 0) + 1;
+            c1Diag.record('media.play.invoke', {
+                deck: deckElement === deckA ? 'A' : 'B', token: tokenAtPlay,
+                source: c1Diag.safeUrl(streamUrl), currentTime: Number(deckElement.currentTime || 0),
+                readyState: deckElement.readyState, networkState: deckElement.networkState,
+                muted: deckElement.muted, volume: deckElement.volume
+            });
             c1SafePlay(deckElement,
                 () => deckElement.__c1PlayToken === tokenAtPlay && deckElement.__c1PreparedSrc === streamUrl,
                 () => {
@@ -3192,6 +3207,11 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             }
 
             deckElement.__c1SeekDone = true;
+            c1Diag.record('media.seek.start', {
+                deck: deckElement === deckA ? 'A' : 'B', source: c1Diag.safeUrl(streamUrl),
+                fromSec: Number(deckElement.currentTime || 0), targetSec: Math.round(target * 100) / 100,
+                forceOffset: Boolean(forceOffset), readyState: deckElement.readyState
+            });
             let finished = false;
             let retries = 0;
             let retryTimer = null;
@@ -3236,6 +3256,13 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                 }
                 finished = true;
                 cleanupSeek();
+                c1Diag.record('media.seek.finished', {
+                    deck: deckElement === deckA ? 'A' : 'B',
+                    targetSec: Math.round(currentTarget * 100) / 100,
+                    actualSec: Number(deckElement.currentTime || 0),
+                    driftSec: Math.round(drift * 100) / 100, retries,
+                    seeking: deckElement.seeking, readyState: deckElement.readyState
+                }, drift > 1.5 ? 'warn' : 'info');
                 tryPlay();
             };
 
@@ -7872,17 +7899,34 @@ window.addEventListener('DOMContentLoaded', async () => {
     };
     let c1CloudSettings = null;
     const c1ApplyCloudSchedule = cloudSched => {
-        if (!cloudSched || typeof cloudSched !== 'object') return false;
+        if (!cloudSched || typeof cloudSched !== 'object') {
+            c1Diag.record('cloud.schedule.invalid_shape', { responseType: typeof cloudSched }, 'error');
+            return false;
+        }
         const todayKey = getSelectedDateKey(0);
         const cloudToday = Array.isArray(cloudSched[todayKey]) ? cloudSched[todayKey] : [];
-        if (!cloudToday.length) return false;
+        if (!cloudToday.length) {
+            c1Diag.record('cloud.schedule.empty_today', { todayKey, availableKeys: Object.keys(cloudSched).slice(0, 8) }, 'error');
+            return false;
+        }
         const cloudNow = getBudapestNow();
         const cloudNowSec = cloudNow.getHours() * 3600 + cloudNow.getMinutes() * 60 +
             cloudNow.getSeconds() + cloudNow.getMilliseconds() / 1000;
         const cloudCoversNow = cloudToday.some(item =>
             cloudNowSec >= Number(item.startSec || 0) && cloudNowSec < Number(item.endSec || 0));
         // Csak az aktuális falióra-időt lefedő teljes terv lehet érvényes napi menetrend.
-        if (!cloudCoversNow) return false;
+        if (!cloudCoversNow) {
+            c1Diag.record('cloud.schedule.no_current_slot', {
+                todayKey, cloudItemCount: cloudToday.length,
+                currentSec: Math.round(cloudNowSec * 100) / 100,
+                firstStartSec: Number(cloudToday[0] && cloudToday[0].startSec || 0),
+                lastEndSec: Number(cloudToday[cloudToday.length - 1] && cloudToday[cloudToday.length - 1].endSec || 0),
+                firstTitle: String(cloudToday[0] && cloudToday[0].title || '').slice(0, 100),
+                lastTitle: String(cloudToday[cloudToday.length - 1] && cloudToday[cloudToday.length - 1].title || '').slice(0, 100)
+            }, 'error');
+            return false;
+        }
+        c1Diag.record('cloud.schedule.accepted', { todayKey, itemCount: cloudToday.length, currentSec: Math.round(cloudNowSec * 100) / 100 });
         const beforeSig = c1SchedSig(weekSchedules[todayKey]);
         const mergedSched = {};
         if (localSchedCache && typeof localSchedCache === 'object') {
@@ -7911,20 +7955,31 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
         if (c1ScheduleRefreshStarted || c1ScheduleRefreshRetryTimer) return;
         c1ScheduleRefreshStarted = true;
+        c1Diag.record('cloud.schedule.refresh.start', { waitForPlayback, retryAttempt: c1ScheduleRefreshRetryAttempt });
         const loadFullSchedule = async () => {
             let loaded = false;
+            const refreshStartedAt = performance.now();
             try {
                 for (let attempt = 0; attempt < 8; attempt++) {
+                    c1Diag.record('cloud.schedule.refresh.attempt', { attempt: attempt + 1, totalAttempts: 8 });
                     const sched = await safeFetchJson(WORKER_URL + '/api/radio/schedule?_t=' + Date.now(), { timeoutMs: 15000 });
                     if (c1ApplyCloudSchedule(sched)) {
                         loaded = true;
                         c1ScheduleRefreshRetryAttempt = 0;
+                        c1Diag.record('cloud.schedule.refresh.ok', {
+                            attempt: attempt + 1, elapsedMs: Math.round(performance.now() - refreshStartedAt),
+                            itemCount: Array.isArray(sched && sched[c1TodayKey0]) ? sched[c1TodayKey0].length : 0
+                        });
                         return;
                     }
                     if (attempt < 7) await new Promise(r => setTimeout(r, [1500,3000,6000,10000,15000,15000,15000][attempt]));
                 }
             } finally {
                 c1ScheduleRefreshStarted = false;
+                if (!loaded) c1Diag.record('cloud.schedule.refresh.exhausted', {
+                    elapsedMs: Math.round(performance.now() - refreshStartedAt),
+                    nextRetryAttempt: c1ScheduleRefreshRetryAttempt + 1
+                }, 'error');
                 if (!loaded && !c1ScheduleRefreshRetryTimer) {
                     const delays = [15000,30000,60000,120000,300000];
                     const delay = delays[Math.min(c1ScheduleRefreshRetryAttempt, delays.length - 1)];
@@ -8057,9 +8112,16 @@ window.addEventListener('DOMContentLoaded', async () => {
     };
     const c1FetchSettingsRetry = async () => {
         const delays = [1500,3000,6000,10000,15000,15000,15000];
+        const settingsStartedAt = performance.now();
+        c1Diag.record('boot.settings.fetch.start', { endpoint: '/api/radio/settings' });
         for (let attempt = 0; attempt < 8; attempt++) {
+            c1Diag.record('boot.settings.fetch.attempt', { attempt: attempt + 1, totalAttempts: 8 });
             const cloud = await safeFetchJson(WORKER_URL + '/api/radio/settings?_t=' + Date.now(), { timeoutMs: 4000 });
             if (cloud && typeof cloud === 'object') {
+                c1Diag.record('boot.settings.fetch.ok', {
+                    attempt: attempt + 1, elapsedMs: Math.round(performance.now() - settingsStartedAt),
+                    hasScheduleRev: Boolean(cloud.schedule_rev), isBroadcasting: cloud.isBroadcasting
+                });
                 c1StartupSettingsKnown = true;
                 c1CloudSettings = cloud;
                 applyLoadedBroadcastSettings(cloud);
@@ -8078,6 +8140,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (attempt < 7) await new Promise(r => setTimeout(r, delays[attempt]));
         }
         c1StartupSettingsKnown = true;
+        c1Diag.record('boot.settings.fetch.exhausted', { elapsedMs: Math.round(performance.now() - settingsStartedAt), attempts: 8 }, 'error');
         if (c1HasPlayableCacheToday) c1RefreshScheduleBackground();
         return null;
     };
