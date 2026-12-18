@@ -2957,7 +2957,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
        nincs csend/fekete sem rovid klip utan. */
     function c1SegueLeadSec(realDur) {
         const d = Number(realDur) || 0;
-        if (d >= 60) return 5;
+        if (d >= 60) return 2;
         if (d >= 30) return 3;
         if (d >= 20) return 1.5;
         return 0;
@@ -2976,9 +2976,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
            irreálisan eltero media-hossz (szegmens/film) szinten tilos. */
         if (window.__c1R2State && window.__c1R2State.active) return 0;
         if (!slot || exactSec > 900 || exactSec > slot * 2 + 120) return 0;
-        /* Robi szabalya: faliora a valos klipveget latja masodpercre,
-           ebbol 5 mp levonva adja a segue pontot: a kovetkezo klip a
-           valos veg elott 5 mp-cel, elejetol indul. Menetrend-slot =
+        /* Robi szabálya: a falióra a valós klipvéghez igazodik; a 60 mp feletti klipeknél 2 mp-es, a rövidebbeknél arányos előrehozás adja a segue pontot. A következő klip az előrehozott ponton, az elejétől indul. Menetrend-slot =
            valos hossz - segue-vezetes; blokkveg rogzitett marad.
            Túl rovid klipnel kisebb vezetes, hogy ne vagjon bele erosen. */
         const lead = c1SegueLeadSec(exactSec);
