@@ -7393,7 +7393,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     const c1FetchSettingsRetry = async () => {
         const delays = [1500,3000,6000,10000,15000,15000,15000];
         for (let attempt = 0; attempt < 8; attempt++) {
-            const cloud = await safeFetchJson(`${WORKER_URL}/api/radio/settings?_t=${Date.now()}`, { timeoutMs: 4000 });
+            const cloud = await safeFetchJson(WORKER_URL + '/api/radio/settings?_t=' + Date.now(), { timeoutMs: 4000 });
             if (cloud && typeof cloud === 'object') {
                 c1CloudSettings = cloud;
                 applyLoadedBroadcastSettings(cloud);
@@ -7403,6 +7403,20 @@ window.addEventListener('DOMContentLoaded', async () => {
                 try { knownRev = localStorage.getItem('c1-schedule-rev') || ''; } catch(e){}
                 if (rev) { window.c1ScheduleRev = rev; try { localStorage.setItem('c1-schedule-rev', rev); } catch(e){} }
                 if (c1HasCacheToday) {
+                    if (!rev || rev !== knownRev) c1RefreshScheduleBackground();
+                    // valtozatlan rev + ervenyes cache: nincs schedule-letoltes
+                }
+                if (isTvBroadcasting && weekSchedules[c1TodayKey0]?.length && currentClipIndex === -1) syncToCurrentWallClockTime().catch(() => {});
+                return cloud;
+            }
+            if (attempt < 7) await new Promise(r => setTimeout(r, delays[attempt]));
+        }
+        if (c1HasCacheToday) c1RefreshScheduleBackground();
+        return null;
+    };
+    const c1DeferLibraries = () => c1AfterBoot(() => { loadR2Library().catch(() => {}); loadExternalLibrary().catch(() => {}); });
+
+    if (c1HasCacheToday) {
         canonicalWeekSchedules = cloneScheduleData(c1TrimScheduleForCache(weekSchedules));
         scheduleInitialLoadDone = true;
         c1FetchSettingsRetry().catch(() => {});
