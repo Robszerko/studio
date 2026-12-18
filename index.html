@@ -1117,10 +1117,10 @@ body.c1-eco *,body.eco-lite-mode *{backdrop-filter:none!important;-webkit-backdr
 <body>
 <div id="c1-boot-status" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:rgba(10,8,18,.88);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 16px;font:700 14px system-ui,sans-serif;pointer-events:none">🍒 CHERRY1 betöltése…</div>
 <script>(function(){var t0=Date.now();window.__c1BootStatus=function(m){var e=document.getElementById('c1-boot-status');if(e)e.textContent=m;};
-window.__c1StudioScheduleReady=false;window.__c1BootStartedAt=t0;window.__c1BootReady=function(){if(window.__c1BootOk)return;window.__c1BootOk=true;window.__c1FirstProgressAt=Date.now();var e=document.getElementById('c1-boot-status');if(e)e.remove();};
+window.__c1StudioScheduleReady=false;window.__c1StudioFirstClipVerified=false;window.__c1BootStartedAt=t0;window.__c1BootReady=function(){if(window.__c1BootOk)return;window.__c1BootOk=true;window.__c1FirstProgressAt=Date.now();var e=document.getElementById('c1-boot-status');if(e)e.remove();};
 var iv=setInterval(function(){if(window.__c1BootOk){clearInterval(iv);return;}
 var v=document.querySelector('.tv-video-deck.active')||document.querySelector('.tv-video-deck');
-var src=v&&(v.currentSrc||v.src);if(src&&!v.paused&&v.readyState>=2){if(window.__c1BootSrc!==src){window.__c1BootSrc=src;window.__c1BootT=v.currentTime||0;}else if((v.currentTime||0)-window.__c1BootT>=0.3){window.__c1BootReady();clearInterval(iv);return;}}
+var src=v&&(v.currentSrc||v.src);if(src&&!v.paused&&v.readyState>=2){if(window.__c1BootSrc!==src){window.__c1BootSrc=src;window.__c1BootT=v.currentTime||0;}else if((v.currentTime||0)-window.__c1BootT>=0.3){window.__c1FirstProgressSeen=true;}}
 var age=Date.now()-t0,ready=Boolean(window.__c1StudioScheduleReady);
 if(age>8000)window.__c1BootStatus(ready?'🍒 A rögzített adásmenet megvan – az első klip indul…':'🍒 A központi adásmenet lekérése folyamatban…');
 if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az első videóforrás válaszára várunk…':'🍒 A központi adásmenet válaszára várunk…');
@@ -3833,6 +3833,10 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             currentDeck.classList.remove('active','incoming-top','fading-out');
             try { currentDeck.pause(); currentDeck.volume = 0; currentDeck.muted = true; purgeDeckMemory(currentDeck); } catch(e) {}
             applyDaypartTheme(newClip.cat || getDaypartKeyForHour(getBudapestNow().getHours()));
+            if (!window.__c1StudioFirstClipVerified) {
+                window.__c1StudioFirstClipVerified = true;
+                if (typeof window.__c1BootReady === 'function') window.__c1BootReady();
+            }
         };
         const failTransition = (reason) => {
             if (opts.earlyFade) window.__c1EarlyFadeFailedIdx = previousClipIndex;
@@ -7508,7 +7512,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         const check = () => {
             if (launched) return;
             const elapsed = Date.now() - (window.__c1BootStartedAt || 0);
-            const stablePlayback = Boolean(window.__c1BootOk);
+            const stablePlayback = Boolean(window.__c1StudioFirstClipVerified);
             const confirmedOffAir = c1StartupSettingsKnown && !isTvBroadcasting && elapsed >= 15000;
             if (stablePlayback || confirmedOffAir) {
                 launched = true;
