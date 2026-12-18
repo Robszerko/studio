@@ -570,13 +570,21 @@ html.c1-lite body{background:#030407!important}
     }
     .tv-age-rating-container.rating-visible { opacity: var(--rating-opacity-val, 0.6); transform: scale(1); }
     .nmhh-ring {
-        width: var(--rating-size-val, 3.9375cqw); height: var(--rating-size-val, 3.9375cqw); box-sizing: border-box; background: transparent;
-        border-radius: 50%; display: flex; align-items: center; justify-content: center; background: transparent;
+        width: var(--rating-size-val, 3.9375cqw); height: var(--rating-size-val, 3.9375cqw);
+        box-sizing: border-box; border-radius: 50%; background: transparent;
+        display: grid; place-items: center; position: relative;
     }
     .nmhh-ring.ring-yellow { border: calc(var(--rating-size-val, 3.9375cqw) * .14) solid #f2c200; }
     .nmhh-ring.ring-green { border: calc(var(--rating-size-val, 3.9375cqw) * .14) solid #58a618; }
     .nmhh-ring.ring-red { border: calc(var(--rating-size-val, 3.9375cqw) * .14) solid #ed1c24; }
-    .nmhh-number { font-family: system-ui, 'Arial Rounded MT Bold', Arial, sans-serif; font-weight: 800; font-size: calc(var(--rating-size-val, 3.9375cqw) * .42); line-height: 1; color: #ffffff; letter-spacing: -.02em; }
+    .nmhh-number {
+        display: grid; place-items: center; width: 100%; height: 100%;
+        box-sizing: border-box; margin: 0; padding: 0; text-align: center;
+        font-family: system-ui, 'Arial Rounded MT Bold', Arial, sans-serif;
+        font-weight: 800; font-size: calc(var(--rating-size-val, 3.9375cqw) * .42);
+        line-height: 1; color: #ffffff; letter-spacing: 0;
+        font-variant-numeric: tabular-nums;
+    }
 
     /* 🎛️ VEZÉRLŐPULT */
     .tv-controls-bar {
