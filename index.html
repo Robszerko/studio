@@ -3383,7 +3383,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             result = state.guard.sample({ token: state.token, nowMs: Date.now(),
                 currentTime: deck.currentTime || 0, paused: deck.paused,
                 seeking: deck.seeking, readyState: deck.readyState,
-                error: Boolean(deck.error) || deck._c1SourceState === 'error' });
+                error: Boolean(deck.error) || deck.__c1SourceState === 'error' });
         } catch(e) { result = { action: state.committed ? 'verify-fail' : 'recover', reason: 'exception' }; }
         if (!result || result.action === 'wait' || result.action === 'stale') return false;
         if (result.action === 'commit' && !state.committed) {
@@ -7504,17 +7504,24 @@ window.addEventListener('DOMContentLoaded', async () => {
        schedule_rev valtozatlan eseten a 2,3 MB-os menetrend kimarad;
        valtozas eseten hatterben, elso bizonyitott kliphaladas utan jon. */
     const c1TodayKey0 = getSelectedDateKey(0);
-    const c1HasCacheToday = Array.isArray(weekSchedules[c1TodayKey0]) && weekSchedules[c1TodayKey0].length > 0;
-    window.__c1StudioScheduleReady = c1HasCacheToday;
+    const c1CachedTodayItems = Array.isArray(weekSchedules[c1TodayKey0]) ? weekSchedules[c1TodayKey0] : [];
+    const c1CacheClock = getBudapestNow();
+    const c1CacheNowSec = c1CacheClock.getHours() * 3600 + c1CacheClock.getMinutes() * 60 +
+        c1CacheClock.getSeconds() + c1CacheClock.getMilliseconds() / 1000;
+    const c1HasPlayableCacheToday = c1CachedTodayItems.some(item =>
+        c1CacheNowSec >= Number(item.startSec || 0) && c1CacheNowSec < Number(item.endSec || 0));
+    // Egy nem ures, de az aktualis faliora-idot nem lefedo napi cache nem indulokepes.
+    window.__c1StudioScheduleReady = c1HasPlayableCacheToday;
     const c1SchedSig = arr => Array.isArray(arr) && arr.length ? [arr.length, arr[0]?.startSec, arr[0]?.title, arr[arr.length-1]?.startSec, arr[arr.length-1]?.title].join('|') : '';
-    const c1AfterBoot = fn => {
+    const c1AfterBoot = (fn, fallbackAfterMs = 0) => {
         let launched = false;
         const check = () => {
             if (launched) return;
             const elapsed = Date.now() - (window.__c1BootStartedAt || 0);
             const stablePlayback = Boolean(window.__c1StudioFirstClipVerified);
             const confirmedOffAir = c1StartupSettingsKnown && !isTvBroadcasting && elapsed >= 15000;
-            if (stablePlayback || confirmedOffAir) {
+            const startupFallback = fallbackAfterMs > 0 && elapsed >= fallbackAfterMs;
+            if (stablePlayback || confirmedOffAir || startupFallback) {
                 launched = true;
                 fn();
             } else {
@@ -7545,19 +7552,45 @@ window.addEventListener('DOMContentLoaded', async () => {
         return true;
     };
     let c1ScheduleRefreshStarted = false;
+    let c1ScheduleRefreshRetryAttempt = 0;
+    let c1ScheduleRefreshRetryTimer = null;
     const c1RefreshScheduleBackground = (waitForPlayback = true) => {
-        if (c1ScheduleRefreshStarted) return;
+        if (!waitForPlayback && c1ScheduleRefreshRetryTimer) {
+            clearTimeout(c1ScheduleRefreshRetryTimer);
+            c1ScheduleRefreshRetryTimer = null;
+        }
+        if (c1ScheduleRefreshStarted || c1ScheduleRefreshRetryTimer) return;
         c1ScheduleRefreshStarted = true;
         const loadFullSchedule = async () => {
-            for (let attempt = 0; attempt < 8; attempt++) {
-                const sched = await safeFetchJson(WORKER_URL + '/api/radio/schedule?_t=' + Date.now(), { timeoutMs: 15000 });
-                if (c1ApplyCloudSchedule(sched)) return;
-                if (attempt < 7) await new Promise(r => setTimeout(r, [1500,3000,6000,10000,15000,15000,15000][attempt]));
+            let loaded = false;
+            try {
+                for (let attempt = 0; attempt < 8; attempt++) {
+                    const sched = await safeFetchJson(WORKER_URL + '/api/radio/schedule?_t=' + Date.now(), { timeoutMs: 15000 });
+                    if (c1ApplyCloudSchedule(sched)) {
+                        loaded = true;
+                        c1ScheduleRefreshRetryAttempt = 0;
+                        return;
+                    }
+                    if (attempt < 7) await new Promise(r => setTimeout(r, [1500,3000,6000,10000,15000,15000,15000][attempt]));
+                }
+            } finally {
+                c1ScheduleRefreshStarted = false;
+                if (!loaded && !c1ScheduleRefreshRetryTimer) {
+                    const delays = [15000,30000,60000,120000,300000];
+                    const delay = delays[Math.min(c1ScheduleRefreshRetryAttempt, delays.length - 1)];
+                    c1ScheduleRefreshRetryAttempt = Math.min(c1ScheduleRefreshRetryAttempt + 1, delays.length - 1);
+                    log('⚠️ A teljes adásmenet még nem érhető el; újrapróbálkozás ' +
+                        Math.round(delay / 1000) + ' mp múlva.', 'warn');
+                    c1ScheduleRefreshRetryTimer = setTimeout(() => {
+                        c1ScheduleRefreshRetryTimer = null;
+                        c1RefreshScheduleBackground(false);
+                    }, delay);
+                }
             }
         };
-        // Sikeres gyors indulás után a teljes terv várja meg az első klipet.
-        // Ha a kis csomag nem érhető el, a teljes terv azonnal tartalékként indul.
-        if (waitForPlayback) c1AfterBoot(loadFullSchedule);
+        // Érvényes gyors cache-nél előbb az első klipet igazoljuk; 15 mp után
+        // a teljes menetrend akkor is elindul, ha a gyors klip nem igazolható.
+        if (waitForPlayback) c1AfterBoot(loadFullSchedule, 15000);
         else loadFullSchedule();
     };
 
@@ -7657,9 +7690,9 @@ window.addEventListener('DOMContentLoaded', async () => {
                 let knownRev = '';
                 try { knownRev = localStorage.getItem('c1-schedule-rev') || ''; } catch(e){}
                 if (rev) { window.c1ScheduleRev = rev; try { localStorage.setItem('c1-schedule-rev', rev); } catch(e){} }
-                if (c1HasCacheToday) {
+                if (c1HasPlayableCacheToday) {
                     if (!rev || rev !== knownRev) c1RefreshScheduleBackground();
-                    // valtozatlan rev + ervenyes cache: nincs schedule-letoltes
+                    // Valtozatlan rev + az aktualis faliora-idot lefedo cache: nincs schedule-letoltes.
                 }
                 if (isTvBroadcasting && weekSchedules[c1TodayKey0]?.length && currentClipIndex === -1) syncToCurrentWallClockTime().catch(() => {});
                 return cloud;
@@ -7667,12 +7700,12 @@ window.addEventListener('DOMContentLoaded', async () => {
             if (attempt < 7) await new Promise(r => setTimeout(r, delays[attempt]));
         }
         c1StartupSettingsKnown = true;
-        if (c1HasCacheToday) c1RefreshScheduleBackground();
+        if (c1HasPlayableCacheToday) c1RefreshScheduleBackground();
         return null;
     };
     const c1DeferLibraries = () => c1AfterBoot(() => { loadR2Library().catch(() => {}); loadExternalLibrary().catch(() => {}); });
 
-    if (c1HasCacheToday) {
+    if (c1HasPlayableCacheToday) {
         canonicalWeekSchedules = cloneScheduleData(c1TrimScheduleForCache(weekSchedules));
         scheduleInitialLoadDone = true;
         c1FetchSettingsRetry().catch(() => {});
@@ -8242,7 +8275,7 @@ var CHERRY1_STALL_GUARD={
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
-<script async src="overlay.js?v=20261217v"></script>
+<script async src="overlay.js?v=20261218b"></script>
 
 
 <style>
