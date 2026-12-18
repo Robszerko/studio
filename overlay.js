@@ -1566,14 +1566,20 @@ function c1PlayDeck(deck,opts){
   opts=opts||{};
   var isCurrent=typeof opts.isCurrent==="function"?opts.isCurrent:function(){return true;};
   var onError=typeof opts.onError==="function"?opts.onError:function(){};
+  var onStale=typeof opts.onStale==="function"?opts.onStale:function(){};
   var settled=false;
+  function stale(phase,err){
+    if(settled)return;
+    settled=true;
+    try{onStale({phase:phase,name:String(err&&err.name||""),message:String(err&&err.message||err||"").slice(0,160)});}catch(e){}
+  }
   function fail(err,retried){
     if(settled)return;
     var name=err&&err.name?err.name:"";
-    if(!isCurrent()){
-      try{deck.pause();}catch(e){}
-      settled=true;return;
-    }
+    /* Egy korabbi play() Promise-je ugyanahhoz a videoelemhez tartozik.
+       Ha kozben ujabb lejatszasi kerelmet inditottunk, a regi Promise
+       SOHA nem hivhat pause()-t: az az uj klipet is leallitana. */
+    if(!isCurrent()){stale("rejected",err);return;}
     if(name==="NotAllowedError"&&!retried){
       try{deck.muted=true;deck.volume=0;deck.__c1AutoplayMuted=true;}catch(e){}
       attempt(true);return;
@@ -1589,7 +1595,8 @@ function c1PlayDeck(deck,opts){
     try{req=deck.play();}catch(e){fail(e,retried);return;}
     if(req&&typeof req.then==="function"){
       req.then(function(){
-        if(!isCurrent()){try{deck.pause();}catch(e){}}
+        if(settled)return;
+        if(!isCurrent()){stale("resolved");return;}
         settled=true;
         if(!deck.muted)deck.__c1AutoplayMuted=false;
         if(typeof opts.onPlaying==="function")opts.onPlaying();
@@ -1662,7 +1669,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261217l"
+  version:"20261218m"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
