@@ -4041,8 +4041,16 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
     /* 🎬 DINAMIKUS DUAL-DECK ÁTFEDÉS (ELŐTÖLTVE, KARIKÁZÁS NÉLKÜL) */
     function executeVideoCrossfade(customTargetIndex = -1, opts = {}) {
-        try { return executeVideoCrossfadeInner(customTargetIndex, opts); }
-        catch(e) { c1AbortTransition('exception'); log(`⚠️ Átmeneti hiba, önjavítás: ${e && e.message || e}`, 'warn'); }
+        /* Az inner async fuggveny hibai Promise-rejectkent terjednek, ezert
+           a szinkron try/catch onmagaban nem eleg. Minden hibanal oldjuk
+           fel az atmeneti zarat, hogy a lejatszas ujraprobalhato maradjon. */
+        return executeVideoCrossfadeInner(customTargetIndex, opts).catch(e => {
+            const message = String(e && e.message || e || 'ismeretlen atmeneti hiba');
+            try { c1Diag.record('transition.exception', { message }, 'error'); } catch (_) {}
+            c1AbortTransition('exception');
+            log(`⚠️ Átmeneti hiba, önjavítás: ${message}`, 'warn');
+            return false;
+        });
     }
     async function executeVideoCrossfadeInner(customTargetIndex = -1, opts = {}) {
         const todayKey = getSelectedDateKey(0);
@@ -4087,6 +4095,15 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         }
 
         const previousClipIndex = currentClipIndex;
+        // A faliora-pozicio kiszamitasa elobb tortenjen meg, mert a diagnosztika
+        // is felhasznalja az erteket. A korabbi sorrend TDZ ReferenceErrort okozott.
+        const joinNow = getBudapestNow();
+        const joinWall = joinNow.getHours()*3600 + joinNow.getMinutes()*60 + joinNow.getSeconds() + joinNow.getMilliseconds()/1000;
+        let joinOffsetSec = Number.isFinite(Number(opts.joinOffsetSec)) ? Math.max(0, Number(opts.joinOffsetSec)) : 0;
+        if (!opts.earlyFade && !joinOffsetSec && customTargetIndex === -1 && newClip && !newClip.isNews && !newClip.isSpecialLink && !newClip.isLiveStream &&
+            joinWall >= Number(newClip.startSec || 0) + 1.2 && joinWall < Number(newClip.endSec || 0) - 5) {
+            joinOffsetSec = joinWall - Number(newClip.startSec || 0);
+        }
         c1Diag.record('transition.start', {
             session: transitionSessionId, index: nextIdx, previousIndex: previousClipIndex,
             title: String(newClip.title || '').slice(0, 180),
@@ -4095,16 +4112,6 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             deck: incomingDeckName, previousDeck: previousDeckName,
             scheduleCount: schedule.length, earlyFade: Boolean(opts.earlyFade)
         });
-        // Ha az elozo klip valodi vege tulnyult az idosavon, a kovetkezo
-        // klip faliora-pozicioban csatlakozik (join in progress), igy a
-        // menetrend es a szinkron nem csuszik el.
-        const joinNow = getBudapestNow();
-        const joinWall = joinNow.getHours()*3600 + joinNow.getMinutes()*60 + joinNow.getSeconds() + joinNow.getMilliseconds()/1000;
-        let joinOffsetSec = Number.isFinite(Number(opts.joinOffsetSec)) ? Math.max(0, Number(opts.joinOffsetSec)) : 0;
-        if (!opts.earlyFade && !joinOffsetSec && customTargetIndex === -1 && newClip && !newClip.isNews && !newClip.isSpecialLink && !newClip.isLiveStream &&
-            joinWall >= Number(newClip.startSec || 0) + 1.2 && joinWall < Number(newClip.endSec || 0) - 5) {
-            joinOffsetSec = joinWall - Number(newClip.startSec || 0);
-        }
         currentClipIndex = nextIdx;
 
         currentAgeRating = newClip.rating || '12';
