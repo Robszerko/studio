@@ -7541,8 +7541,8 @@ window.addEventListener('DOMContentLoaded', async () => {
             cloudNow.getSeconds() + cloudNow.getMilliseconds() / 1000;
         const cloudCoversNow = cloudToday.some(item =>
             cloudNowSec >= Number(item.startSec || 0) && cloudNowSec < Number(item.endSec || 0));
-        // Futó adás közben csak az aktuális falióra-időt lefedő teljes tervet fogadjuk el.
-        if (isTvBroadcasting && !cloudCoversNow) return false;
+        // Csak az aktuális falióra-időt lefedő teljes terv lehet érvényes napi menetrend.
+        if (!cloudCoversNow) return false;
         const beforeSig = c1SchedSig(weekSchedules[todayKey]);
         const mergedSched = {};
         if (localSchedCache && typeof localSchedCache === 'object') {
