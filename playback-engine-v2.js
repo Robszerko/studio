@@ -300,7 +300,13 @@
       const delay=[300,700,1400,2600][Math.min(state.resumeAttempts-1,3)];
       recoveryTimer=setTimeout(function(){
         if(!currentGeneration(gen)||state.phase==="external"||!call("isBroadcasting"))return;
-        if(!video.paused){commitPlaying(gen);return;}
+        if(!video.paused){
+        clearTimer("recovery");
+        state.error="";state.resumeAttempts=0;state.lastProgressAt=now();
+        setPhase("playing","pause-recovered");
+        call("onResume",snapshot());
+        return;
+      }
         try{
           setMediaAudio();
           const p=video.play();
@@ -317,8 +323,11 @@
         clearTimer("recovery");
         recoveryTimer=setTimeout(function(){
           if(!currentGeneration(gen)||state.phase==="external")return;
-          if(!video.paused)commitPlaying(gen);
-          else if(state.resumeAttempts<4)recoverPause(gen,"pause-persists");
+          if(!video.paused){
+            state.error="";state.resumeAttempts=0;state.lastProgressAt=now();
+            setPhase("playing","pause-recovered");
+            call("onResume",snapshot());
+          }else if(state.resumeAttempts<4)recoverPause(gen,"pause-persists");
           else failPause(reason);
         },1800);
       },delay);
@@ -354,7 +363,8 @@
     function onPlaying(){
       if(state.phase==="external"||state.phase==="idle"||state.phase==="stopped")return;
       if(state.pendingIndex>=0)commitPlaying(state.generation);
-      else if(state.phase==="recovering"||state.phase==="buffering"||state.phase==="paused-error"){
+      else if(state.phase==="recovering"||state.phase==="buffering"||state.phase==="paused-error"){ 
+        clearTimer("recovery");
         state.error="";
         state.resumeAttempts=0;
         state.lastProgressAt=now();
@@ -432,7 +442,8 @@
       if(index===undefined||index===null||Number(index)<0)index=state.activeIndex>=0?(state.activeIndex+1)%schedule.length:findCurrentIndex(schedule);
       index=Number(index);
       if(!Number.isInteger(index)||index<0||index>=schedule.length)return false;
-      return beginLoad(index,opts.joinOffsetSec,opts.fromSync?"wall-clock":opts.reason||"manual");
+      const offset=opts.fromSync?opts.joinOffsetSec:(Number.isFinite(Number(opts.joinOffsetSec))?Number(opts.joinOffsetSec):0);
+      return beginLoad(index,offset,opts.fromSync?"wall-clock":opts.reason||"manual");
     }
     function goNext(reason){
       const schedule=getSchedule();
@@ -488,6 +499,7 @@
             const clip=getSchedule()[state.activeIndex];
             const offset=currentOffset(clip);
             state.pendingIndex=state.activeIndex;state.pendingKey=state.activeKey;
+            state.pendingOffset=offset;
             state.loadAttempts=0;state.startedAt=n;
             log("Hosszu pufferelest eszleltem; ugyanazt a klipet toltom ujra a jelenlegi poziciotol.","warn");
             loadSource(state.generation,clip,offset,state.source,false);
@@ -534,9 +546,14 @@
         const nextIdx=(state.activeIndex+1)%schedule.length;
         if(next.isNews){
           const hour=Math.floor(Number(next.startSec||0)/3600);
-          if(Boolean(call("isNewsEnabled",hour))&&wall>=Number(next.startSec||0)-20){
+          const until=Number(next.startSec||0)-wall;
+          if(Boolean(call("isNewsEnabled",hour))&&until>=0&&until<=20){
             pauseForExternal("hourly-news");
             call("onNewsDue",hour);return;
+          }
+          if(!Boolean(call("isNewsEnabled",hour))){
+            const afterNews=findNextMusicIndex(schedule,nextIdx);
+            if(afterNews>=0){beginLoad(afterNews,0,"news-disabled");return;}
           }
           return;
         }
