@@ -3313,7 +3313,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         if (bufAhead < 8) return; /* csak egeszseges pufferrel, dekodolas nelkul */
         const nextClip = schedule[(currentClipIndex + 1) % schedule.length];
         if (!nextClip || nextClip.isNews || nextClip.isSpecialLink || nextClip.isLiveStream) return;
-        preloadDeckForClip(getInactiveVideoElement(), nextClip);
+        c1WarmNextSource(getCanonicalStreamUrl(nextClip.filename, nextClip.url));
         c1SetPreloadState('empty');
     }
 
@@ -3480,22 +3480,10 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function preloadDeckForClip(deckElement, clip) {
-        if (window.__c1R2State && window.__c1R2State.active) return false;
-        if (!deckElement || !clip || clip.isNews || clip.isSpecialLink || clip.isLiveStream) return false;
-        const streamUrl = getCanonicalStreamUrl(clip.filename, clip.url);
-        if (!streamUrl || /\\.m3u8(?:[?#]|$)/i.test(streamUrl)) { c1WarmNextSource(streamUrl); return false; }
-        if (deckElement.__c1PreparedSrc === streamUrl && !deckElement.error) return true;
-        try {
-            deckElement.pause();
-            deckElement.preload = 'auto';
-            deckElement.__c1PreparedSrc = streamUrl;
-            deckElement.__c1PendingOffset = 0;
-            deckElement.__c1PendingOffsetAt = Date.now();
-            deckElement.__c1SeekDone = false;
-            deckElement.src = streamUrl;
-            c1WarmNextSource(streamUrl);
-            return true;
-        } catch(e) { c1WarmNextSource(streamUrl); return false; }
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217v manifest kanonikus: fo motor nem nyul a deckhez */
+        if (!clip || clip.isNews || clip.isSpecialLink || clip.isLiveStream) return false;
+        c1WarmNextSource(getCanonicalStreamUrl(clip.filename, clip.url));
+        c1SetPreloadState('empty'); return false;
     }
 
     /* 🎬 DINAMIKUS DUAL-DECK ÁTFEDÉS (ELŐTÖLTVE, KARIKÁZÁS NÉLKÜL) */
