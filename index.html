@@ -3313,7 +3313,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         if (bufAhead < 8) return; /* csak egeszseges pufferrel, dekodolas nelkul */
         const nextClip = schedule[(currentClipIndex + 1) % schedule.length];
         if (!nextClip || nextClip.isNews || nextClip.isSpecialLink || nextClip.isLiveStream) return;
-        c1WarmNextSource(getCanonicalStreamUrl(nextClip.filename, nextClip.url));
+        preloadDeckForClip(getInactiveVideoElement(), nextClip);
         c1SetPreloadState('empty');
     }
 
@@ -3480,10 +3480,22 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
     }
 
     function preloadDeckForClip(deckElement, clip) {
-        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217v manifest kanonikus: fo motor nem nyul a deckhez */
-        if (!clip || clip.isNews || clip.isSpecialLink || clip.isLiveStream) return false;
-        c1WarmNextSource(getCanonicalStreamUrl(clip.filename, clip.url));
-        c1SetPreloadState('empty'); return false;
+        if (window.__c1R2State && window.__c1R2State.active) return false;
+        if (!deckElement || !clip || clip.isNews || clip.isSpecialLink || clip.isLiveStream) return false;
+        const streamUrl = getCanonicalStreamUrl(clip.filename, clip.url);
+        if (!streamUrl || /\\.m3u8(?:[?#]|$)/i.test(streamUrl)) { c1WarmNextSource(streamUrl); return false; }
+        if (deckElement.__c1PreparedSrc === streamUrl && !deckElement.error) return true;
+        try {
+            deckElement.pause();
+            deckElement.preload = 'auto';
+            deckElement.__c1PreparedSrc = streamUrl;
+            deckElement.__c1PendingOffset = 0;
+            deckElement.__c1PendingOffsetAt = Date.now();
+            deckElement.__c1SeekDone = false;
+            deckElement.src = streamUrl;
+            c1WarmNextSource(streamUrl);
+            return true;
+        } catch(e) { c1WarmNextSource(streamUrl); return false; }
     }
 
     /* 🎬 DINAMIKUS DUAL-DECK ÁTFEDÉS (ELŐTÖLTVE, KARIKÁZÁS NÉLKÜL) */
@@ -7723,10 +7735,10 @@ function c1StallCreateTracker(){
 function c1TransitionCreate(opts){
   opts=opts||{};
   var proveSec=Number(opts.proveSec)||0.3;
-  var softResetMs=Number(opts.softResetMs)||1200;
-  var deadlineMs=Number(opts.deadlineMs)||2800;
+  var softResetMs=Number(opts.softResetMs)||2500;
+  var deadlineMs=Number(opts.deadlineMs)||8000;
   var verifySec=Number(opts.verifySec)||0.7;
-  var verifyDeadlineMs=Number(opts.verifyDeadlineMs)||1200;
+  var verifyDeadlineMs=Number(opts.verifyDeadlineMs)||2500;
   var st=null;
   function begin(token,nowMs,currentTime){
     st={token:token,phase:"proving",startedAt:nowMs,proofTime:null,
@@ -7952,7 +7964,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
   if(q.get('r2')==='0')return;
   var forced=q.get('r2pilot')==='1'||q.get('r2')==='1';
   var BASE='https://cherry1-blocks.tkpflix.workers.dev';
-  var state={active:false,ready:false,fallback:false,segment:null,clip:null,clipIndex:-1,nextClip:null,manifest:null,segStartSec:null,actualStartSec:null,actualEndSec:null,offset:null,drift:null,error:null,forced:forced};
+  var state={active:false,ready:false,fallback:false,disabled:false,segment:null,clip:null,clipIndex:-1,nextClip:null,manifest:null,segStartSec:null,actualStartSec:null,actualEndSec:null,offset:null,drift:null,error:null,forced:forced};
   state.gesture=false;state.clickSync=null;
   window.__c1R2State=state;
 
@@ -7994,10 +8006,29 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
     return Math.max(250,(endMin*60-elapsed)*1000+150);
   }
   function fallback(reason){
-    if(state.fallback)return;state.fallback=true;state.error=String(reason||'r2-error');
+    if(state.fallback)return;
+    state.fallback=true;state.disabled=true;state.active=false;state.ready=false;
+    state.error=String(reason||'r2-error');
     try{sessionStorage.setItem('c1-r2-fallback-'+state.segment,state.error);}catch(e){}
-    var u=new URL(location.href);u.searchParams.delete('r2pilot');u.searchParams.set('r2','0');
-    location.replace(u.toString());
+    /* Visszaállás újratöltés nélkül: ne legyen 12 mp-es várakozás + teljes oldal-újraindítás. */
+    var deck=document.getElementById('tv-video-deck-a');
+    if(deck){
+      try{deck.pause();deck.removeAttribute('src');deck.load();}catch(e){}
+      try{delete deck._c1SourceUrl;delete deck.__c1PreparedSrc;deck._c1SourceState='error';}catch(e){}
+      deck.classList.remove('active','incoming-top');
+      deck.style.removeProperty('opacity');deck.style.removeProperty('visibility');
+    }
+    setTimeout(function(){
+      try{
+        if(typeof syncToCurrentWallClockTime==='function') syncToCurrentWallClockTime();
+        else if(typeof loadNowNext==='function') loadNowNext(true).then(function(){if(typeof syncToCurrentWallClockTime==='function')syncToCurrentWallClockTime();});
+        else if(typeof loadCloudSchedule==='function') loadCloudSchedule(true).then(function(){if(typeof syncToCurrentWallClockTime==='function')syncToCurrentWallClockTime();});
+      }catch(e){}
+    },0);
+  }
+  function legacyAlreadyPlaying(){
+    var a=document.getElementById('tv-video-deck-a'),b=document.getElementById('tv-video-deck-b');
+    return [a,b].some(function(d){return d&&d.classList.contains('active')&&!d.paused&&!d.ended&&d.readyState>=2&&(d.currentTime||0)>0.5;});
   }
   function splitTitle(t){var i=String(t||'').indexOf(' - ');return i>0?[t.slice(0,i),t.slice(i+3)]:['CHERRY1',t||''];}
   function fmtMS(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
@@ -8126,14 +8157,18 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
   }
 
   function startR2(){
+  if(state.disabled||state.active||state.fallback)return;
   var seg=segmentFor(new Date());
   if(!seg){state.error='news-window';setTimeout(startR2,Math.max(250,newsEndDelayMs()));return;}
   state.segment=seg.key;
   try{if(!forced&&sessionStorage.getItem('c1-r2-fallback-'+seg.key)){state.error='fallback-session';return;}}catch(e){}
 
-  fetch(BASE+'/manifest/'+seg.key+'.manifest.json',{cache:'no-store'})
-    .then(function(r){if(!r.ok)throw new Error('manifest '+r.status);return r.json();})
+  var manifestCtl=(typeof AbortController!=='undefined')?new AbortController():null;
+  var manifestTimer=manifestCtl?setTimeout(function(){try{manifestCtl.abort();}catch(e){}},4500):null;
+  fetch(BASE+'/manifest/'+seg.key+'.manifest.json',{cache:'no-store',signal:manifestCtl?manifestCtl.signal:undefined})
+    .then(function(r){if(manifestTimer)clearTimeout(manifestTimer);if(!r.ok)throw new Error('manifest '+r.status);return r.json();})
     .then(function(manifest){
+      if(legacyAlreadyPlaying()){state.disabled=true;state.error='legacy-already-playing';return;}
       var deck=document.getElementById('tv-video-deck-a');
       if(!deck)throw new Error('deck missing');
       var duration=Number(manifest.segment&&manifest.segment.duration_sec)||0;
@@ -8164,7 +8199,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       }
       function apply(){
         if(state.fallback)return;
-        revealDeck();
+        deck.style.opacity='0';
         var srcChanged=(deck.currentSrc!==src&&deck.src!==src);
         if(srcChanged){deck.src=src;deck.load();}
         /* 20261217v: frissites/belepes kanonikus manifest-offsetre seekel,
@@ -8240,7 +8275,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         updateCard(manifest,deck);
       };
       deck.addEventListener('playing',function(){
-        state.ready=true;revealDeck();
+        if(state.ready)revealDeck();
       });
       apply();
       setInterval(function(){
@@ -8269,13 +8304,14 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         if(state.ready&&!deck.paused&&Date.now()-lastProgress<3000)revealDeck();
         if(state.ready&&!deck.paused&&Date.now()-lastProgress>9000)fallback('stall-9s');
       },1000);
-      setTimeout(function(){if(!state.ready)fallback('start-timeout');},12000);
+      setTimeout(function(){if(!state.ready)fallback('start-timeout-8s');},8000);
     })
     .catch(function(e){
-      /* Hianyzo kesz szegmens nem hiba: normal adas marad. */
       state.error=String(e&&e.message||e);
-      if(/manifest 404/.test(state.error)&&!forced){setTimeout(startR2,30000);return;}
-      if(forced&&!/manifest 404/.test(state.error))fallback(e);
+      /* Hiányzó/lassú manifestnél a normál faliórás lejátszó marad az egyetlen aktív motor.
+         Nem próbáljuk 30 mp múlva menet közben átvenni az adást. */
+      if(!state.active){state.disabled=true;if(forced)state.error='r2-unavailable:'+state.error;return;}
+      fallback(e);
     });
   }
   function onGesture(){
