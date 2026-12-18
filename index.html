@@ -3712,7 +3712,7 @@ if(Date.now()-last>90000){sessionStorage.setItem('c1-boot-reload',String(Date.no
         const onIncomingPlaying = () => c1TransitionTick();
         const onIncomingError = () => c1TransitionTick();
         const G = window.CHERRY1_STALL_GUARD;
-        const guard = G && G.createTransitionGuard ? G.createTransitionGuard(Object.assign({proveSec:0.18,softResetMs:5000,deadlineMs:9000,verifySec:0.25,verifyDeadlineMs:1800},opts.earlyFade?{verifySec:5.8,verifyDeadlineMs:7000}:{})) : null;
+        const guard = G && G.createTransitionGuard ? G.createTransitionGuard(Object.assign({proveSec:0.18,softResetMs:10000,deadlineMs:25000,verifySec:0.25,verifyDeadlineMs:3500},opts.earlyFade?{verifySec:5.8,verifyDeadlineMs:7000}:{})) : null;
         if (!guard) { isVideoTransitioning = false; setTimeout(() => syncToCurrentWallClockTime(), 1000); return; }
         guard.begin(transitionSessionId, Date.now(), incomingDeck.currentTime || 0);
         c1Transition = { token: transitionSessionId, targetIdx: nextIdx, incoming: incomingDeck,
