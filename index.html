@@ -1773,6 +1773,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     }
     let selectedDayIndex = 0;
     let isTvBroadcasting = false;
+    let c1StartupSettingsKnown = false;
     let currentClipIndex = -1;
     let lastFailedClipIndex = -1;
     let activeDeckName = 'A';
@@ -2434,12 +2435,17 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     }
 
     async function preloadLibraryDurations() {
-        if (isPreloadingDurations || r2Library.length === 0) return;
+        if (isPreloadingDurations || r2Library.length === 0 || isTvBroadcasting) return;
         isPreloadingDurations = true;
         loadCachedDurations();
 
         let newlyDiscovered = 0;
         for (let i = 0; i < r2Library.length; i++) {
+            /* Ha idokozben elindul az adas, a metadata-probe azonnal szunetel.
+               A hatterben futo 234 videolekerdezes nem versenyezhet az elo klippel. */
+            while (isTvBroadcasting || document.visibilityState === 'hidden') {
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            }
             const item = r2Library[i];
             const fileKey = item.filename || item.url;
             
@@ -5542,6 +5548,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             purgeDeckMemory(deckA);
             purgeDeckMemory(deckB);
             showColorBarScreen();
+            if (r2Library.length > 0) preloadLibraryDurations();
         }
         syncBroadcastSettingsToCloud();
     }
@@ -7049,7 +7056,8 @@ async function loadR2Library(forceRefresh = false) {
                             };
                         });
         log(`📂 ${r2Library.length} db média betöltve a központi listából!`, 'success');
-        preloadLibraryDurations();
+        if (!isTvBroadcasting) preloadLibraryDurations();
+        else log('⏸️ A videótár időtartam-felderítése az élő adás végéig szünetel.', 'info');
     } else if (!Array.isArray(r2Library) || r2Library.length === 0) {
         r2Library = [{ title: "Balázs Pali - Homok Szerelem", filename: "demo.mp4", url: BACKUP_DEMO_STREAM, duration: 210, rating: '12' }];
     }
@@ -7463,7 +7471,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     let localSchedCache = null;
     try {
         const localSettings = JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS));
-        if (localSettings) applyLoadedBroadcastSettings(localSettings);
+        if (localSettings && typeof localSettings === 'object') {
+            applyLoadedBroadcastSettings(localSettings);
+            c1StartupSettingsKnown = true;
+        }
         localSchedCache = JSON.parse(localStorage.getItem(STORAGE_KEY_SCHEDULE));
         if (localSchedCache && typeof localSchedCache === 'object') weekSchedules = c1TrimScheduleForCache(localSchedCache);
         else localStorage.removeItem(STORAGE_KEY_SCHEDULE);
@@ -7488,9 +7499,18 @@ window.addEventListener('DOMContentLoaded', async () => {
     window.__c1StudioScheduleReady = c1HasCacheToday;
     const c1SchedSig = arr => Array.isArray(arr) && arr.length ? [arr.length, arr[0]?.startSec, arr[0]?.title, arr[arr.length-1]?.startSec, arr[arr.length-1]?.title].join('|') : '';
     const c1AfterBoot = fn => {
+        let launched = false;
         const check = () => {
-            if (window.__c1BootOk || Date.now() - (window.__c1BootStartedAt || 0) >= 15000) fn();
-            else setTimeout(check, 500);
+            if (launched) return;
+            const elapsed = Date.now() - (window.__c1BootStartedAt || 0);
+            const stablePlayback = Boolean(window.__c1BootOk);
+            const confirmedOffAir = c1StartupSettingsKnown && !isTvBroadcasting && elapsed >= 15000;
+            if (stablePlayback || confirmedOffAir) {
+                launched = true;
+                fn();
+            } else {
+                setTimeout(check, 500);
+            }
         };
         check();
     };
@@ -7586,8 +7606,10 @@ window.addEventListener('DOMContentLoaded', async () => {
 
         if (packet.settings && typeof packet.settings === 'object') {
             applyLoadedBroadcastSettings(packet.settings);
+            c1StartupSettingsKnown = true;
         } else {
             try { if (!localStorage.getItem(STORAGE_KEY_SETTINGS)) isTvBroadcasting = true; } catch(e) {}
+            c1StartupSettingsKnown = true;
         }
         if (packet.schedule_rev) {
             window.c1ScheduleRev = String(packet.schedule_rev);
@@ -7618,6 +7640,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         for (let attempt = 0; attempt < 8; attempt++) {
             const cloud = await safeFetchJson(WORKER_URL + '/api/radio/settings?_t=' + Date.now(), { timeoutMs: 4000 });
             if (cloud && typeof cloud === 'object') {
+                c1StartupSettingsKnown = true;
                 c1CloudSettings = cloud;
                 applyLoadedBroadcastSettings(cloud);
                 try { localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(cloud)); } catch(e){}
@@ -7634,6 +7657,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             }
             if (attempt < 7) await new Promise(r => setTimeout(r, delays[attempt]));
         }
+        c1StartupSettingsKnown = true;
         if (c1HasCacheToday) c1RefreshScheduleBackground();
         return null;
     };
