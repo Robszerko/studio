@@ -2353,7 +2353,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                 }
             } catch(e) {}
             record('diag.session.start', {
-                version: c1PlayerV2Requested ? '20261218-player-v2g' : (c1SingleDeckDiag ? '20261218-singledeck1' : '20261218-diag4'),
+                version: c1PlayerV2Requested ? '20261218-player-v2h' : (c1SingleDeckDiag ? '20261218-singledeck1' : '20261218-diag4'),
                 environment: env()
             });
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
@@ -8035,10 +8035,10 @@ window.addEventListener('DOMContentLoaded', async () => {
             getNowSec: () => { const n=getBudapestNow(); return n.getHours()*3600+n.getMinutes()*60+n.getSeconds()+n.getMilliseconds()/1000; },
             getSource: clip => getCanonicalStreamUrl(clip.filename, clip.url),
             prepareSource: (video,source,clip,meta) => {
-                if (meta && Number(meta.attempt) > 1) {
-                    video.__c1PreparedSrc = '';
-                    video.__c1SourceState = 'error';
-                }
+                // A V2 load request is always an intentional new source attempt.
+                // Force the shared adapter to destroy an old HLS instance or reload the same failed URL.
+                video.__c1PreparedSrc = '';
+                video.__c1SourceState = 'error';
                 return c1PrepareDeckSource(video,source,Boolean(clip && clip.isLiveStream),false);
             },
             getVolume: () => deckTargetVolume(deckA),
@@ -9032,7 +9032,7 @@ var CHERRY1_STALL_GUARD={
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
-<script src="playback-engine-v2.js?v=20261218g"></script>
+<script src="playback-engine-v2.js?v=20261218h"></script>
 <script async src="overlay.js?v=20261218c"></script>
 
 
