@@ -267,11 +267,6 @@
         state.pendingKey=state.activeKey;
         state.pendingOffset=currentOffset(getSchedule()[state.activeIndex]);
       }
-      if(state.pendingIndex<0&&state.activeIndex>=0){
-        state.pendingIndex=state.activeIndex;
-        state.pendingKey=state.activeKey;
-        state.pendingOffset=currentOffset(getSchedule()[state.activeIndex]);
-      }
       if(state.loadAttempts<2){
         const clip=getSchedule()[state.pendingIndex>=0?state.pendingIndex:state.activeIndex];
         if(!clip){failCurrent(reason);return;}
