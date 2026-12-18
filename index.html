@@ -7723,8 +7723,8 @@ function c1StallCreateTracker(){
 function c1TransitionCreate(opts){
   opts=opts||{};
   var proveSec=Number(opts.proveSec)||0.3;
-  var softResetMs=Number(opts.softResetMs)||2500;
-  var deadlineMs=Number(opts.deadlineMs)||8000;
+  var softResetMs=Number(opts.softResetMs)||6000;
+  var deadlineMs=Number(opts.deadlineMs)||12000;
   var verifySec=Number(opts.verifySec)||0.7;
   var verifyDeadlineMs=Number(opts.verifyDeadlineMs)||2500;
   var st=null;
