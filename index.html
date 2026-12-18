@@ -3120,9 +3120,22 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                 if (isDeckA) hlsInstanceA = hls;
                 else hlsInstanceB = hls;
                 hls.on(HlsLib.Events.ERROR, (_event, data) => {
-                    if (deckElement.__c1PrepareToken !== token || !data || !data.fatal) return;
-                    deckElement.__c1SourceState = 'error';
-                    c1TransitionTick();
+                    if (deckElement.__c1PrepareToken !== token || !data) return;
+                    if (data.fatal) {
+                        c1Diag.record('hls.fatal_error', {
+                            deck: isDeckA ? 'A' : 'B', source: c1Diag.safeUrl(streamUrl),
+                            type: data.type || '', details: data.details || '',
+                            fatal: Boolean(data.fatal), reason: String(data.reason || '').slice(0, 240),
+                            responseCode: data.response && data.response.code || 0,
+                            networkDetails: String(data.networkDetails && data.networkDetails.status || '').slice(0, 80)
+                        }, 'error');
+                        deckElement.__c1SourceState = 'error';
+                        c1TransitionTick();
+                    } else {
+                        c1Diag.record('hls.nonfatal_error', {
+                            deck: isDeckA ? 'A' : 'B', type: data.type || '', details: data.details || ''
+                        }, 'warn');
+                    }
                 });
                 hls.attachMedia(deckElement);
                 hls.loadSource(streamUrl);
@@ -4173,10 +4186,11 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             }
         };
         const verifyDeckSwap = () => {
+            const verifiedGuardState = guard && guard.state ? guard.state() : null;
             c1Diag.record('transition.verified', {
                 session: transitionSessionId, index: nextIdx, title: String(newClip.title || '').slice(0, 180),
                 currentTime: Number(incomingDeck.currentTime || 0), readyState: incomingDeck.readyState,
-                elapsedMs: Date.now() - (c1Transition && c1Transition.guard && c1Transition.guard.state() ? c1Transition.guard.state().startedAt : Date.now())
+                elapsedMs: verifiedGuardState ? Date.now() - verifiedGuardState.startedAt : null
             });
             incomingDeck.style.removeProperty('transition');
             incomingDeck.classList.add('active');
@@ -5642,10 +5656,24 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
     /* 🎬 GLOBÁLIS ADÁSSZINKRONIZÁLÁS */
     async function syncToCurrentWallClockTime() {
-        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217r: R2 faliora-offset kanonikus */
-        if (isTvBroadcasting && c1EnsureNewsSync('sync')) return;
-        if (!isTvBroadcasting || isHourlyNewsRunning) return;
+        if (window.__c1R2State && window.__c1R2State.active) {
+            c1Diag.record('schedule.sync.skipped', { reason: 'r2-active' });
+            return;
+        } /* 20261217r: R2 faliora-offset kanonikus */
+        if (isTvBroadcasting && c1EnsureNewsSync('sync')) {
+            c1Diag.record('schedule.sync.skipped', { reason: 'news-sync-active' });
+            return;
+        }
+        if (!isTvBroadcasting || isHourlyNewsRunning) {
+            c1Diag.record('schedule.sync.skipped', { reason: !isTvBroadcasting ? 'broadcast-off' : 'hourly-news' });
+            return;
+        }
         const now = getBudapestNow();
+        c1Diag.record('schedule.sync.start', {
+            broadcasting: Boolean(isTvBroadcasting), date: getSelectedDateKey(0),
+            scheduleCount: (weekSchedules[getSelectedDateKey(0)] || []).length,
+            wallClock: now.toISOString()
+        });
         const curSec = (now.getHours() * 3600) + (now.getMinutes() * 60) + now.getSeconds() + now.getMilliseconds() / 1000;
         const todayKey = getSelectedDateKey(0);
         let schedule = weekSchedules[todayKey] || [];
