@@ -7429,10 +7429,12 @@ window.addEventListener('DOMContentLoaded', async () => {
         c1FetchSettingsRetry().catch(() => {});
         c1DeferLibraries();
         const cachedNowNextApplied = c1LoadCachedNowNextBoot();
+        if (cachedNowNextApplied) c1RefreshScheduleBackground(true);
         c1FetchNowNextBoot().then(ok => {
-            if (ok || cachedNowNextApplied) c1RefreshScheduleBackground(true);
-            else c1RefreshScheduleBackground(false);
-        }).catch(() => c1RefreshScheduleBackground(false));
+            if (!cachedNowNextApplied) c1RefreshScheduleBackground(ok);
+        }).catch(() => {
+            if (!cachedNowNextApplied) c1RefreshScheduleBackground(false);
+        });
     }
 
     // 20261217l: ejfeli napi osszefoglalo alapbol BE, felho-kapcsolo dont.
