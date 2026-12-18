@@ -2349,7 +2349,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                     sentCount = Number(old.sentCount) || 0;
                 }
             } catch(e) {}
-            record('diag.session.start', { version: '20261218-diag1', environment: env() });
+            record('diag.session.start', { version: '20261218-diag2', environment: env() });
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
             else setTimeout(mount, 0);
             window.addEventListener('error', e => record('runtime.error', {
@@ -3782,7 +3782,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         const graceKey = todayKey + '|' + Math.floor(Number(curClip.startSec) || 0) + '|' + (curClip.url || curClip.title || '');
         if (ev.reason !== 'error' && !ev.__c1Graced && c1StallGraceKey !== graceKey) {
             c1StallGraceKey = graceKey;
-            const deckAtGrace = getActiveDeck();
+            const deckAtGrace = getActiveVideoElement();
             const tAtGrace = deckAtGrace ? (deckAtGrace.currentTime || 0) : 0;
             if (c1StallGraceTimer) clearTimeout(c1StallGraceTimer);
             c1StallGraceTimer = setTimeout(() => {
@@ -3790,7 +3790,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                 if (isVideoTransitioning || isHourlyNewsRunning) return;
                 const schedNow = weekSchedules[todayKey] || [];
                 if (schedNow[currentClipIndex] !== curClip) return;
-                const deckNow2 = getActiveDeck();
+                const deckNow2 = getActiveVideoElement();
                 const progressed = deckNow2 && !deckNow2.paused && !deckNow2.ended &&
                     ((deckNow2.currentTime || 0) - tAtGrace) > 1.2;
                 if (progressed) { c1StallGraceKey = ''; return; }
@@ -3857,7 +3857,28 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         if (!deckElement.__c1StallWired) {
             deckElement.__c1StallWired = true;
             const diagDeckName = deckElement === deckA ? 'A' : 'B';
-            ['loadstart','loadedmetadata','loadeddata','canplay','canplaythrough','playing','waiting','stalled','suspend','abort','emptied','seeking','seeked','error','ended'].forEach(evName => {
+            /* Diag modban rogzitjuk, melyik kod hivja meg a deck.pause()-t.
+               Ez kuloniti el a forras altal okozott megallast a Studio sajat leallitasatol. */
+            if (c1Diag.enabled && !deckElement.__c1DiagPauseWrapped) {
+                try {
+                    const nativePause = deckElement.pause;
+                    deckElement.pause = function() {
+                        try {
+                            c1Diag.record('media.pause.call', {
+                                deck: diagDeckName,
+                                active: this === getActiveVideoElement(),
+                                currentTime: Number(this.currentTime || 0),
+                                source: c1Diag.safeUrl(this.currentSrc || this.__c1PreparedSrc || this.src),
+                                playToken: Number(this.__c1PlayToken || 0),
+                                stack: String(new Error().stack || '').split('\n').slice(1, 9).join('\n')
+                            }, 'warn');
+                        } catch (_) {}
+                        return nativePause.apply(this, arguments);
+                    };
+                    deckElement.__c1DiagPauseWrapped = true;
+                } catch (_) {}
+            }
+            ['loadstart','loadedmetadata','loadeddata','canplay','canplaythrough','playing','pause','waiting','stalled','suspend','abort','emptied','seeking','seeked','error','ended'].forEach(evName => {
                 deckElement.addEventListener(evName, () => {
                     const isError = evName === 'error';
                     c1Diag.record('media.event.' + evName, {
@@ -3869,7 +3890,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                         readyState: deckElement.readyState, networkState: deckElement.networkState,
                         mediaErrorCode: deckElement.error && deckElement.error.code || 0,
                         mediaErrorMessage: deckElement.error && deckElement.error.message || ''
-                    }, isError ? 'error' : ['waiting','stalled','abort','ended'].includes(evName) ? 'warn' : 'info');
+                    }, isError ? 'error' : ['pause','waiting','stalled','abort','ended'].includes(evName) ? 'warn' : 'info');
                 });
             });
             ['waiting', 'stalled'].forEach(evName => deckElement.addEventListener(evName, () => {
