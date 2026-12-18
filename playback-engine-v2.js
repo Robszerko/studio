@@ -219,7 +219,12 @@
             }
             if(name==="AbortError"){
               clearTimer("retry");
-              retryTimer=setTimeout(function(){if(currentGeneration(gen)&&state.phase!=="playing")startPlayback(gen,mutedRetry);},300);
+              retryTimer=setTimeout(function(){
+                if(currentGeneration(gen)&&state.phase!=="playing"){
+                  setPhase("loading","play-abort-retry");
+                  startPlayback(gen,mutedRetry);
+                }
+              },300);
               return;
             }
             failCurrent("play-rejected:"+name+":"+String(err&&err.message||"").slice(0,120));
@@ -249,6 +254,7 @@
       state.pendingIndex=-1;state.pendingKey="";
       state.ended=false;state.resumeAttempts=0;state.lastProgressAt=now();
       state.lastProgressTime=Number(video.currentTime)||0;
+      state.expectedPauseUntil=0;
       setPhase("playing","verified-playing-event");
       if(firstCommit)call("onClipActivated",index,clip,state.reason,snapshot());
       call("onPlaying",clip,index);
@@ -256,6 +262,11 @@
     }
     function retrySameSource(gen,reason){
       if(!currentGeneration(gen)||state.phase==="external")return;
+      if(state.pendingIndex<0&&state.activeIndex>=0){
+        state.pendingIndex=state.activeIndex;
+        state.pendingKey=state.activeKey;
+        state.pendingOffset=currentOffset(getSchedule()[state.activeIndex]);
+      }
       if(state.pendingIndex<0&&state.activeIndex>=0){
         state.pendingIndex=state.activeIndex;
         state.pendingKey=state.activeKey;
@@ -579,6 +590,7 @@
       video.removeEventListener("stalled",onStalled);
       video.removeEventListener("error",onError);
       video.removeEventListener("ended",onEnded);
+      video.removeEventListener("timeupdate",onTimeUpdate);
     }
 
     video.addEventListener("loadedmetadata",onLoadedMetadata);
@@ -590,6 +602,7 @@
     video.addEventListener("stalled",onStalled);
     video.addEventListener("error",onError);
     video.addEventListener("ended",onEnded);
+    video.addEventListener("timeupdate",onTimeUpdate);
 
     return {
       startAt:startAt,goToIndex:goToIndex,goNext:goNext,syncToWallClock:syncToWallClock,
