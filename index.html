@@ -7949,8 +7949,10 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
    azonnali visszaallas a normal falioras adasra. Hirado alatt nem aktiv. */
 (function(){
   var q=new URLSearchParams(location.search);
-  if(q.get('r2')==='0')return;
   var forced=q.get('r2pilot')==='1'||q.get('r2')==='1';
+  /* Az R2 blokk-lejátszó csak külön pilot kapcsolóval indul. Alapértelmezésben
+     a bevált, falióra-szinkronos lejátszó marad aktív; így nincs késői átvétel. */
+  if(!forced)return;
   var BASE='https://cherry1-blocks.tkpflix.workers.dev';
   var state={active:false,ready:false,fallback:false,disabled:false,segment:null,clip:null,clipIndex:-1,nextClip:null,manifest:null,segStartSec:null,actualStartSec:null,actualEndSec:null,offset:null,drift:null,error:null,forced:forced};
   state.gesture=false;state.clickSync=null;
@@ -8149,7 +8151,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
   var seg=segmentFor(new Date());
   if(!seg){state.error='news-window';setTimeout(startR2,Math.max(250,newsEndDelayMs()));return;}
   state.segment=seg.key;
-  try{if(!forced&&sessionStorage.getItem('c1-r2-fallback-'+seg.key)){state.error='fallback-session';return;}}catch(e){}
+  try{if(sessionStorage.getItem('c1-r2-fallback-'+seg.key)){state.disabled=true;state.error='fallback-session';return;}}catch(e){}
 
   var manifestCtl=(typeof AbortController!=='undefined')?new AbortController():null;
   var manifestTimer=manifestCtl?setTimeout(function(){try{manifestCtl.abort();}catch(e){}},4500):null;
