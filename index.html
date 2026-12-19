@@ -1935,6 +1935,19 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         });
         return dance2000PoolPromise;
     }
+    let christmasPoolPromise = null;
+    function loadChristmasPool() {
+        if (Array.isArray(window.C1_CHRISTMAS_POOL) && window.C1_CHRISTMAS_POOL.length > 0) return Promise.resolve(window.C1_CHRISTMAS_POOL);
+        if (christmasPoolPromise) return christmasPoolPromise;
+        christmasPoolPromise = new Promise(resolve => {
+            const script = document.createElement('script');
+            script.src = 'ai-christmas-pool.js?v=20261219xmas';
+            script.onload = () => resolve(Array.isArray(window.C1_CHRISTMAS_POOL) ? window.C1_CHRISTMAS_POOL : []);
+            script.onerror = () => { christmasPoolPromise = null; resolve([]); };
+            document.head.appendChild(script);
+        });
+        return christmasPoolPromise;
+    }
     function applyAiNightButton() {
         const btn = document.getElementById('btn-toggle-ai-night');
         if (btn) { btn.textContent = enableAiNight ? 'BE' : 'KI'; btn.className = enableAiNight ? 'btn-act active-toggle' : 'btn-act'; }
@@ -7086,6 +7099,40 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             });
             if (dance2000Pool.length > 0) log(`🪩 2000 után készlet: ${dance2000Pool.length} pörgős dance sláger 2000-től máig (22:00–23:00, éjjel mérsékelten bekeverve, aznapi ismétlés nélkül).`, 'success');
         }
+        /* Karacsony 2026-12-23..26: determinisztikus slotok, orankent max 1
+           (szenteste Hungary surubben), Turkish/ejszaka/rock erintetlen,
+           ismetles nelkul az unnep alatt. Mas datumon nulla hatas. */
+        let christmasQueue = [];
+        if (dateKey >= '2026-12-23' && dateKey <= '2026-12-26' && generateEndSec > AI_NIGHT_END_SEC) {
+            const rawChristmas = await loadChristmasPool();
+            const xmasKeys = new Set();
+            (rawChristmas || []).forEach(it => {
+                const tk = getClipTitleIdentity(it); if (tk) xmasKeys.add(tk);
+            });
+            const stripXmas = arr => {
+                for (let i = arr.length - 1; i >= 0; i--) {
+                    const tk = getClipTitleIdentity(arr[i]);
+                    if (tk && xmasKeys.has(tk)) arr.splice(i, 1);
+                }
+            };
+            stripXmas(pool); stripXmas(aiAll); stripXmas(dance2000Pool); stripXmas(turkishPool);
+            christmasQueue = (rawChristmas || [])
+                .filter(it => it && it.url && it.slot && it.slot.date === dateKey &&
+                    Number(it.duration) > 0 && Number(it.duration) <= 300)
+                .map(it => ({ ...it, rating: it.rating || '12', folder: 'ai', isHfKlip: false,
+                    _src: 'christmas',
+                    targetSec: it.slot.hour * 3600 + (it.slot.minute || 4) * 60,
+                    expireSec: (it.slot.hour + 1) * 3600,
+                    blockKey: it.slot.block }))
+                .sort((a, b) => a.targetSec - b.targetSec);
+            christmasQueue.forEach(c => {
+                c._identityKeys = getClipIdentityKeys(c);
+                c._artistKey = parseArtistAndTitle(c.title).artist.toLowerCase();
+                c._rotDuration = Math.max(30, Math.min(300, Number(c.duration) || 180));
+                c._prevAbs = null; c._nextAbs = null; c._tie = 0;
+            });
+            if (christmasQueue.length > 0) log(`🎄 Karácsonyi készlet: ${christmasQueue.length} ellenőrzött dal erre a napra (${dateKey}), óránként legfeljebb 1, ismétlés nélkül.`, 'success');
+        }
         const rockPool = aiAll.filter(isRock).concat(aiPool.filter(isRock), pool.filter(c => isRock(c) || inTitleSet(c, ROCK_TITLES)));
         const PROGRAM_GENERATION_BLOCKS = [
             { key: 'ejszaka', name: 'Cherry1 Éjszaka', start: 0, end: 21600,
@@ -7159,7 +7206,17 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             // kimeruleskor lepunk a kovetkezo szintre.
             let sourcePool = null;
             let tierLabel = '';
-            for (const tier of genBlock.tiers) {
+            while (christmasQueue.length > 0 && startSec >= christmasQueue[0].expireSec) christmasQueue.shift();
+            const xmasDue = christmasQueue.length > 0 &&
+                christmasQueue[0].targetSec <= startSec &&
+                christmasQueue[0].blockKey === genBlock.key &&
+                christmasQueue[0]._rotDuration <= remainingUntilFixedEvent &&
+                !christmasQueue[0]._identityKeys.some(k => usedTodayKeys.has(k));
+            if (xmasDue) {
+                sourcePool = [christmasQueue.shift()];
+                tierLabel = '🎄 karácsonyi dal';
+            }
+            for (const tier of (sourcePool ? [] : genBlock.tiers)) {
                 if (tier.items.some(clip => !clip._identityKeys.some(k => usedTodayKeys.has(k)))) {
                     sourcePool = tier.items; tierLabel = tier.label; break;
                 }
@@ -7271,6 +7328,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                 block: genBlock.name,
                 blockKey: genBlock.key,
                 ...(isAiPick ? { aiPick: true, aiBlock: genBlock.name, aiEdited: true, source: 'Internet Archive' } : {}),
+                ...(chosenClip._src === 'christmas' ? { christmas: true } : {}),
                 ...(chosenYear ? { year: chosenYear } : {}),
                 ...(chosenClip.genre ? { genre: chosenClip.genre } : {}),
                 ...(chosenClip.lang ? { lang: chosenClip.lang } : {}),
