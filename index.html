@@ -1832,7 +1832,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
     let logoCornerMode = 'top-right';
     let currentAgeRating = "12";
-    let isRating24hMode = false; /*20261221b hivatalos korhatar-ablak 05:00-21:03*/
+    let isRating24hMode = false; /*20261221c hivatalos korhatar-ablak 05:00-21:03*/
     let ratingStartTime = "05:00";
     let ratingEndTime = "21:03";
 
@@ -5961,7 +5961,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             ageRatingContainer.classList.remove('rating-visible');
             return;
         }
-        /*20261221b: hivatalosan 05:00-21:03 kint, utana eltunik (felho/24h beallitas sem irja felul)*/
+        /*20261221c: hivatalosan 05:00-21:03 kint, utana eltunik (felho/24h beallitas sem irja felul)*/
         const now = getBudapestNow();
         const curHM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
         const isInsideWindow = (curHM >= "05:00" && curHM <= "21:03");
@@ -7676,7 +7676,11 @@ async function loadR2Library(forceRefresh = false) {
     if (meta && typeof meta === 'object') trackMetadataMap = meta;
 
     const refreshParam = forceRefresh ? '&refresh=1' : '';
-    const list = await safeFetchJson(`${WORKER_URL}/api/radio/list?_t=${Date.now()}${refreshParam}`);
+    let list = null;
+    for (let attempt = 0; attempt < 3 && !(Array.isArray(list) && list.length > 0); attempt++) {
+        if (attempt) await new Promise(r => setTimeout(r, 1500 * attempt));
+        list = await safeFetchJson(`${WORKER_URL}/api/radio/list?_t=${Date.now()}${refreshParam}`);
+    } /* 20261221c: R2 kijelzes ne maradjon 0 atmeneti hiba utan */
     if (list && Array.isArray(list) && list.length > 0) {
         r2Library = list.filter(it => !/(news|hirado|background|loop|bg)/i.test(it.filename || it.title))
                         .map(item => {
@@ -9183,10 +9187,9 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
    azonnali visszaallas a normal falioras adasra. Hirado alatt nem aktiv. */
 (function(){
   var q=new URLSearchParams(location.search);
-  var forced=q.get('r2pilot')==='1'||q.get('r2')==='1';
-  /* Az R2 blokk-lejátszó csak külön pilot kapcsolóval indul. Alapértelmezésben
-     a bevált, falióra-szinkronos lejátszó marad aktív; így nincs késői átvétel. */
-  if(!forced)return;
+  var forced=q.get('r2')!=='0';
+  /* 20261221c: R2 szegmens alapertelmezetten aktiv (Archive csak fallback),
+     ?r2=0 kapcsolja ki. Korabban pilot-kapcsolo nelkul Archive akadozott. */
   var BASE='https://cherry1-blocks.tkpflix.workers.dev';
   var state={active:false,ready:false,fallback:false,disabled:false,segment:null,clip:null,clipIndex:-1,nextClip:null,manifest:null,segStartSec:null,actualStartSec:null,actualEndSec:null,offset:null,drift:null,error:null,forced:forced};
   state.gesture=false;state.clickSync=null;
@@ -9377,7 +9380,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         ring=document.getElementById('nmhh-ring-box'),box=document.getElementById('tv-age-rating-container');
     if(num)num.textContent=rating==='0'?'☺':rating;
     if(ring)ring.className='nmhh-ring '+(rating==='18'?'ring-red':(rating==='0'?'ring-green':'ring-yellow'));
-    /*20261221b R2: karika csak 05:00-21:03 (Budapest), kulonben le*/
+    /*20261221c R2: karika csak 05:00-21:03 (Budapest), kulonben le*/
     if(box){var _hm='';try{_hm=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Budapest',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());}catch(e){var _d=new Date();_hm=String(_d.getHours()).padStart(2,'0')+':'+String(_d.getMinutes()).padStart(2,'0');}box.classList.toggle('rating-visible',rating!=='none'&&_hm>='05:00'&&_hm<='21:03');}
   }
 
