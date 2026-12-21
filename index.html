@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="referrer" content="no-referrer-when-downgrade">
 <title>CHERRY1 MUSIC TELEVISION · Broadcast Studio</title>
-<script>/*20261217v lite-first: dontes meg CSS/parse elott, gyenge TV ne omoljon ossze*/
+<script>/*20261221a lite-first: dontes meg CSS/parse elott, gyenge TV ne omoljon ossze*/
 (function(){try{var ua=navigator.userAgent||'',c=navigator.hardwareConcurrency||0,m=navigator.deviceMemory||0;
 var lite=/Android|SmartTV|BRAVIA|AFT|MiTV|Google TV/i.test(ua)||(c&&c<=4)||(m&&m<=3)||(navigator.connection&&navigator.connection.saveData)||matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(lite){document.documentElement.className+=' c1-lite';window.__c1Lite=true;}
 document.addEventListener('DOMContentLoaded',function(){if(window.__c1Lite&&document.body){document.body.classList.add('eco-lite-mode','c1-eco');}});
 }catch(e){}})();</script>
-<style>/*20261217v: nehez effektek ki lite-ban, csak opacity/transform*/
+<style>/*20261221a: nehez effektek ki lite-ban, csak opacity/transform*/
 html.c1-lite *,html.c1-lite *::before,html.c1-lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;will-change:auto!important}
 html.c1-lite .tv-ambient-blur-canvas,html.c1-lite .c1-seasonal-decor,html.c1-lite .tv-broadcast-stinger{display:none!important}
 html.c1-lite *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.18s!important}
@@ -20,7 +20,7 @@ html.c1-lite .tv-cherry-track-card{background:rgba(8,12,24,.96)!important}
 html.c1-lite .pro-rundown-row{content-visibility:auto;contain-intrinsic-size:auto 64px}
 html.c1-lite body{background:#030407!important}
 </style>
-<style>/*20261217v minimal: nincs dekoracio/animacio/nehez reteg*/
+<style>/*20261221a minimal: nincs dekoracio/animacio/nehez reteg*/
 *,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;will-change:auto!important;animation:none!important;transition:none!important;scroll-behavior:auto!important}
 .tv-ambient-blur-canvas,.tv-broadcast-stinger,.c1-seasonal-decor,.c1-seasonal-greeting{display:none!important}
 .c1-news-ticker span,.tv-bottom-news-crawler *{animation:none!important;padding-left:0!important}
@@ -2618,7 +2618,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                     } catch(e) {}
                 });
                 c1AudioGraphReady = c1DeckNodes.size > 0;
-                /*20261217v: audio-normalize hattertick torolve*/
+                /*20261221a: audio-normalize hattertick torolve*/
             };
             if (c1AudioCtx.state === 'running') build();
             else c1AudioCtx.resume().then(build).catch(() => {});
@@ -3574,7 +3574,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
     /* 🍒 TISZTÍTOTT LOWER-THIRD ZENEKÁRTYA */
     function setCherryTrackCard(badgeText, rawTitle, timeStr = null, isFlip = false, meta = null) {
-        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217v: manifest kanonikus */
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261221a: manifest kanonikus */
         const parsed = parseArtistAndTitle(rawTitle);
         if (c1CardTag) {
             c1CardTag.textContent = badgeText;
@@ -3631,7 +3631,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     }
 
     function showCherryTrackCard() {
-        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261217v: manifest kanonikus */
+        if (window.__c1R2State && window.__c1R2State.active) return; /* 20261221a: manifest kanonikus */
         if (!cherryTrackCard || !canShowLowerThird()) return;
         endBottomNewsCrawler();
         if (tvEpgGuideBanner) tvEpgGuideBanner.classList.remove('comb-in');
@@ -3640,7 +3640,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     }
 
     function hideCherryTrackCard() {
-        if (window.__c1R2State && window.__c1R2State.active) { isTrackCardOpen = false; return; } /* 20261217v: manifest kartya marad, flag torlodik (promo indulhat) */
+        if (window.__c1R2State && window.__c1R2State.active) { isTrackCardOpen = false; return; } /* 20261221a: manifest kartya marad, flag torlodik (promo indulhat) */
         if (!cherryTrackCard) return;
         isTrackCardOpen = false;
         cherryTrackCard.classList.remove('card-active');
@@ -4453,7 +4453,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         const onIncomingPlaying = () => c1TransitionTick();
         const onIncomingError = () => c1TransitionTick();
         const G = window.CHERRY1_STALL_GUARD;
-        const guard = G && G.createTransitionGuard ? G.createTransitionGuard(Object.assign({proveSec:0.18,softResetMs:10000,deadlineMs:25000,verifySec:0.25,verifyDeadlineMs:3500},opts.earlyFade?{verifySec:5.8,verifyDeadlineMs:7000}:{})) : null;
+        const guard = G && G.createTransitionGuard ? G.createTransitionGuard(Object.assign({proveSec:0.18,softResetMs:6000,deadlineMs:14000,verifySec:0.25,verifyDeadlineMs:3500},opts.earlyFade?{verifySec:5.8,verifyDeadlineMs:7000}:{})) : null;
         if (!guard) { isVideoTransitioning = false; setTimeout(() => syncToCurrentWallClockTime(), 1000); return; }
         guard.begin(transitionSessionId, Date.now(), incomingDeck.currentTime || 0);
         c1Transition = { token: transitionSessionId, targetIdx: nextIdx, incoming: incomingDeck,
@@ -4546,7 +4546,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
     /* 📺 EPG SÁV — a kijelzett pillanattól számított pontos 30 perces ablak */
     function showUpcomingEpgGuide() {
-        /* 20261217v: promo kanonikus forrasa R2 alatt a manifest (tenyleges
+        /* 20261221a: promo kanonikus forrasa R2 alatt a manifest (tenyleges
            adasba kerulesi idopont = szegmenskezdet + output_start_sec),
            kulonben a menetrend. Tetelenkent: 'Mikor kerul adasba:' ido,
            felette eloado, kulon sorban alatta a dal pontos cime. */
@@ -5777,7 +5777,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             }
         }
         if (isTvBroadcasting && curClip) {
-            /* 20261217v: aktiv R2 mellett a progress a manifest kliphatarai
+            /* 20261221a: aktiv R2 mellett a progress a manifest kliphatarai
                szerint megy (a regi currentClipIndex elavult lehet). */
             const r2p = (window.__c1R2State && window.__c1R2State.active) ? window.__c1R2State : null;
             const elSec = r2p ? Math.max(0, r2p.clipPosSec || 0) : Math.max(0, curSec - curClip.startSec);
@@ -5902,6 +5902,24 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             const deckNow = getActiveVideoElement();
             const srcNow = getCanonicalStreamUrl(clip.filename, clip.url);
             if (deckNow && deckNow.__c1PreparedSrc === srcNow && !deckNow.error) {
+                /* 20261221a szinkron-orseg: ha a deck 9 mpig nem halad
+                   (metadata-timeout / fekete kep), nem varunk tovabb ugyanarra
+                   a forrasra: faliora-poziciorol ujrainditjuk az atmenetet.
+                   Korabban ez az ag vegtelenul visszaterhetett, igy a studio
+                   percekkel lemaradhatott a viewer mogott. */
+                const c1ProgT = deckNow.currentTime || 0;
+                if (deckNow.__c1LastProgT === undefined || Math.abs(c1ProgT - deckNow.__c1LastProgT) > 0.05) {
+                    deckNow.__c1LastProgT = c1ProgT; deckNow.__c1NoProgSince = Date.now();
+                } else if (!deckNow.__c1NoProgSince) deckNow.__c1NoProgSince = Date.now();
+                const c1StuckMs = Date.now() - (deckNow.__c1NoProgSince || Date.now());
+                if (c1StuckMs > 9000 && (deckNow.readyState < 2 || deckNow.paused || deckNow.networkState === 2)) {
+                    deckNow.__c1NoProgSince = Date.now(); deckNow.__c1LastProgT = undefined;
+                    try { delete deckNow.__c1PreparedSrc; deckNow._c1SourceState = 'error'; } catch(e) {}
+                    if (c1Transition) c1AbortTransition('sync-stuck-9s');
+                    currentClipIndex = -1;
+                    executeVideoCrossfade(foundIdx, { joinOffsetSec: offset, fromSync: true });
+                    return;
+                }
                 // Betoltes/seek kozben is ez a klip keszul: nem inditjuk ujra.
                 deckNow.__c1PendingOffset = offset;
                 deckNow.__c1PendingOffsetAt = Date.now();
@@ -7228,7 +7246,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             blockPickStats[genBlock.key][tierLabel] = (blockPickStats[genBlock.key][tierLabel] || 0) + 1;
             // Aznap ismetles csak akkor lehet, ha a teljes keszlet mar lement aznap.
             let candidates = sourcePool.filter(clip => !clip._identityKeys.some(k => usedTodayKeys.has(k)));
-            /* 20261217v: ha a blokk sajat keszlete kimerult aznap, eloszor
+            /* 20261221a: ha a blokk sajat keszlete kimerult aznap, eloszor
                mas keszletek meg aznap nem jatszott klipjei jonnek (least-
                recently-played pontozassal), ismetles csak vegso esetben. */
             if (candidates.length === 0) {
@@ -9167,7 +9185,7 @@ var g=w.querySelector('.c1-seasonal-greeting');if(!g){g=document.createElement('
 document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList.toggle('active-toggle',b.getAttribute('data-seasonal-btn')===window.c1SeasonalTheme);});};
 </script>
 <script>
-/* 20261217v CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
+/* 20261221a CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
    azonnali visszaallas a normal falioras adasra. Hirado alatt nem aktiv. */
 (function(){
   var q=new URLSearchParams(location.search);
@@ -9244,7 +9262,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
   }
   function splitTitle(t){var i=String(t||'').indexOf(' - ');return i>0?[t.slice(0,i),t.slice(i+3)]:['CHERRY1',t||''];}
   function fmtMS(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
-  /* 20261217v: konnyu adaslanac-szinkron klipvaltaskor. Korabban minden
+  /* 20261221a: konnyu adaslanac-szinkron klipvaltaskor. Korabban minden
      klipvaltas teljes rundown-ujraepitest inditott (~400 sor innerHTML +
      smooth scroll), ami gyenge TV-n akadast es hangkiesest
      okozott, pedig az R2 szegmens egybefuzott. Most csak az ON AIR/NEXT
@@ -9289,7 +9307,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       try{list.scrollTo({top:Math.max(0,target),behavior:'smooth'});}catch(e){}
     }
   }
-  /* 20261217v: progress-sav + idoallapot az aktiv sorban es a dalkartyan,
+  /* 20261221a: progress-sav + idoallapot az aktiv sorban es a dalkartyan,
      csak szazalekvaltozasnal ir DOM-ot (olcsó gyenge TV-n is). */
   function updateProgressDom(clip){
     var pct=Math.round((state.clipProgress||0)*100);
@@ -9331,7 +9349,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
        ON AIR/NEXT es idok ezeket kovetik, nem a regi menetrendet. */
     var changed = clipIdx!==state.clipIndex;
     state.clip=clip.title;state.clipIndex=clipIdx;
-    /* 20261217v: klipen beluli pozicio/progress a manifest hatarai alapjan */
+    /* 20261221a: klipen beluli pozicio/progress a manifest hatarai alapjan */
     var clipStart=clip.output_start_sec,clipEnd=(clip.card_end_sec||clip.output_end_sec);
     state.clipPosSec=Math.max(0,t-clipStart);
     state.clipDurSec=Math.max(1,clipEnd-clipStart);
@@ -9346,7 +9364,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
     else{var ar=document.getElementById('rundown-row-active');
       if(!ar||Number(ar.getAttribute('data-r2pos'))!==clipIdx)syncRundownRows(clipIdx);}
     updateProgressDom(clip);
-    /* 20261217v: egyetlen kanonikus forras: manifest kliphatar +
+    /* 20261221a: egyetlen kanonikus forras: manifest kliphatar +
        tenyleges videopozicio. A kartya csak klipvaltaskor ir DOM-ot,
        az evszam az overlay arany spanbe kerul (nem duplazodik). */
     if(changed){
@@ -9414,7 +9432,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         deck.style.opacity='0';
         var srcChanged=(deck.currentSrc!==src&&deck.src!==src);
         if(srcChanged){deck.src=src;deck.load();}
-        /* 20261217v: frissites/belepes kanonikus manifest-offsetre seekel,
+        /* 20261221a: frissites/belepes kanonikus manifest-offsetre seekel,
            play CSAK seeked/bizonyitott pozicio utan. Korabban regi media
            readyState-je miatt a seek meg a load elott tortent, a load
            nullazta, es a klip elolrol indult falioras pozicio helyett. */
@@ -9501,7 +9519,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
           try{deck.currentTime=nowOffset;}catch(e){}
         }
         updateCard(manifest,deck);
-        /* 20261217v: hangallapot-orseg. Osszefuzott szegmensben klipvaltasnal
+        /* 20261221a: hangallapot-orseg. Osszefuzott szegmensben klipvaltasnal
            nincs betoltes; ha a fo motor ducking/spot miatt lenemitotta vagy
            nullazta a decket, azonnal visszaallitjuk a master hangot
            (felhasznaloi nemitas tiszteletben tartva). */
