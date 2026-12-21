@@ -1668,16 +1668,16 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     <div style="background:var(--card-sub); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:6px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
             <span style="font-size:0.75rem; font-weight:800; color:#facc15;">🟡 KORHATÁRKARIKA POZÍCIÓ ÉS IDŐABLAK:</span>
-            <button class="btn-act active-toggle" id="btn-toggle-rating-24h" onclick="toggleRating24hMode()" style="font-size:0.68rem; padding:2px 8px;">24 ÓRÁS (Állandó)</button>
+            <button class="btn-act active-toggle" id="btn-toggle-rating-24h" onclick="toggleRating24hMode()" style="font-size:0.68rem; padding:2px 8px;">IDŐSZAKOS</button>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;" id="rating-time-window-inputs">
             <div>
                 <label style="font-size:0.62rem; color:var(--text-muted);">MEGJELENÉS KEZDETE:</label>
-                <input type="time" id="inp-rating-start-time" value="00:00" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:monospace; font-size:0.75rem;">
+                <input type="time" id="inp-rating-start-time" value="05:00" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:monospace; font-size:0.75rem;">
             </div>
             <div>
                 <label style="font-size:0.62rem; color:var(--text-muted);">MEGJELENÉS VÉGE:</label>
-                <input type="time" id="inp-rating-end-time" value="23:59" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:monospace; font-size:0.75rem;">
+                <input type="time" id="inp-rating-end-time" value="21:03" style="width:100%; background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:monospace; font-size:0.75rem;">
             </div>
         </div>
         <label style="font-size:0.65rem; color:var(--text-muted); display:flex; justify-content:space-between;">Alulról: <strong id="lbl-pos-bottom" style="color:#fff;">3.9375 cqw</strong></label>
@@ -1832,9 +1832,9 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
     let logoCornerMode = 'top-right';
     let currentAgeRating = "12";
-    let isRating24hMode = true;
-    let ratingStartTime = "00:00";
-    let ratingEndTime = "23:59";
+    let isRating24hMode = false; /*20261221b hivatalos korhatar-ablak 05:00-21:03*/
+    let ratingStartTime = "05:00";
+    let ratingEndTime = "21:03";
 
     let enableDaytimeNews = true;
     let enableMidnightNews = true; /* 20261217l: ejfeli napi osszefoglalo alapbol BE, studioban kikapcsolhato */
@@ -5961,16 +5961,10 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             ageRatingContainer.classList.remove('rating-visible');
             return;
         }
-        if (isRating24hMode) {
-            ageRatingContainer.classList.add('rating-visible');
-            return;
-        }
-
+        /*20261221b: hivatalosan 05:00-21:03 kint, utana eltunik (felho/24h beallitas sem irja felul)*/
         const now = getBudapestNow();
         const curHM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        const isInsideWindow = (ratingStartTime <= ratingEndTime)
-            ? (curHM >= ratingStartTime && curHM <= ratingEndTime)
-            : (curHM >= ratingStartTime || curHM <= ratingEndTime);
+        const isInsideWindow = (curHM >= "05:00" && curHM <= "21:03");
 
         if (isInsideWindow) ageRatingContainer.classList.add('rating-visible');
         else ageRatingContainer.classList.remove('rating-visible');
@@ -9383,7 +9377,8 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         ring=document.getElementById('nmhh-ring-box'),box=document.getElementById('tv-age-rating-container');
     if(num)num.textContent=rating==='0'?'☺':rating;
     if(ring)ring.className='nmhh-ring '+(rating==='18'?'ring-red':(rating==='0'?'ring-green':'ring-yellow'));
-    if(box)box.classList.add('rating-visible');
+    /*20261221b R2: karika csak 05:00-21:03 (Budapest), kulonben le*/
+    if(box){var _hm='';try{_hm=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Budapest',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());}catch(e){var _d=new Date();_hm=String(_d.getHours()).padStart(2,'0')+':'+String(_d.getMinutes()).padStart(2,'0');}box.classList.toggle('rating-visible',rating!=='none'&&_hm>='05:00'&&_hm<='21:03');}
   }
 
   function startR2(){
