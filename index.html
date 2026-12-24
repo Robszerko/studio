@@ -1707,7 +1707,11 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         <button class="btn-act" data-seasonal-btn="karacsony" onclick="setSeasonalTheme('karacsony')">🎄 Karácsony</button>
         <button class="btn-act" data-seasonal-btn="szilveszter" onclick="setSeasonalTheme('szilveszter')">🥂 Szilveszter</button>
         <button class="btn-act" data-seasonal-btn="valentin" onclick="setSeasonalTheme('valentin')">🌹 Valentin</button>
-        </div></div>
+        </div>
+        <span id="seasonal-expiry-note" style="font-size:0.65rem; color:var(--text-muted);">Ünnepi logó automatikus lejárattal: lejárat után magától visszaáll az eredeti logóra.</span>
+        <label style="font-size:0.65rem; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center; gap:8px;">Lejárati idő:
+        <input type="datetime-local" id="inp-seasonal-expiry" onchange="setSeasonalExpiry(this.value)" style="background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:monospace; font-size:0.75rem;"></label>
+        </div>
 
     <div style="background:var(--card-sub); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:8px;">
         <span style="font-size:0.75rem; font-weight:800; color:#fff;">🤖 AI NIGHT KÉSZLET (csak Cherry1 Éjszaka 00:00–06:00, cherry1music-ra is szinkronizál):</span>
@@ -7900,6 +7904,18 @@ function toggleCustomFullscreen() {
 }
 
 async function syncBroadcastSettingsToCloud() {
+        /*20261224logoexpiry: amig a felhobeli beallitasok nem toltodtek be
+          es Robi nem valasztott temat ebben a munkamenetben, a felhobeli
+          szezonalis temat vesszuk at - kulonben egy alap helyi allapot
+          felulirna a karacsonyi logot (ez volt a hiba).*/
+        if (!c1StartupSettingsKnown && !window.__c1SeasonalUserSet) {
+            try {
+                const cloudSt = await safeFetchJson(`${WORKER_URL}/api/radio/settings?_t=${Date.now()}`, { timeoutMs: 4000 });
+                if (cloudSt && cloudSt.seasonal_theme !== undefined && window.applySeasonalTheme) {
+                    window.applySeasonalTheme(cloudSt.seasonal_theme, cloudSt.seasonal_theme_expires_at || '');
+                }
+            } catch(e){}
+        }
         // Mentés előtt azonnal beolvassuk a beállítóablak mezőinek aktuális értékeit:
         newsStartTime = document.getElementById('inp-news-start-time')?.value || newsStartTime || "06:00";
         newsEndTime = document.getElementById('inp-news-end-time')?.value || newsEndTime || "23:00";
@@ -7934,7 +7950,8 @@ async function syncBroadcastSettingsToCloud() {
             show_crawler: osdVisibility.crawler,
             show_clock: osdVisibility.clock,
             schedule_rev: window.c1ScheduleRev || (function(){try{return localStorage.getItem('c1-schedule-rev')||'';}catch(e){return '';}})(),
-            seasonal_theme: window.c1SeasonalTheme || (function(){try{return localStorage.getItem('c1-seasonal-theme')||'alap';}catch(e){return 'alap';}})(),
+            seasonal_theme: (window.C1SeasonalExpiry ? window.C1SeasonalExpiry.effective(window.c1SeasonalTheme || (function(){try{return localStorage.getItem('c1-seasonal-theme')||'alap';}catch(e){return 'alap';}})(), window.c1SeasonalThemeExpiresAt || (function(){try{return localStorage.getItem('c1-seasonal-theme-expires')||'';}catch(e){return '';}})()).theme : (window.c1SeasonalTheme || 'alap')),
+            seasonal_theme_expires_at: (window.C1SeasonalExpiry ? window.C1SeasonalExpiry.effective(window.c1SeasonalTheme || 'alap', window.c1SeasonalThemeExpiresAt || '').expiresAt : (window.c1SeasonalThemeExpiresAt || '')),
             news_bg_url: customNewsBgVideoUrl,
             midnight_bg_url: customMidnightBgVideoUrl,
             updatedAt: new Date().toISOString()
@@ -8066,6 +8083,16 @@ function applyLoadedBroadcastSettingsInner(data) {
         if (data['show_' + k] !== undefined) osdVisibility[k] = Boolean(data['show_' + k]);
     });
     if (data.logo_corner) setLogoCorner(data.logo_corner, false);
+    /*20261224logoexpiry: a felhobeli szezonalis logo eddig nem alkalmazodott
+      studio-betolteskor, ezert nem jegyezte meg. Lejart tema alap lesz,
+      hianyzo lejarat automatikusan potlodik es visszaírodik a felhobe.*/
+    if (data.seasonal_theme !== undefined && window.applySeasonalTheme) {
+        window.applySeasonalTheme(data.seasonal_theme, data.seasonal_theme_expires_at || '');
+        if ((data.seasonal_theme !== window.c1SeasonalTheme) ||
+            ((data.seasonal_theme_expires_at || '') !== (window.c1SeasonalThemeExpiresAt || ''))) {
+            setTimeout(() => { try { syncBroadcastSettingsToCloud(); } catch(e){} }, 600);
+        }
+    }
     updatePositionsUI();
     applyOsdVisibility();
     evaluateAgeRatingVisibility();
@@ -9150,7 +9177,7 @@ var CHERRY1_STALL_GUARD={
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
 <script src="playback-engine-v2.js?v=20261218h"></script>
-<script async src="overlay.js?v=20261224ejjel06"></script>
+<script async src="overlay.js?v=20261224logoexpiry"></script>
 
 
 <style>
@@ -9209,12 +9236,57 @@ mikulas:{greet:'Boldog Mikulást!',decor:'<div style="position:absolute;top:-18%
 karacsony:{greet:'Boldog Karácsonyt!',decor:'<div style="position:absolute;right:-58%;bottom:0;width:62%;text-align:center;line-height:.72"><div style="color:#facc15;font-size:1.6cqw">★</div><div style="color:#16a34a;font-size:3.6cqw">▲</div><div style="color:#15803d;font-size:4.8cqw;margin-top:-1.6cqw">▲</div><div style="color:#166534;font-size:6cqw;margin-top:-2cqw">▲</div><span style="position:absolute;left:30%;top:34%;color:#ff2e63">●</span><span style="position:absolute;left:56%;top:54%;color:#facc15">●</span><span style="position:absolute;left:18%;top:70%;color:#38bdf8">●</span></div><div style="position:absolute;top:0;left:-42%;color:#fff;font-size:1.5cqw">❄ ❄</div>'},
 szilveszter:{greet:'B.Ú.É.K.!',decor:'<div style="position:absolute;right:-56%;bottom:2%;font-size:4.2cqw;transform:rotate(10deg)">🥂</div><div style="position:absolute;left:-50%;bottom:6%;font-size:3.2cqw;transform:rotate(-12deg)">🍾</div><div style="position:absolute;top:-14%;left:-34%;color:#facc15;font-size:2.2cqw">✦</div><span style="position:absolute;top:22%;left:4%;width:.55cqw;height:1cqw;background:#ff2e63;transform:rotate(24deg)"></span><span style="position:absolute;top:8%;right:16%;width:.55cqw;height:1cqw;background:#facc15;transform:rotate(-30deg)"></span><span style="position:absolute;bottom:30%;left:-8%;width:.55cqw;height:1cqw;background:#38bdf8;transform:rotate(48deg)"></span>'},
 valentin:{greet:'Boldog Valentin-napot!',decor:'<div style="position:absolute;right:-54%;bottom:0;font-size:4cqw">🌹</div><div style="position:absolute;left:-52%;bottom:4%;font-size:3cqw">🍫</div><div style="position:absolute;top:-4%;right:-30%;color:#ff2e63;font-size:3.4cqw">♥</div><div style="position:absolute;top:28%;left:-36%;color:#ff8fa5;font-size:2.1cqw">♥</div>'}};
-window.applySeasonalTheme=function(name){var t=window.C1_SEASONAL[name]||window.C1_SEASONAL.alap;window.c1SeasonalTheme=name in window.C1_SEASONAL?name:'alap';
-document.body.classList.remove('c1-theme-mikulas','c1-theme-karacsony','c1-theme-szilveszter','c1-theme-valentin');
-if(window.c1SeasonalTheme!=='alap')document.body.classList.add('c1-theme-'+window.c1SeasonalTheme);
-document.querySelectorAll('.tv-watermark-anchor').forEach(function(w){w.style.position=w.style.position||'absolute';var d=w.querySelector('.c1-seasonal-decor');if(!d){d=document.createElement('div');d.className='c1-seasonal-decor';w.appendChild(d);}d.innerHTML=t.decor;
-var g=w.querySelector('.c1-seasonal-greeting');if(!g){g=document.createElement('div');g.className='c1-seasonal-greeting';w.appendChild(g);}g.textContent=t.greet;});
-document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList.toggle('active-toggle',b.getAttribute('data-seasonal-btn')===window.c1SeasonalTheme);});};
+/*20261224logoexpiry: unnepi logo lejarattal, studio+viewer/APK szinkron*/
+window.C1SeasonalExpiry=(function(){
+ function bpParts(d){var p={};new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(d).forEach(function(x){p[x.type]=x.value;});return{year:+p.year,month:+p.month,day:+p.day,hour:+p.hour,minute:+p.minute,second:+p.second};}
+ function bpWall(y,m,d,h,mi){var guess=Date.UTC(y,m-1,d,h||0,mi||0,0);for(var i=0;i<3;i++){var p=bpParts(new Date(guess));var seen=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);var want=Date.UTC(y,m-1,d,h||0,mi||0,0);if(seen===want)break;guess+=want-seen;}return new Date(guess);}
+ function easter(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return{month:mo,day:da};}
+ function endFor(theme,year){
+  if(theme==='mikulas')return bpWall(year,12,7,0,0);
+  if(theme==='karacsony')return bpWall(year,12,27,6,0);
+  if(theme==='szilveszter')return bpWall(year+1,1,2,0,0);
+  if(theme==='valentin')return bpWall(year,2,15,0,0);
+  if(theme==='halloween')return bpWall(year,11,1,0,0);
+  if(theme==='husvet'){var e=easter(year);var mon=new Date(Date.UTC(year,e.month-1,e.day+1));return bpWall(mon.getUTCFullYear(),mon.getUTCMonth()+1,mon.getUTCDate()+1,0,0);}
+  return null;}
+ function expiryFor(theme,now){
+  now=now||new Date();if(!theme||theme==='alap')return '';
+  var y=bpParts(now).year,cands=[endFor(theme,y-1),endFor(theme,y),endFor(theme,y+1)].filter(Boolean).filter(function(d){return d>now;}).sort(function(a,b){return a-b;});
+  var end=cands[0];
+  if(!end||end-now>75*864e5){var p=bpParts(now);var nx=new Date(Date.UTC(p.year,p.month-1,p.day+1));end=bpWall(nx.getUTCFullYear(),nx.getUTCMonth()+1,nx.getUTCDate(),0,0);}
+  return end.toISOString();}
+ function effective(theme,expiresAt,now){
+  now=now||new Date();
+  if(!theme||theme==='alap'||!(theme in (window.C1_SEASONAL||{}))&&theme!=='husvet'&&theme!=='halloween')return{theme:'alap',expiresAt:''};
+  var exp=expiresAt||expiryFor(theme,now);
+  if(!exp||new Date(exp)<=now)return{theme:'alap',expiresAt:''};
+  return{theme:theme,expiresAt:new Date(exp).toISOString()};}
+ return{expiryFor:expiryFor,effective:effective,bpWall:bpWall,bpParts:bpParts};
+})();
+window.c1SeasonalThemeExpiresAt=window.c1SeasonalThemeExpiresAt||'';
+window.applySeasonalTheme=function(name,expiresAt){
+ var eff=window.C1SeasonalExpiry.effective(name,expiresAt);
+ name=eff.theme;window.c1SeasonalThemeExpiresAt=eff.expiresAt;
+ var t=window.C1_SEASONAL[name]||window.C1_SEASONAL.alap;window.c1SeasonalTheme=name;
+ document.body.classList.remove('c1-theme-mikulas','c1-theme-karacsony','c1-theme-szilveszter','c1-theme-valentin','c1-theme-husvet','c1-theme-halloween');
+ if(name!=='alap')document.body.classList.add('c1-theme-'+name);
+ document.querySelectorAll('.tv-watermark-anchor').forEach(function(w){w.style.position=w.style.position||'absolute';var d=w.querySelector('.c1-seasonal-decor');if(!d){d=document.createElement('div');d.className='c1-seasonal-decor';w.appendChild(d);}d.innerHTML=t.decor||'';
+ var g=w.querySelector('.c1-seasonal-greeting');if(!g){g=document.createElement('div');g.className='c1-seasonal-greeting';w.appendChild(g);}g.textContent=t.greet||'';});
+ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList.toggle('active-toggle',b.getAttribute('data-seasonal-btn')===name);});
+ try{localStorage.setItem('c1-seasonal-theme',name);if(eff.expiresAt)localStorage.setItem('c1-seasonal-theme-expires',eff.expiresAt);else localStorage.removeItem('c1-seasonal-theme-expires');}catch(e){}
+ var note=document.getElementById('seasonal-expiry-note'),inp=document.getElementById('inp-seasonal-expiry');
+ if(note){note.textContent=name==='alap'?'Alap logó aktív. Ünnepi logó választásakor automatikus lejáratot kap, utána magától visszaáll az eredeti logóra.':('⏳ Lejárat: '+new Intl.DateTimeFormat('hu-HU',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(eff.expiresAt))+' — utána automatikusan az eredeti (alap) logó tér vissza.');}
+ if(inp&&eff.expiresAt){var p=window.C1SeasonalExpiry.bpParts(new Date(eff.expiresAt));var pad=function(n){return String(n).padStart(2,'0');};inp.value=p.year+'-'+pad(p.month)+'-'+pad(p.day)+'T'+pad(p.hour)+':'+pad(p.minute);}
+ clearTimeout(window.__c1SeasonalExpiryTimer);
+ if(name!=='alap'&&eff.expiresAt){var ms=new Date(eff.expiresAt)-Date.now();window.__c1SeasonalExpiryTimer=setTimeout(function(){window.applySeasonalTheme('alap','');if(document.getElementById('btn-tv-toggle')&&typeof window.syncBroadcastSettingsToCloud==='function')window.syncBroadcastSettingsToCloud();},Math.max(250,Math.min(ms,2147483000)));}
+};
+window.setSeasonalExpiry=function(value){
+ if(!window.c1SeasonalTheme||window.c1SeasonalTheme==='alap'||!value)return;
+ var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);if(!m)return;
+ var exp=window.C1SeasonalExpiry.bpWall(+m[1],+m[2],+m[3],+m[4],+m[5]).toISOString();
+ window.__c1SeasonalUserSet=true;window.applySeasonalTheme(window.c1SeasonalTheme,exp);
+ if(typeof window.syncBroadcastSettingsToCloud==='function')window.syncBroadcastSettingsToCloud();
+};
 </script>
 <script>
 /* 20261221a CHERRY1 R2 szegmensek: csak kész manifest esetén aktiv, hiba/stall eseten
