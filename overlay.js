@@ -1000,7 +1000,7 @@ function tick(){
   var now=budapestNow(),h=now.getHours(),m=now.getMinutes(),s=now.getSeconds();
   var cur=blockAtHour(h),busy=busyOverlay();
   /*20261224xmas: dec24-26 18-24 Cherry1 Karacsony, dec27-tol regi rend*/
-  var xmasEve=(now.getFullYear()===2026&&now.getMonth()===11&&now.getDate()>=24&&now.getDate()<=26&&h>=18);
+  var xmasEve=(now.getFullYear()===2026&&now.getMonth()===11&&((now.getDate()>=24&&now.getDate()<=26&&h>=18)||(now.getDate()===27&&h<6))); /*dec27 06:00-ig surites, utana regi rend*/
   if(xmasEve)cur={start:18,end:24,key:"karacsony",name:"Cherry1 Karácsony",icon:"🎄",color:"#22c55e",decor:"🎄",index:7};
   /* Vizjel: csak blokkvaltaskor / hirblokk allapotvaltaskor rajzol */
   updateBlockDecor(cur);
