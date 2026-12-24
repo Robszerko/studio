@@ -5825,8 +5825,8 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
     /* 🎬 GLOBÁLIS ADÁSSZINKRONIZÁLÁS */
     async function syncToCurrentWallClockTime() {
-        if (window.__c1R2State && window.__c1R2State.active) {
-            c1Diag.record('schedule.sync.skipped', { reason: 'r2-active' });
+        if (window.__c1R2State && (window.__c1R2State.active || window.__c1R2State.pending)) {
+            c1Diag.record('schedule.sync.skipped', { reason: 'r2-active-or-pending' }); /*20261224h*/
             return;
         } /* 20261217r: R2 faliora-offset kanonikus */
         if (isTvBroadcasting && c1EnsureNewsSync('sync')) {
@@ -9236,7 +9236,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
   }
   function fallback(reason){
     if(state.fallback)return;
-    state.fallback=true;state.disabled=true;state.active=false;state.ready=false;
+    state.pending=false;state.fallback=true;state.disabled=true;state.active=false;state.ready=false;
     state.error=String(reason||'r2-error');
     try{sessionStorage.setItem('c1-r2-fallback-'+state.segment,state.error);}catch(e){}
     /* Visszaállás újratöltés nélkül: ne legyen 12 mp-es várakozás + teljes oldal-újraindítás. */
@@ -9458,16 +9458,17 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
   function startR2(){
   if(state.disabled||state.active||state.fallback)return;
   var seg=segmentFor(new Date());
-  if(!seg){state.error='news-window';setTimeout(startR2,Math.max(250,newsEndDelayMs()));return;}
+  if(!seg){state.pending=false;state.error='news-window';setTimeout(startR2,Math.max(250,newsEndDelayMs()));return;}
   state.segment=seg.key;
-  try{if(sessionStorage.getItem('c1-r2-fallback-'+seg.key)){state.disabled=true;state.error='fallback-session';return;}}catch(e){}
+  try{if(sessionStorage.getItem('c1-r2-fallback-'+seg.key)){state.pending=false;state.disabled=true;state.error='fallback-session';return;}}catch(e){}
+  state.pending=true; /*20261224h: dontesig a regi motor nem indit masik klipet*/
 
   var manifestCtl=(typeof AbortController!=='undefined')?new AbortController():null;
   var manifestTimer=manifestCtl?setTimeout(function(){try{manifestCtl.abort();}catch(e){}},4500):null;
   fetch(BASE+'/manifest/'+seg.key+'.manifest.json',{cache:'no-store',signal:manifestCtl?manifestCtl.signal:undefined})
     .then(function(r){if(manifestTimer)clearTimeout(manifestTimer);if(!r.ok)throw new Error('manifest '+r.status);return r.json();})
     .then(function(manifest){
-      if(legacyAlreadyPlaying()){state.disabled=true;state.error='legacy-already-playing';return;}
+      if(legacyAlreadyPlaying()){state.pending=false;state.disabled=true;state.error='legacy-already-playing';return;}
       var deck=document.getElementById('tv-video-deck-a');
       if(!deck)throw new Error('deck missing');
       var duration=Number(manifest.segment&&manifest.segment.duration_sec)||0;
@@ -9475,7 +9476,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       var startEpoch=epochFor(seg.date,seg.startHour,seg.startMin);
       var offset=(Date.now()-startEpoch)/1000;
       if(offset<0||offset>=duration)throw new Error('outside segment');
-      state.active=true;state.offset=offset;state.startEpoch=startEpoch;state.manifest=manifest;state.segStartSec=seg.startHour*3600+seg.startMin*60;
+      state.pending=false;state.active=true;state.offset=offset;state.startEpoch=startEpoch;state.manifest=manifest;state.segStartSec=seg.startHour*3600+seg.startMin*60;
       var src=BASE+'/blocks/'+seg.key+'.mp4';
       var lastProgress=Date.now(),lastTime=offset;
       /* 20261224d: szegmensvaltas crossfade-del, reload nelkul.
@@ -9795,7 +9796,9 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       state.error=String(e&&e.message||e);
       /* Hiányzó/lassú manifestnél a normál faliórás lejátszó marad az egyetlen aktív motor.
          Nem próbáljuk 30 mp múlva menet közben átvenni az adást. */
-      if(!state.active){state.disabled=true;if(forced)state.error='r2-unavailable:'+state.error;return;}
+      state.pending=false;
+      if(!state.active){state.disabled=true;if(forced)state.error='r2-unavailable:'+state.error;
+        try{if(typeof syncToCurrentWallClockTime==='function')syncToCurrentWallClockTime();}catch(_){} return;} /*20261224h R2 hianya eseten most indul a regi motor*/
       fallback(e);
     });
   }
