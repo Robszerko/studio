@@ -9513,7 +9513,21 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         if(deck.currentSrc!==src&&deck.src!==src){apply();return;}
         state.drift=(deck.currentTime||0)-nowOffset;
         deck.playbackRate=1; /* nincs pitch-pull driftkorrekcio */
-        if(Math.abs(state.drift)>1.2&&!deck.seeking&&deck.readyState>=2){
+        /* 20261224b: csillapitott faliora-korrekcio. Korabban >1.2 mp
+           driftre azonnali seek ment masodpercenkent, megerosites es
+           szunet nelkul; gyenge eszkozon a seek ujabb lemaradast okozott,
+           igy a klip random ugralt. Most kis elterest elfogadunk, seek
+           csak tartos (>3 mp, 3 minta) vagy nagy (>8 mp) driftre, csak
+           bizonyitottan halado lejatszasnal, legfeljebb 30 mp-enkent.
+           Belepes/kattintas tovabbra is azonnal pontos. */
+        var adrift=Math.abs(state.drift);
+        if(adrift>3)state.driftSamples=(state.driftSamples||0)+1;
+        else state.driftSamples=0;
+        var progressing=state.ready&&!deck.paused&&Date.now()-lastProgress<2500;
+        if(progressing&&!deck.seeking&&deck.readyState>=3&&
+           Date.now()-(state.lastDriftSeekAt||0)>30000&&
+           (adrift>8||(adrift>3&&state.driftSamples>=3))){
+          state.lastDriftSeekAt=Date.now();state.driftSamples=0;
           try{deck.currentTime=nowOffset;}catch(e){}
         }
         updateCard(manifest,deck);
