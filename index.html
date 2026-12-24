@@ -1175,7 +1175,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
         <div class="c1-hold-layer" aria-hidden="true"></div>
         <video id="tv-video-deck-a" class="tv-video-deck active aspect-mode-contain" playsinline preload="auto"></video>
-        <video id="tv-video-deck-b" class="tv-video-deck aspect-mode-contain" playsinline preload="auto"></video>
+        <video id="tv-video-deck-b" class="tv-video-deck aspect-mode-contain" playsinline preload="none"></video>
 
         <video id="tv-news-bg-video" class="tv-news-bg-video" playsinline loop preload="none"></video>
 
@@ -9413,12 +9413,17 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       }
       state.cardPhase=phase;
     }
-    var rating=String(clip.rating||'12'),num=document.getElementById('nmhh-number-text'),
-        ring=document.getElementById('nmhh-ring-box'),box=document.getElementById('tv-age-rating-container');
-    if(num)num.textContent=rating==='0'?'☺':rating;
-    if(ring)ring.className='nmhh-ring '+(rating==='18'?'ring-red':(rating==='0'?'ring-green':'ring-yellow'));
-    /*20261221c R2: karika csak 05:00-21:03 (Budapest), kulonben le*/
-    if(box){var _hm='';try{_hm=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Budapest',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());}catch(e){var _d=new Date();_hm=String(_d.getHours()).padStart(2,'0')+':'+String(_d.getMinutes()).padStart(2,'0');}box.classList.toggle('rating-visible',rating!=='none'&&_hm>='05:00'&&_hm<='21:03');}
+    /*20261224e: karika DOM csak valtozaskor, formatter cache-elve*/
+    var rating=String(clip.rating||'12');
+    var _minKey=Math.floor(Date.now()/60000);
+    if(state.cardRating!==rating||state.cardRatingMin!==_minKey){
+      state.cardRating=rating;state.cardRatingMin=_minKey;
+      var num=document.getElementById('nmhh-number-text'),
+          ring=document.getElementById('nmhh-ring-box'),box=document.getElementById('tv-age-rating-container');
+      if(num)num.textContent=rating==='0'?'☺':rating;
+      if(ring)ring.className='nmhh-ring '+(rating==='18'?'ring-red':(rating==='0'?'ring-green':'ring-yellow'));
+      if(box){var _hm='';try{if(!state.bpFmt)state.bpFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Budapest',hour:'2-digit',minute:'2-digit',hour12:false});_hm=state.bpFmt.format(new Date());}catch(e){var _d=new Date();_hm=String(_d.getHours()).padStart(2,'0')+':'+String(_d.getMinutes()).padStart(2,'0');}box.classList.toggle('rating-visible',rating!=='none'&&_hm>='05:00'&&_hm<='21:03');}
+    }
   }
 
   function startR2(){
@@ -9602,7 +9607,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         el.addEventListener('timeupdate',function(){
           if(el!==deck)return;
           if(Math.abs((deck.currentTime||0)-lastTime)>0.05){lastTime=deck.currentTime;lastProgress=Date.now();}
-          updateCard(manifest,deck);
+          /*20261224e: kartya csak az 1mp-es intervalbol, nem timeupdate-re*/
         });
         el.addEventListener('click',function(){
           if(el!==deck)return;
