@@ -905,7 +905,7 @@ var spotEl=null,spotUntil=0,lastSpotKey="",spotDucked=null;
 var SPOT_GENRE={ejszaka:"Éjszakai válogatás",reggel:"Reggeli információ és zene",
  "80as":"A nyolcvanas évek slágerei","90es":"A kilencvenes évek slágerei",
  mix:"Saját válogatás",delutan:"Délutáni saját válogatás",
- turkish:"Török romantikus dalok",hungary:"Csak magyar zene","2000utan":"Pörgős dance slágerek 2000-től máig",rock:"Csak rock"};
+ turkish:"Török romantikus dalok",hungary:"Csak magyar zene",karacsony:"Csak karácsonyi dalok" /*20261224xmas*/,"2000utan":"Pörgős dance slágerek 2000-től máig",rock:"Csak rock"};
 var SPOT_MOTIF={
  ejszaka:{type:"sine",notes:[220,261.63,329.63,261.63],step:.55,gain:.032},
  reggel:{type:"sine",notes:[523.25,659.25,783.99,1046.5],step:.32,gain:.032},
@@ -916,7 +916,8 @@ var SPOT_MOTIF={
  turkish:{type:"triangle",notes:[293.66,311.13,370,440,370,311.13,293.66],step:.34,gain:.032},
  hungary:{type:"triangle",notes:[440,523.25,587.33,659.25,587.33],step:.34,gain:.032},
  "2000utan":{type:"triangle",notes:[523.25,659.25,783.99,1046.5,783.99,659.25],step:.2,gain:.032},
- rock:{type:"triangle",notes:[110,110,164.81,110,196,220],step:.26,gain:.032}};
+ rock:{type:"triangle",notes:[110,110,164.81,110,196,220],step:.26,gain:.032},
+ karacsony:{type:"triangle",notes:[659.25,783.99,987.77,783.99,659.25],step:.34,gain:.032}}; /*20261224xmas*/
 function ensureSpot(){
   var host=osdHost();if(!host)return false;
   if(!spotEl||!spotEl.isConnected){
@@ -998,6 +999,9 @@ function tick(){
   if(!ensureEls())return;
   var now=budapestNow(),h=now.getHours(),m=now.getMinutes(),s=now.getSeconds();
   var cur=blockAtHour(h),busy=busyOverlay();
+  /*20261224xmas: dec24-26 18-24 Cherry1 Karacsony, dec27-tol regi rend*/
+  var xmasEve=(now.getFullYear()===2026&&now.getMonth()===11&&now.getDate()>=24&&now.getDate()<=26&&h>=18);
+  if(xmasEve)cur={start:18,end:24,key:"karacsony",name:"Cherry1 Karácsony",icon:"🎄",color:"#22c55e",decor:"🎄",index:7};
   /* Vizjel: csak blokkvaltaskor / hirblokk allapotvaltaskor rajzol */
   updateBlockDecor(cur);
   var mismatch=Boolean(window.__c1CurrentClip&&window.__c1CurrentClip.genreMismatch);
@@ -1017,10 +1021,10 @@ function tick(){
   var nowSecF=h*3600+m*60+s+now.getMilliseconds()/1000;
   var toBoundary=cur.end*3600-nowSecF;
   var boundaryPromo=toBoundary>0&&toBoundary<=15&&!busy;
-  var inWindow=(s<12&&m===20);
+  var inWindow=(s<12&&m===20&&!xmasEve); /*20261224xmas*/
   var show=(boundaryPromo||inWindow)&&!busy&&(boundaryPromo||!cardOrBannerBusy());
   if(show){
-    var nxt=nextBlocks(h,3),first=nxt[0];
+    var nxt=xmasEve?[{start:0,end:6,key:"ejszaka",name:"Cherry1 Éjszaka",icon:"🌙",color:"#38bdf8"}]:nextBlocks(h,3),first=nxt[0]; /*20261224xmas*/
     var key=(boundaryPromo?"big|":"small|")+h+"|"+first.key+"|"+first.start;
     if(key!==lastPromoKey){
       lastPromoKey=key;
@@ -1183,6 +1187,7 @@ var C1_STALL_BLOCK_RANGES=[
   [28800,32400,"80as","80-asok 8-kor"],[32400,36000,"90es","90-esek 9-kor"],
   [36000,43200,"mix","Cherry1 Mix"],[43200,61200,"delutan","Cherry1 Délután"],
   [61200,64800,"turkish","Turkish Cherry"],
+  [64800,86400,"karacsony","Cherry1 Karácsony"], /*20261224xmas*/
   [64800,72000,"hungary","Cherry1 Hungary"],[72000,75600,"80as","80-asok 8-kor"],
   [75600,79200,"90es","90-esek 9-kor"],[79200,82800,"2000utan","2000 után"],
   [82800,86400,"rock","RockCseresznye"]];
