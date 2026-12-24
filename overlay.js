@@ -1031,8 +1031,8 @@ function tick(){
   var now=budapestNow(),h=now.getHours(),m=now.getMinutes(),s=now.getSeconds();
   var cur=blockAtHour(h),busy=busyOverlay();
   /*20261224xmas: dec24-26 18-24 Cherry1 Karacsony, dec27-tol regi rend*/
-  var xmasEve=(now.getFullYear()===2026&&now.getMonth()===11&&((now.getDate()>=24&&now.getDate()<=26&&h>=18)||(now.getDate()===27&&h<6))); /*dec27 06:00-ig surites, utana regi rend*/
-  if(xmasEve)cur={start:18,end:24,key:"karacsony",name:"Cherry1 Karácsony",icon:"🎄",color:"#22c55e",decor:"🎄",index:7};
+  var xmasEve=(now.getFullYear()===2026&&now.getMonth()===11&&((now.getDate()>=24&&now.getDate()<=26&&h>=18)||(now.getDate()>=25&&now.getDate()<=27&&h<6))); /*20261224ejjel06: 18:00-06:00 Cherry1 Karacsony*/
+  if(xmasEve)cur={start:18,end:(h>=18?30:6),key:"karacsony",name:"Cherry1 Karácsony",icon:"🎄",color:"#22c55e",decor:"🎄",index:7};
   /* Vizjel: csak blokkvaltaskor / hirblokk allapotvaltaskor rajzol */
   updateBlockDecor(cur);
   var mismatch=Boolean(window.__c1CurrentClip&&window.__c1CurrentClip.genreMismatch);
@@ -1067,7 +1067,7 @@ function tick(){
   var inWindow=(s<12&&m===20&&!xmasEve); /*20261224xmas*/
   var show=!filmCap&&(boundaryPromo||inWindow)&&!busy&&(boundaryPromo||!cardOrBannerBusy()); /*20261224film*/
   if(show){
-    var nxt=xmasEve?[{start:0,end:6,key:"ejszaka",name:"Cherry1 Éjszaka",icon:"🌙",color:"#38bdf8"}]:nextBlocks(h,3),first=nxt[0]; /*20261224xmas*/
+    var nxt=xmasEve?[{start:6,end:18,key:"karacsony",name:(now.getDate()===27?"Cherry1 Reggel":"Cherry1 Karácsonyi filmek"),icon:(now.getDate()===27?"🌅":"🎬"),color:"#22c55e"}]:nextBlocks(h,3),first=nxt[0]; /*20261224ejjel06*/
     var key=(boundaryPromo?"big|":"small|")+h+"|"+first.key+"|"+first.start;
     if(key!==lastPromoKey){
       lastPromoKey=key;
