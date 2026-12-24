@@ -801,12 +801,14 @@ html body .tv-screen-wrapper .stinger-logo{width:9.3cqw!important;min-width:72px
  padding:0;border:none;background:transparent;box-shadow:none;
  color:#fff;font:800 clamp(.5rem,.68cqw,.75rem)/1.2 'Outfit',sans-serif;letter-spacing:1px;
  text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:.8;
- text-shadow:0 1px 4px rgba(0,0,0,.7),0 0 10px rgba(0,0,0,.45);
+ text-shadow:none; /*20261224f: 4:3 szelen arnyek volt*/
  transition:opacity .35s linear;contain:layout paint}
 .c1-block-watermark .c1-bw-icon{font-size:1em;line-height:1;opacity:.9}
 body.c1-offair .c1-block-watermark,body.c1-hide-logo .c1-block-watermark,
 body.c1-offair .c1-program-promo{display:none!important}
 body.c1-eco .c1-block-watermark,body.c1-eco .c1-program-promo{box-shadow:none!important}
+/*20261224f: korhatarkarika arnyek/filter nelkul, helye-formaja valtozatlan*/
+.tv-age-rating-container,.nmhh-ring,.nmhh-number{text-shadow:none!important;box-shadow:none!important;filter:none!important}
 /* Musorajanlo kartya: bal also, a dalkartya fole emelve, korhatarkarikatol tavol */
 .c1-program-promo{position:absolute;left:2.8cqw;bottom:13cqw;z-index:57;max-width:36cqw;
  padding:.75cqw 1.05cqw .85cqw;border-radius:1cqw;background:rgba(10,8,24,.88);
@@ -1566,20 +1568,14 @@ function c1PlayDeck(deck,opts){
   opts=opts||{};
   var isCurrent=typeof opts.isCurrent==="function"?opts.isCurrent:function(){return true;};
   var onError=typeof opts.onError==="function"?opts.onError:function(){};
-  var onStale=typeof opts.onStale==="function"?opts.onStale:function(){};
   var settled=false;
-  function stale(phase,err){
-    if(settled)return;
-    settled=true;
-    try{onStale({phase:phase,name:String(err&&err.name||""),message:String(err&&err.message||err||"").slice(0,160)});}catch(e){}
-  }
   function fail(err,retried){
     if(settled)return;
     var name=err&&err.name?err.name:"";
-    /* Egy korabbi play() Promise-je ugyanahhoz a videoelemhez tartozik.
-       Ha kozben ujabb lejatszasi kerelmet inditottunk, a regi Promise
-       SOHA nem hivhat pause()-t: az az uj klipet is leallitana. */
-    if(!isCurrent()){stale("rejected",err);return;}
+    if(!isCurrent()){
+      try{deck.pause();}catch(e){}
+      settled=true;return;
+    }
     if(name==="NotAllowedError"&&!retried){
       try{deck.muted=true;deck.volume=0;deck.__c1AutoplayMuted=true;}catch(e){}
       attempt(true);return;
@@ -1595,8 +1591,7 @@ function c1PlayDeck(deck,opts){
     try{req=deck.play();}catch(e){fail(e,retried);return;}
     if(req&&typeof req.then==="function"){
       req.then(function(){
-        if(settled)return;
-        if(!isCurrent()){stale("resolved");return;}
+        if(!isCurrent()){try{deck.pause();}catch(e){}}
         settled=true;
         if(!deck.muted)deck.__c1AutoplayMuted=false;
         if(typeof opts.onPlaying==="function")opts.onPlaying();
@@ -1669,7 +1664,7 @@ var CHERRY1_STALL_GUARD={
   identityOf:c1StallIdentity,
   blockOf:c1StallBlockOf,
   fmtHMS:c1StallFmtHMS,
-  version:"20261218m"
+  version:"20261217l"
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
