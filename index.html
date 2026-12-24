@@ -3574,8 +3574,21 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     }
 
     /* 🍒 TISZTÍTOTT LOWER-THIRD ZENEKÁRTYA */
+    /*20261224filmkartya: film alatt nincs dalkartya (Robi, jovoben is).
+      Altalanos felismeres, nem datumhoz kotott. A filmek kozotti
+      klipszunet dalai nem filmek, azok kartyaja megmarad.*/
+    window.c1IsFilmItem = function (x) {
+        if (!x) return false;
+        if (typeof x === 'string')
+            return /^(karácsonyi\s+)?film\s*[-–—:]/i.test(x.trim());
+        return x.isFilm === true || x.is_film === true ||
+            Boolean(x.filmTitle) || Boolean(x.film_title) ||
+            String(x.genre || '').toLowerCase() === 'film' ||
+            window.c1IsFilmItem(x.title || '');
+    };
     function setCherryTrackCard(badgeText, rawTitle, timeStr = null, isFlip = false, meta = null) {
         if (window.__c1R2State && window.__c1R2State.active) return; /* 20261221a: manifest kanonikus */
+        if (window.c1IsFilmItem(rawTitle)) { isTrackCardOpen = false; if (cherryTrackCard) cherryTrackCard.classList.remove('card-active'); return; } /*20261224filmkartya*/
         const parsed = parseArtistAndTitle(rawTitle);
         if (c1CardTag) {
             c1CardTag.textContent = badgeText;
@@ -3633,6 +3646,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
 
     function showCherryTrackCard() {
         if (window.__c1R2State && window.__c1R2State.active) return; /* 20261221a: manifest kanonikus */
+        try { var _sched = weekSchedules[getSelectedDateKey(0)] || []; if (window.c1IsFilmItem(_sched[currentClipIndex])) { isTrackCardOpen = false; if (cherryTrackCard) cherryTrackCard.classList.remove('card-active'); return; } } catch (e) {} /*20261224filmkartya*/
         if (!cherryTrackCard || !canShowLowerThird()) return;
         endBottomNewsCrawler();
         if (tvEpgGuideBanner) tvEpgGuideBanner.classList.remove('comb-in');
@@ -4132,6 +4146,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     /* 🎴 TELJES OUTRO SZEKVENCIA */
     function startOutroTrackSequence(schedule, curClip, sessionId) {
         if (sessionId !== playbackSessionId) return;
+        if (window.c1IsFilmItem(curClip)) { outroStep = 4; hideCherryTrackCard(); return; } /*20261224filmkartya*/
         outroStep = 1;
         const nextClip = schedule[(currentClipIndex + 1) % schedule.length];
         const laterClip = schedule[(currentClipIndex + 2) % schedule.length];
@@ -9130,7 +9145,7 @@ var CHERRY1_STALL_GUARD={
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
 <script src="playback-engine-v2.js?v=20261218h"></script>
-<script async src="overlay.js?v=20261224film"></script>
+<script async src="overlay.js?v=20261224filmkartya"></script>
 
 
 <style>
@@ -9386,7 +9401,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       state.actualStartSec=state.segStartSec+clip.output_start_sec;
       state.actualEndSec=state.segStartSec+(clip.card_end_sec||clip.output_end_sec);
     }
-    window.__c1CurrentClip={title:clip.title,genreMismatch:false};
+    window.__c1CurrentClip={title:clip.title,genreMismatch:false,isFilm:window.c1IsFilmItem(clip),filmTitle:clip.film_title||clip.filmTitle||null,genre:clip.genre||null}; /*20261224filmkartya*/
     /* 20261224c: rundown/progress hiba nem akaszthatja meg a kartyat */
     try{
       if(changed)syncRundownRows(clipIdx);
@@ -9422,6 +9437,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       else if(oe<14.8&&laterC){phase='outro-later';phaseClip=laterC;phaseBadge='KÉSŐBB';}
     }else if(pos>=0.3&&pos<7.5)phase='intro';
     else if(pos>=0.3&&state.introKey===_clipKey&&pos<state.introUntil&&rem>23)phase='intro';
+    if(window.c1IsFilmItem(clip)||window.c1IsFilmItem(phaseClip))phase=null; /*20261224filmkartya: film alatt nincs dalkartya*/
     var artist=document.getElementById('c1-card-artist'),title=document.getElementById('c1-card-title'),
         tag=document.getElementById('c1-card-tag'),card=document.getElementById('tv-cherry-track-card');
     if(!phase){
