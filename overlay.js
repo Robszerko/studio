@@ -1037,6 +1037,15 @@ function tick(){
   updateBlockDecor(cur);
   var mismatch=Boolean(window.__c1CurrentClip&&window.__c1CurrentClip.genreMismatch);
   var filmCap=c1FilmCaption(now); /*20261224film*/
+  /*20261224filmkartya: film alatt nincs dalkartya - biztonsagi halo
+    minden kartyforrasra, altalanos filmfelismeressel (jovoben is).*/
+  var _cc=window.__c1CurrentClip;
+  var _filmNow=Boolean(filmCap&&filmCap.key.indexOf("film|")===0)||
+    Boolean(_cc&&(_cc.isFilm===true||_cc.is_film===true||_cc.filmTitle||
+      String(_cc.genre||"").toLowerCase()==="film"||
+      /^(karácsonyi\s+)?film\s*[-–—:]/i.test(String(_cc.title||"").trim())));
+  if(_filmNow){var _card=document.getElementById("tv-cherry-track-card");
+    if(_card&&_card.classList.contains("card-active"))_card.classList.remove("card-active");}
   var wmKey=filmCap?("filmcap|"+filmCap.key+"|"+(busy?"0":"1"))
                    :(cur.key+"|"+cur.start+"|"+(busy||mismatch?"0":"1"));
   if(wmKey!==lastWmKey){
