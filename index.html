@@ -9116,7 +9116,7 @@ var CHERRY1_STALL_GUARD={
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
 <script src="playback-engine-v2.js?v=20261218h"></script>
-<script async src="overlay.js?v=20261218c"></script>
+<script async src="overlay.js?v=20261224f"></script>
 
 
 <style>
@@ -9375,6 +9375,13 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
        Fazis a manifest-hatarokbol determinisztikus (frissiteskor is
        helyes), onjavito: DOM-iras csak elteresnel. */
     var pos=state.clipPosSec, rem=state.clipDurSec-pos;
+    /*20261224f: elmaradt intro potlasa. Ha a klipvaltas eszlelesekor
+      az intro-ablak mar reszben/mind elmult (kesett tick gyenge TV-n),
+      a kartya meg megjelenik es legalabb 5 mp-ig kint marad, nem
+      marad el. Frissites klip kozepen (nem eszlelt valtas) tovabbra
+      sem mutat kartyat kozepen.*/
+    var _clipKey=(state.segment||'')+':'+clipIdx;
+    if(changed&&pos<12&&state.introKey!==_clipKey){state.introKey=_clipKey;state.introUntil=Math.max(7.5,Math.min(14,pos+5));}
     var phase=null, phaseClip=clip, phaseBadge='MOST SZÓL';
     if(pos>=15&&rem<=23){
       var oe=23-rem, _cl=manifest.clips||[], nextC=_cl[clipIdx+1], laterC=_cl[clipIdx+2];
@@ -9388,7 +9395,8 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       if(oe<5)phase='outro-now';
       else if(oe<10&&nextC){phase='outro-next';phaseClip=nextC;phaseBadge='KÖVETKEZIK';}
       else if(oe<14.8&&laterC){phase='outro-later';phaseClip=laterC;phaseBadge='KÉSŐBB';}
-    }else if(pos>=0.5&&pos<7.5)phase='intro';
+    }else if(pos>=0.3&&pos<7.5)phase='intro';
+    else if(pos>=0.3&&state.introKey===_clipKey&&pos<state.introUntil&&rem>23)phase='intro';
     var artist=document.getElementById('c1-card-artist'),title=document.getElementById('c1-card-title'),
         tag=document.getElementById('c1-card-tag'),card=document.getElementById('tv-cherry-track-card');
     if(!phase){
@@ -9413,6 +9421,25 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       }
       state.cardPhase=phase;
     }
+    /*20261224f: pontos fazishatar-idozito az 1mp-es tick melle.
+      A kovetkezo hatarra (intro vege, outro lepesek, klipvege)
+      egyszeri timer hivja ujra az updateCard-ot, igy a kartya
+      idoben jelenik meg/tunik el akkor is, ha az interval kesik.*/
+    try{
+      var _bounds=[0.3,7.5,state.clipDurSec-23,state.clipDurSec-18,state.clipDurSec-13,state.clipDurSec-8.2,state.clipDurSec];
+      if(state.introKey===_clipKey)_bounds.push(state.introUntil);
+      var _next=null;
+      for(var _bi=0;_bi<_bounds.length;_bi++){if(_bounds[_bi]>pos+0.05&&(_next===null||_bounds[_bi]<_next))_next=_bounds[_bi];}
+      if(_next!==null){
+        var _delay=Math.min(30000,Math.max(60,(_next-pos)*1000+60));
+        var _wantKey=_clipKey+'@'+_next.toFixed(2);
+        if(state.cardTimerKey!==_wantKey){
+          state.cardTimerKey=_wantKey;
+          if(state.cardTimer)clearTimeout(state.cardTimer);
+          state.cardTimer=setTimeout(function(){state.cardTimerKey=null;try{updateCard(manifest,deck);}catch(e){}},_delay);
+        }
+      }
+    }catch(e){}
     /*20261224e: karika DOM csak valtozaskor, formatter cache-elve*/
     var rating=String(clip.rating||'12');
     var _minKey=Math.floor(Date.now()/60000);
