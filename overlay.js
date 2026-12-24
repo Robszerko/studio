@@ -1,5 +1,5 @@
 /* 20261217v minimal overlay: ticker statikus, nincs dekoracio */
-(function(){try{var s=document.createElement("style");s.textContent=".c1-news-ticker span{animation:none!important;padding-left:0!important}.tv-ambient-blur-canvas,.tv-broadcast-stinger,.c1-seasonal-decor,.c1-seasonal-greeting{display:none!important}";document.head.appendChild(s);}catch(e){}})();
+(function(){try{var s=document.createElement("style");s.textContent=".c1-news-ticker span{animation:none!important;padding-left:0!important}.tv-ambient-blur-canvas,.tv-broadcast-stinger{display:none!important}";document.head.appendChild(s);}catch(e){}})();
 /* CHERRY1 kozos overlay — egyetlen forras a studio es a cherry1music oldalhoz.
    Arculatmodositas CSAK itt: mindket oldal automatikusan szinkronizal. */
 /* Teljesitmeny: cache-elt Budapest-faliora (Intl csak masodpercenkent egyszer),
