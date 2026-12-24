@@ -562,21 +562,22 @@ function decorateAll(){
 function wrapApply(){
  if(typeof window.applySeasonalTheme!=="function"||window.applySeasonalTheme.c1Wrapped)return;
  var orig=window.applySeasonalTheme;
- var wrapped=function(name){
+ var wrapped=function(name,expiresAt){
   ensureThemes();
   document.body.classList.remove("c1-theme-husvet","c1-theme-halloween");
-  orig(name);
+  orig(name,expiresAt);
   if(window.c1SeasonalTheme==="husvet"||window.c1SeasonalTheme==="halloween")document.body.classList.add("c1-theme-"+window.c1SeasonalTheme);
-  try{localStorage.setItem("c1-seasonal-theme",window.c1SeasonalTheme);}catch(e){}
+  try{localStorage.setItem("c1-seasonal-theme",window.c1SeasonalTheme);if(window.c1SeasonalThemeExpiresAt)localStorage.setItem("c1-seasonal-theme-expires",window.c1SeasonalThemeExpiresAt);else localStorage.removeItem("c1-seasonal-theme-expires");}catch(e){}
   decorateAll();
- };
+ }; /*20261224logoexpiry*/
  wrapped.c1Wrapped=true;window.applySeasonalTheme=wrapped;
 }
 window.setSeasonalTheme=function(name){
- ensureThemes();wrapApply();
- if(typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(name);
+ ensureThemes();wrapApply();window.__c1SeasonalUserSet=true;
+ var exp=(window.C1SeasonalExpiry&&name&&name!=="alap")?window.C1SeasonalExpiry.expiryFor(name):"";
+ if(typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(name,exp);
  if(typeof window.syncBroadcastSettingsToCloud==="function")window.syncBroadcastSettingsToCloud();
-};
+}; /*20261224logoexpiry*/
 function injectButtons(){
  var first=document.querySelector('[data-seasonal-btn="valentin"]');
  if(!first||document.querySelector('[data-seasonal-btn="husvet"]'))return;
@@ -590,15 +591,17 @@ var origSettings=window.CHERRY1_OVERLAY&&window.CHERRY1_OVERLAY.applySettings;
 if(window.CHERRY1_OVERLAY&&origSettings){
  window.CHERRY1_OVERLAY.applySettings=function(st){
   origSettings(st);
-  if(st&&st.seasonal_theme){ensureThemes();wrapApply();if(typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(st.seasonal_theme);}
+  if(st&&st.seasonal_theme!==undefined){ensureThemes();wrapApply();if(typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(st.seasonal_theme,st.seasonal_theme_expires_at||"");} /*20261224logoexpiry*/
  };
 }
 function boot(){
  ensureThemes();wrapApply();injectButtons();
- var saved=null;try{saved=localStorage.getItem("c1-seasonal-theme");}catch(e){}
- if(saved&&saved!=="alap"&&typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(saved);
+ var saved=null,savedExp="";try{saved=localStorage.getItem("c1-seasonal-theme");savedExp=localStorage.getItem("c1-seasonal-theme-expires")||"";}catch(e){}
+ if(saved&&typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(saved,savedExp);
  decorateAll();
- setInterval(function(){if(document.visibilityState!=="visible")return;ensureThemes();wrapApply();injectButtons();decorateAll();},300000);
+ setInterval(function(){ensureThemes();wrapApply();injectButtons();
+  if(window.c1SeasonalTheme&&window.c1SeasonalTheme!=="alap"&&window.c1SeasonalThemeExpiresAt&&new Date(window.c1SeasonalThemeExpiresAt)<=new Date()&&typeof window.applySeasonalTheme==="function"){window.applySeasonalTheme("alap","");if(document.getElementById("btn-tv-toggle")&&typeof window.syncBroadcastSettingsToCloud==="function")window.syncBroadcastSettingsToCloud();}
+  if(document.visibilityState==="visible")decorateAll();},30000); /*20261224logoexpiry*/
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 window.CHERRY1_HOLIDAY={decorateAll:decorateAll,version:"2026-12-14e"};
