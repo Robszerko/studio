@@ -9357,24 +9357,49 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       state.actualEndSec=state.segStartSec+(clip.card_end_sec||clip.output_end_sec);
     }
     window.__c1CurrentClip={title:clip.title,genreMismatch:false};
-    if(changed)syncRundownRows(clipIdx);
-    else{var ar=document.getElementById('rundown-row-active');
-      if(!ar||Number(ar.getAttribute('data-r2pos'))!==clipIdx)syncRundownRows(clipIdx);}
-    updateProgressDom(clip);
-    /* 20261221a: egyetlen kanonikus forras: manifest kliphatar +
-       tenyleges videopozicio. A kartya csak klipvaltaskor ir DOM-ot,
-       az evszam az overlay arany spanbe kerul (nem duplazodik). */
-    if(changed){
-      var p=splitTitle(clip.title);
-      var artist=document.getElementById('c1-card-artist'),title=document.getElementById('c1-card-title'),
-          tag=document.getElementById('c1-card-tag'),card=document.getElementById('tv-cherry-track-card');
-      if(artist){artist.textContent=p[0].toUpperCase();artist.style.opacity='1';artist.style.transform='translateY(0)';}
-      if(title){title.textContent=p[1];title.style.display=p[1]?'block':'none';title.style.opacity='1';title.style.transform='translateY(0)';}
-      if(tag)tag.textContent='MOST SZÓL';
-      if(window.CHERRY1_PROGRAM&&window.CHERRY1_PROGRAM.setCardYear){
-        try{window.CHERRY1_PROGRAM.setCardYear(clip.year||null);}catch(e){}
+    /* 20261224c: rundown/progress hiba nem akaszthatja meg a kartyat */
+    try{
+      if(changed)syncRundownRows(clipIdx);
+      else{var ar=document.getElementById('rundown-row-active');
+        if(!ar||Number(ar.getAttribute('data-r2pos'))!==clipIdx)syncRundownRows(clipIdx);}
+      updateProgressDom(clip);
+    }catch(e){}
+    /* 20261224c: eredeti kartya-idozites R2-ben is. Klip elejen
+       0.5-7.5 mp MOST, utana eltunik; vege elott 23 mp-cel outro:
+       MOST 5 mp -> KOVETKEZIK 5 mp -> KESOBB 4.8 mp -> eltunik.
+       Fazis a manifest-hatarokbol determinisztikus (frissiteskor is
+       helyes), onjavito: DOM-iras csak elteresnel. */
+    var pos=state.clipPosSec, rem=state.clipDurSec-pos;
+    var phase=null, phaseClip=clip, phaseBadge='MOST SZÓL';
+    if(pos>=15&&rem<=23){
+      var oe=23-rem, nextC=(manifest.clips||[])[clipIdx+1], laterC=(manifest.clips||[])[clipIdx+2];
+      if(oe<5)phase='outro-now';
+      else if(oe<10&&nextC){phase='outro-next';phaseClip=nextC;phaseBadge='KÖVETKEZIK';}
+      else if(oe<14.8&&laterC){phase='outro-later';phaseClip=laterC;phaseBadge='KÉSŐBB';}
+    }else if(pos>=0.5&&pos<7.5)phase='intro';
+    var artist=document.getElementById('c1-card-artist'),title=document.getElementById('c1-card-title'),
+        tag=document.getElementById('c1-card-tag'),card=document.getElementById('tv-cherry-track-card');
+    if(!phase){
+      if(card&&card.classList.contains('card-active'))card.classList.remove('card-active');
+      state.cardPhase=null;
+    }else{
+      var p=splitTitle(phaseClip.title);
+      var wantArtist=p[0].toUpperCase(),wantTitle=p[1];
+      if(changed||state.cardPhase!==phase||(artist&&artist.textContent!==wantArtist)||
+         (title&&title.textContent!==wantTitle)||(tag&&tag.textContent!==phaseBadge)){
+        if(artist){artist.textContent=wantArtist;artist.style.opacity='1';artist.style.transform='translateY(0)';}
+        if(title){title.textContent=wantTitle;title.style.display=wantTitle?'block':'none';title.style.opacity='1';title.style.transform='translateY(0)';}
+        if(tag){tag.textContent=phaseBadge;
+          tag.style.background=phaseBadge==='MOST SZÓL'?'var(--cherry-red)':(phaseBadge==='KÖVETKEZIK'?'#f59e0b':'#a855f7');}
       }
-      if(card)card.classList.add('card-active');
+      if(card&&!card.classList.contains('card-active'))card.classList.add('card-active');
+      if(state.cardPhase!==phase||state.cardYear!==(phaseClip.year||null)){
+        state.cardYear=phaseClip.year||null;
+        if(window.CHERRY1_PROGRAM&&window.CHERRY1_PROGRAM.setCardYear){
+          try{window.CHERRY1_PROGRAM.setCardYear(phaseClip.year||null);}catch(e){}
+        }
+      }
+      state.cardPhase=phase;
     }
     var rating=String(clip.rating||'12'),num=document.getElementById('nmhh-number-text'),
         ring=document.getElementById('nmhh-ring-box'),box=document.getElementById('tv-age-rating-container');
