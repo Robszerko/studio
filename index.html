@@ -1121,10 +1121,10 @@ body.c1-eco *,body.eco-lite-mode *{backdrop-filter:none!important;-webkit-backdr
 .c1-card-progress-fill{height:100%!important;width:0;background:#e0113f!important;border-radius:999px!important}
 </style>
 
-<style>/* hangjegyek elrejtve, ora a jobb infoban */.c1-card-notes{display:none!important}</style></head>
+<style>/* hangjegyek elrejtve, ora a jobb infoban */.c1-card-notes{display:none!important}</style><style>/*20261224i: technikai uzenet soha nem kerul adasba*/#c1-boot-status{display:none!important}</style></head>
 <body>
 <div id="c1-boot-status" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:rgba(10,8,18,.88);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 16px;font:700 14px system-ui,sans-serif;pointer-events:none">🍒 CHERRY1 betöltése…</div>
-<script>(function(){var t0=Date.now();window.__c1BootStatus=function(m){var e=document.getElementById('c1-boot-status');if(e)e.textContent=m;};
+<script>(function(){var t0=Date.now();window.__c1BootStatus=function(m){/*20261224i: csak belso allapot, kepernyore soha*/};
 window.__c1StudioScheduleReady=false;window.__c1StudioFirstClipVerified=false;window.__c1BootStartedAt=t0;window.__c1BootReady=function(){if(window.__c1BootOk)return;window.__c1BootOk=true;window.__c1FirstProgressAt=Date.now();var e=document.getElementById('c1-boot-status');if(e)e.remove();};
 var iv=setInterval(function(){if(window.__c1BootOk){clearInterval(iv);return;}
 var v=document.querySelector('.tv-video-deck.active')||document.querySelector('.tv-video-deck');
@@ -4884,8 +4884,8 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             let op = 1;
             if (d - t < 3) op = 0.45 + 0.55 * Math.max(0, (d - t) / 3);
             else if (t < 3) op = 0.45 + 0.55 * Math.min(1, t / 3);
-            newsBgVideo.style.transition = 'opacity .5s linear';
-            newsBgVideo.style.opacity = String(op);
+            const c1PrevOp = parseFloat(newsBgVideo.style.opacity || '1');
+            if (Math.abs(c1PrevOp - op) > 0.02) newsBgVideo.style.opacity = String(op); /*20261224i*/
         }
         c1NewsAudioApplyVolumes();
     }
@@ -4897,7 +4897,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         els.forEach(a => { try { a.pause(); } catch (_) {} });
         const act = els[0];
         act.src = src;
-        try { els[1].src = src; els[1].preload='auto'; els[1].load(); } catch (_) {}
+        try { els[1].preload='none'; els[1].removeAttribute('src'); els[1].load(); } catch (_) {} /*20261224i: 2. audio csak crossfade elott*/
         const seekToWall = () => {
             try {
                 const el = c1NewsWallElapsed();
@@ -5009,7 +5009,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                 const target = elapsed % el.duration;
                 let drift = Math.abs((el.currentTime || 0) - target);
                 drift = Math.min(drift, el.duration - drift);
-                if (drift > 1.5 && !el.seeking) { try { el.currentTime = target; } catch (_) {} }
+                if (drift > 4 && !el.seeking && el.readyState >= 3 && Date.now() - (el.__c1NewsSeekAt || 0) > 10000) { el.__c1NewsSeekAt = Date.now(); try { el.currentTime = target; } catch (_) {} } /*20261224i: seek nem ronthatja az akadast*/
                 if (el.paused && !el.ended) { const p = el.play(); if (p && p.catch) p.catch(() => {}); }
             };
             if (mag && mag.classList.contains('active')) {
@@ -5029,7 +5029,9 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         const customTargetSrc = isMidnightEdition
             ? (customMidnightBgVideoUrl || customNewsBgVideoUrl)
             : customNewsBgVideoUrl;
-        const targetSrc = customTargetSrc || BACKUP_DEMO_STREAM;
+        const targetSrc = (customTargetSrc && customTargetSrc.indexOf('cherry1_news_bg.mp4')>=0)
+            ? 'https://cherry1-blocks.tkpflix.workers.dev/blocks/news/cherry1_news_bg_lite.mp4' /*20261224i konnyu hatter*/
+            : (customTargetSrc || BACKUP_DEMO_STREAM);
         const defaultDurationSec = isMidnightEdition ? 600 : 240; /* 20261217l: orankent 4 perc, ejfelkor 10 perc */
         const isFiniteCustomClip = Boolean(customTargetSrc);
         newsBlockUsesCustomClip = isFiniteCustomClip;
@@ -5041,9 +5043,10 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         let newsFallbackActivated = false;
 
         hourlyNewsMagazine.classList.add('active');
+        try { document.querySelectorAll('.tv-video-deck').forEach(d => { try { d.pause(); d.preload='none'; } catch (_) {} }); } catch (_) {} /*20261224i: egy decode hirado alatt*/
         if (magMainTitleTxt) magMainTitleTxt.textContent = isMidnightEdition ? 'Napi összefoglaló' : 'Hírek röviden';
-        if (magHeadlineTxt) magHeadlineTxt.textContent = 'Hírek és időjárás előkészítése…';
-        if (magDescTxt) magDescTxt.textContent = 'A friss adatok betöltése folyamatban.';
+        if (magHeadlineTxt) magHeadlineTxt.textContent = 'Hírek röviden';
+        if (magDescTxt) magDescTxt.textContent = '';
         if (magNewsBodyGrid) { magNewsBodyGrid.style.display = 'grid'; magNewsBodyGrid.classList.remove('final-fade-out','comb-out'); }
         if (magWeatherDashboard) { magWeatherDashboard.style.display = 'none'; magWeatherDashboard.classList.remove('final-fade-out','comb-out'); }
 
@@ -5141,7 +5144,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             newsBgVideo.onerror = null;
             newsBgVideo.onloadedmetadata = null;
             newsBgVideo.ontimeupdate = null;
-            newsBgVideo.ontimeupdate = monitorNewsVideoTime;
+            newsBgVideo.ontimeupdate = null; /*20261224i: 500ms tick eleg*/
             newsBgVideo.preload = 'auto';
             newsBgVideo.src = targetSrc;
             try { newsBgVideo.currentTime = 0; } catch (e) {}
@@ -5149,7 +5152,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             // A saját hírvideó a valódi végén fut ki; csak a tartalék demó marad loopban.
             newsBgVideo.loop = true; /* hiradoklip zenével hurkolva a teljes blokk alatt */
             newsBgVideo.classList.add('active');
-            c1StartNewsMusic(targetSrc);
+            c1StartNewsMusic(targetSrc.indexOf('cherry1_news_bg_lite.mp4')>=0 ? 'https://cherry1-blocks.tkpflix.workers.dev/blocks/news/cherry1_news_music.m4a' : targetSrc); /*20261224i audio-only*/
             const activateNewsFallback = () => {
                 if (!isHourlyNewsRunning) return;
                 if (!newsFallbackActivated) {
