@@ -4731,18 +4731,27 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             : (hh >= newsStartTime || hh <= newsEndTime);
     }
 
-    function isNewsEnabledForHour(hour) {
+    /* 20261224j: Robi - hirado teljesen kiveve 2026-12-24 18:00-tol
+       2026-12-27 06:00-ig (TV+radio). Az ablakban se faliora-or, se
+       elo-hirado ora, se generator nem indit/tervez hiradot; a helyere
+       karacsonyi klip / film-folytatas kerult a menetrendbe. */
+    function c1NoNewsWindow(dateKey, h) {
+        var t = String(dateKey || '') + 'T' + String(h).padStart(2, '0');
+        return t >= '2026-12-24T18' && t < '2026-12-27T06';
+    }
+    function isNewsEnabledForHour(hour, dateKey) {
         // Hirek orankent 06:00-23:00 kozott, de csak ha a studioban a
         // hirblokk-kapcsolo BE allasban van. KI allasban sehol nem
         // szamolunk hirblokkokkal: a menetrendet is korrigaljuk.
+        if (c1NoNewsWindow(dateKey || getSelectedDateKey(0), hour)) return false;
         return (hour === 0 ? enableMidnightNews : (enableDaytimeNews && hour >= 6 && hour <= 23));
     }
 
-    function getNextNewsBoundarySec(fromSec) {
+    function getNextNewsBoundarySec(fromSec, dateKey) { /*20261224j*/
         const safeSec = Math.max(0, Number(fromSec) || 0);
         const currentHour = Math.floor(safeSec / 3600);
         for (let h = currentHour + 1; h < 24; h++) {
-            if (isNewsEnabledForHour(h)) return h * 3600;
+            if (isNewsEnabledForHour(h, dateKey)) return h * 3600; /*20261224j*/
         }
         // A napi műsorterv határa megmarad védőkorlátnak; a napközbeni órahatár önmagában nem vág klipet.
         return 86400;
@@ -5705,7 +5714,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         // A feltétel nem egyetlen másodpercre épül, és az éjféli blokk külön kapcsolóval működik.
         const nextHour = (h + 1) % 24;
         const nextHourDateKey = h === 23 ? getSelectedDateKey(1) : getSelectedDateKey(0);
-        const nextHourIsNews = isNewsEnabledForHour(nextHour);
+        const nextHourIsNews = isNewsEnabledForHour(nextHour, nextHourDateKey); /*20261224j*/
         const newsSlotKey = `${nextHourDateKey}_${String(nextHour).padStart(2, '0')}`;
         if (isTvBroadcasting && m === 59 && s >= 40 && nextHourIsNews) {
             const fadeProgress = Math.min(1, Math.max(0, (s - 40) / 20));
@@ -7193,7 +7202,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         let generatedCount = 0;
         while (startSec < generateEndSec) {
             const hour = Math.floor(startSec / 3600);
-            if (startSec === hour * 3600 && isNewsEnabledForHour(hour)) {
+            if (startSec === hour * 3600 && isNewsEnabledForHour(hour, dateKey)) { /*20261224j*/
                 const isMidnight = (hour === 0);
                 const newsDur = isMidnight ? 600 : 240; /* 20261217l */
                 schedule.push({
@@ -7215,7 +7224,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             }
 
             const genBlock = PROGRAM_GENERATION_BLOCKS.find(b => startSec >= b.start && startSec < b.end) || PROGRAM_GENERATION_BLOCKS[0];
-            const slotBoundarySec = Math.min(getNextNewsBoundarySec(startSec), genBlock.end);
+            const slotBoundarySec = Math.min(getNextNewsBoundarySec(startSec, dateKey), genBlock.end); /*20261224j*/
             const remainingUntilFixedEvent = Math.max(1, Math.min(slotBoundarySec, generateEndSec) - startSec);
             const startAbs = targetStartAbs + startSec;
             // Szintenkenti tartalek: eloszor a blokkhoz illo keszlet, csak
@@ -9209,11 +9218,22 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
   function pad(n){return String(n).padStart(2,'0');}
   function segmentFor(now){
     var p=budapestParts(now),startMin,endHour,endMin=0;
+    /* 20261224j: hirado-mentes ablakban a :00-:04 (ejfel :00-:10)
+       helyre mini szegmens megy, res nelkul folytatodik az adas. */
+    var noNews=(p.date+'T'+pad(p.hour))>='2026-12-24T18'&&(p.date+'T'+pad(p.hour))<'2026-12-27T06';
     if(p.hour>=6&&p.hour<=23){
-      if(p.minute<4)return null; /* hirado */
+      if(p.minute<4){
+        if(!noNews)return null; /* hirado */
+        return {date:p.date,startHour:p.hour,startMin:0,endHour:p.hour,endMin:4,
+          key:p.date+'_'+pad(p.hour)+'0000_'+pad(p.hour)+'0400'};
+      }
       startMin=4;endHour=(p.hour+1)%24;
     }else{
-      if(p.hour===0&&p.minute<10)return null; /* ejfeli osszefoglalo */
+      if(p.hour===0&&p.minute<10){
+        if(!noNews)return null; /* ejfeli osszefoglalo */
+        return {date:p.date,startHour:0,startMin:0,endHour:0,endMin:10,
+          key:p.date+'_000000_001000'};
+      }
       startMin=10;endHour=p.hour;endMin=10;
       if(p.minute<10){startMin=10;endHour=p.hour;endMin=10;
         var prevHour=(p.hour+23)%24;
@@ -9800,6 +9820,14 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       /* Hiányzó/lassú manifestnél a normál faliórás lejátszó marad az egyetlen aktív motor.
          Nem próbáljuk 30 mp múlva menet közben átvenni az adást. */
       state.pending=false;
+      /* 20261224j: hirado-mentes mini szegmens (:00-:04 / ejfel :00-:10)
+         manifest-hianyanal a kovetkezo fo szegmens kezdeten ujra
+         probalunk, kulonben egesz orara Archive maradna. */
+      if(!state.active&&seg.startMin===0&&(seg.endMin===4||seg.endMin===10)){
+        state.error='mini-manifest-missing:'+String(e&&e.message||e);
+        var retryMs=epochFor(seg.date,seg.endHour,seg.endMin)-Date.now()+150;
+        setTimeout(startR2,Math.max(250,retryMs));return;
+      }
       if(!state.active){state.disabled=true;if(forced)state.error='r2-unavailable:'+state.error;
         try{if(typeof syncToCurrentWallClockTime==='function')syncToCurrentWallClockTime();}catch(_){} return;} /*20261224h R2 hianya eseten most indul a regi motor*/
       fallback(e);
