@@ -804,6 +804,7 @@ html body .tv-screen-wrapper .stinger-logo{width:9.3cqw!important;min-width:72px
  text-shadow:none; /*20261224f: 4:3 szelen arnyek volt*/
  transition:opacity .35s linear;contain:layout paint}
 .c1-block-watermark .c1-bw-icon{font-size:1em;line-height:1;opacity:.9}
+.c1-block-watermark.c1-film-wm{font-size:clamp(.55rem,.9cqw,1rem);letter-spacing:.6px;max-width:94cqw;white-space:normal;overflow-wrap:anywhere}/*20261224film*/
 body.c1-offair .c1-block-watermark,body.c1-hide-logo .c1-block-watermark,
 body.c1-offair .c1-program-promo{display:none!important}
 body.c1-eco .c1-block-watermark,body.c1-eco .c1-program-promo{box-shadow:none!important}
@@ -994,6 +995,36 @@ function maybeBlockSpot(now,cur,busy){
 function updateBlockDecor(cur){
   document.querySelectorAll(".c1-block-decor").forEach(function(el){el.remove();});
 }
+
+/*20261224film: karacsonyi filmnap dec25/26 - film alatt bal felul a
+  film cime, szunetben (karacsonyi klipek) a kovetkezo film indulasi
+  ideje es cime. Faliora alapjan, studio+viewer szinkronban. */
+var C1_FILM_PROG={
+ "2026-12-25":[[21600,26405,"Blinky Bill fehér karácsonya"],[27000,32614,"Rudolf, a rénszarvas"],[34200,40373,"Reszkessetek, betörők!"],[41400,47147,"Karácsonyi ének"],[48600,53972,"Hull a pelyhes"],[54000,61069,"Köztünk élő angyalok"],[61200,65002,"Én kicsi pónim: Menta karácsonya"]],
+ "2026-12-26":[[21600,24680,"Karácsonyi manók"],[25200,32357,"Hóember"],[32400,37842,"Túlélni a karácsonyt"],[39600,45806,"Csak karácsonyig"],[46800,52066,"Négy karácsony és egy esküvő"],[52200,58624,"Karácsonyi kábulat"],[59400,64787,"Egy igazi karácsony"]]
+};
+function c1FilmCaption(now){
+  if(now.getFullYear()!==2026||now.getMonth()!==11)return null;
+  var prog=C1_FILM_PROG["2026-12-"+String(now.getDate()).padStart(2,"0")];
+  if(!prog)return null;
+  var sec=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
+  var lastEnd=prog[prog.length-1][1];
+  if(sec<21600||sec>=Math.max(64800,lastEnd))return null;
+  for(var i=0;i<prog.length;i++){
+    if(sec>=prog[i][0]&&sec<prog[i][1])
+      return{icon:"🎬",text:prog[i][2],key:"film|"+prog[i][0]};
+    var nxt=prog[i+1];
+    if(nxt&&sec>=prog[i][1]&&sec<nxt[0]){
+      var hh=String(Math.floor(nxt[0]/3600)).padStart(2,"0"),
+          mm=String(Math.floor(nxt[0]%3600/60)).padStart(2,"0");
+      return{icon:"🎄",text:"Következő film "+hh+":"+mm+" – "+nxt[2],
+             key:"gap|"+nxt[0]};
+    }
+  }
+  if(sec>=lastEnd&&sec<64800)
+    return{icon:"🎄",text:"Következik 18:00 – Cherry1 Karácsony",key:"gap|64800"};
+  return null;
+}
 function tick(){
   if(document.visibilityState!=="visible")return;
   if(!ensureEls())return;
@@ -1005,12 +1036,15 @@ function tick(){
   /* Vizjel: csak blokkvaltaskor / hirblokk allapotvaltaskor rajzol */
   updateBlockDecor(cur);
   var mismatch=Boolean(window.__c1CurrentClip&&window.__c1CurrentClip.genreMismatch);
-  var wmKey=cur.key+"|"+cur.start+"|"+(busy||mismatch?"0":"1");
+  var filmCap=c1FilmCaption(now); /*20261224film*/
+  var wmKey=filmCap?("filmcap|"+filmCap.key+"|"+(busy?"0":"1"))
+                   :(cur.key+"|"+cur.start+"|"+(busy||mismatch?"0":"1"));
   if(wmKey!==lastWmKey){
     lastWmKey=wmKey;
-    wmEl.style.setProperty("--c1-block-color",cur.color);
-    wmEl.innerHTML='<span class="c1-bw-icon">'+cur.icon+'</span><span>'+esc(cur.name)+'</span>';
-    wmEl.style.opacity=(busy||mismatch)?"0":".8";
+    wmEl.style.setProperty("--c1-block-color",filmCap?"#22c55e":cur.color);
+    wmEl.classList.toggle("c1-film-wm",Boolean(filmCap));
+    wmEl.innerHTML='<span class="c1-bw-icon">'+(filmCap?filmCap.icon:cur.icon)+'</span><span>'+esc(filmCap?filmCap.text:cur.name)+'</span>';
+    wmEl.style.opacity=(busy||(!filmCap&&mismatch))?"0":".8";
   }
   /* Ajanlo: orankent egyszer (:20) es blokkvaltas elott 10 perccel (:50,
      ha a kovetkezo oraban uj blokk indul), 12 masodpercig. Hirek/adasora,
@@ -1022,7 +1056,7 @@ function tick(){
   var toBoundary=cur.end*3600-nowSecF;
   var boundaryPromo=toBoundary>0&&toBoundary<=15&&!busy;
   var inWindow=(s<12&&m===20&&!xmasEve); /*20261224xmas*/
-  var show=(boundaryPromo||inWindow)&&!busy&&(boundaryPromo||!cardOrBannerBusy());
+  var show=!filmCap&&(boundaryPromo||inWindow)&&!busy&&(boundaryPromo||!cardOrBannerBusy()); /*20261224film*/
   if(show){
     var nxt=xmasEve?[{start:0,end:6,key:"ejszaka",name:"Cherry1 Éjszaka",icon:"🌙",color:"#38bdf8"}]:nextBlocks(h,3),first=nxt[0]; /*20261224xmas*/
     var key=(boundaryPromo?"big|":"small|")+h+"|"+first.key+"|"+first.start;
@@ -1046,7 +1080,7 @@ function tick(){
     promoEl.classList.remove("c1-promo-on");promoEl.classList.remove("c1-promo-big");
     promoOn=false;lastPromoKey="";window.__c1PromoBoundaryAt=0;
   }
-  maybeBlockSpot(now,cur,busy);
+  if(!filmCap)maybeBlockSpot(now,cur,busy); /*20261224film*/
   maybeFetchWeather(cur);
 }
 
