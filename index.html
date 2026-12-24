@@ -1869,6 +1869,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     }
     function aiBlockLabel(clip) {
         if (!clip) return 'MOST SZÓL';
+        if (clip.blockKey === 'karacsony') return '🎄 CHERRY1 KARÁCSONY'; /*20261224xmas*/
         const legacy = { 'Cherry AI Night': 'Cherry1 Éjszaka', 'Cherry AI Daily': 'Cherry1 Reggel', 'Cherry AI Evening': '90-esek 9-kor' };
         let name = clip.block || (clip.aiBlock ? (legacy[clip.aiBlock] || clip.aiBlock) : null);
         let blk = PROGRAM_BLOCKS.find(b => b.name === name);
@@ -8665,6 +8666,7 @@ function c1StallBlockRuleOk(clip,blockKey){
   var genre=String((clip&&clip.genre)||"").toLowerCase();
   var lang=String((clip&&clip.lang)||"").toLowerCase();
   var ownKey=c1StallBlockOf(clip)[2];
+  if(blockKey==="karacsony")return clip.christmas===true; /*20261224xmas: csak karacsonyi dal*/
   if(blockKey==="turkish")return lang==="tr"||ownKey==="turkish";
   if(blockKey==="hungary")return lang==="hu"||ownKey==="hungary";
   if(blockKey==="rock")return c1IsStrictRock(clip);
@@ -9116,7 +9118,7 @@ var CHERRY1_STALL_GUARD={
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
 <script src="playback-engine-v2.js?v=20261218h"></script>
-<script async src="overlay.js?v=20261224karacsony"></script>
+<script async src="overlay.js?v=20261224xmas"></script>
 
 
 <style>
