@@ -9238,13 +9238,18 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
     state.error=String(reason||'r2-error');
     try{sessionStorage.setItem('c1-r2-fallback-'+state.segment,state.error);}catch(e){}
     /* Visszaállás újratöltés nélkül: ne legyen 12 mp-es várakozás + teljes oldal-újraindítás. */
-    var deck=document.getElementById('tv-video-deck-a');
-    if(deck){
+    /* 20261224d: crossfade utan barmelyik deck lehet adasban, fallback
+       mindkettot uriti. */
+    state.swapping=false;state.lookaheadClips=null;
+    ['tv-video-deck-a','tv-video-deck-b'].forEach(function(id){
+      var deck=document.getElementById(id);
+      if(!deck)return;
       try{deck.pause();deck.removeAttribute('src');deck.load();}catch(e){}
       try{delete deck._c1SourceUrl;delete deck.__c1PreparedSrc;deck._c1SourceState='error';}catch(e){}
-      deck.classList.remove('active','incoming-top');
+      deck.classList.remove('active','incoming-top','fading-out');
       deck.style.removeProperty('opacity');deck.style.removeProperty('visibility');
-    }
+      deck.style.removeProperty('transition');
+    });
     setTimeout(function(){
       try{
         if(typeof syncToCurrentWallClockTime==='function') syncToCurrentWallClockTime();
@@ -9372,7 +9377,14 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
     var pos=state.clipPosSec, rem=state.clipDurSec-pos;
     var phase=null, phaseClip=clip, phaseBadge='MOST SZÓL';
     if(pos>=15&&rem<=23){
-      var oe=23-rem, nextC=(manifest.clips||[])[clipIdx+1], laterC=(manifest.clips||[])[clipIdx+2];
+      var oe=23-rem, _cl=manifest.clips||[], nextC=_cl[clipIdx+1], laterC=_cl[clipIdx+2];
+      /* 20261224d: szegmensvegi klipnel a KOVETKEZIK/KESOBB az elore
+         lekerdezett kovetkezo manifestbol jon (csak folytonos hatarnal
+         van lookaheadClips), igy orankent sem marad ki az outro. */
+      if((!nextC||!laterC)&&state.lookaheadClips&&state.lookaheadClips.length){
+        if(!nextC){nextC=state.lookaheadClips[0];laterC=state.lookaheadClips[1];}
+        else if(!laterC)laterC=state.lookaheadClips[0];
+      }
       if(oe<5)phase='outro-now';
       else if(oe<10&&nextC){phase='outro-next';phaseClip=nextC;phaseBadge='KÖVETKEZIK';}
       else if(oe<14.8&&laterC){phase='outro-later';phaseClip=laterC;phaseBadge='KÉSŐBB';}
@@ -9390,7 +9402,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         if(artist){artist.textContent=wantArtist;artist.style.opacity='1';artist.style.transform='translateY(0)';}
         if(title){title.textContent=wantTitle;title.style.display=wantTitle?'block':'none';title.style.opacity='1';title.style.transform='translateY(0)';}
         if(tag){tag.textContent=phaseBadge;
-          tag.style.background=phaseBadge==='MOST SZÓL'?'var(--cherry-red)':(phaseBadge==='KÖVETKEZIK'?'#f59e0b':'#a855f7');}
+          var _bg=phaseBadge==='MOST SZÓL'?'var(--cherry-red)':(phaseBadge==='KÖVETKEZIK'?'#f59e0b':'#a855f7');if(tag.style.setProperty)tag.style.setProperty('background',_bg,'important');else tag.style.background=_bg; /*20261224d badge-szin !important ellen*/}
       }
       if(card&&!card.classList.contains('card-active'))card.classList.add('card-active');
       if(state.cardPhase!==phase||state.cardYear!==(phaseClip.year||null)){
@@ -9432,16 +9444,181 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
       state.active=true;state.offset=offset;state.startEpoch=startEpoch;state.manifest=manifest;state.segStartSec=seg.startHour*3600+seg.startMin*60;
       var src=BASE+'/blocks/'+seg.key+'.mp4';
       var lastProgress=Date.now(),lastTime=offset;
-      deck.addEventListener('error',function(){if(state.active)fallback('video-error');});
-      deck.addEventListener('timeupdate',function(){
-        if(Math.abs((deck.currentTime||0)-lastTime)>0.05){lastTime=deck.currentTime;lastProgress=Date.now();}
-        updateCard(manifest,deck);
+      /* 20261224d: szegmensvaltas crossfade-del, reload nelkul.
+         Kovetkezo folytonos szegmens manifestje -300 mp-nel (retry
+         -30 mp-ig), videoja -90 mp-nel a masik deckbe nemitva
+         elotoltodik, hataron 800 ms opacity+hang fade, promocalas
+         utan a regi deck felszabadul (egy dekoder marad, dual-decode
+         csak a fade alatt). Hirado-resnel (06:00/00:04/DST) es minden
+         hibanal marad a regi reload/fallback ut. ?swap=0 kikapcsolja. */
+      var swapEnabled=q.get('swap')!=='0';
+      var nextInfo=null,swapTimers=[];
+      state.swapping=false;state.lookaheadClips=null;state.swapCount=0;state.nextReady=false;
+      function masterVol(){return typeof window.__c1MasterVolume==='number'?window.__c1MasterVolume:0.9;}
+      function otherDeckEl(){return document.getElementById(deck.id==='tv-video-deck-a'?'tv-video-deck-b':'tv-video-deck-a');}
+      function later(fn,ms){var id=setTimeout(fn,Math.max(0,ms));swapTimers.push(id);return id;}
+      function planNext(){
+        swapTimers.forEach(clearTimeout);swapTimers=[];nextInfo=null;state.lookaheadClips=null;state.nextReady=false;
+        if(!swapEnabled||state.fallback)return;
+        var endEpoch=startEpoch+duration*1000;
+        var cand=segmentFor(new Date(endEpoch+1000));
+        if(!cand)return; /* hirado-res: marad a reload */
+        var candStart=epochFor(cand.date,cand.startHour,cand.startMin);
+        if(Math.abs(candStart-endEpoch)>1500)return; /* nem folytonos (DST stb.) */
+        nextInfo={seg:cand,startEpoch:candStart,manifest:null,duration:0,
+          src:BASE+'/blocks/'+cand.key+'.mp4',deckEl:null,ready:false,failed:false,
+          fetching:false,loading:false};
+        state.nextSegment=cand.key;
+        later(function(){fetchNextManifest();},endEpoch-300000-Date.now());
+        later(preloadNextVideo,endEpoch-90000-Date.now());
+        later(function(){trySwap('timer');},endEpoch-Date.now());
+      }
+      function fetchNextManifest(){
+        var info=nextInfo;
+        if(!info||info.manifest||info.fetching||state.fallback)return;
+        info.fetching=true;
+        var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+        var timer=ctl?setTimeout(function(){try{ctl.abort();}catch(e){}},4500):null;
+        fetch(BASE+'/manifest/'+info.seg.key+'.manifest.json',
+              {cache:'no-store',signal:ctl?ctl.signal:undefined})
+          .then(function(r){if(timer)clearTimeout(timer);if(!r.ok)throw new Error('next manifest '+r.status);return r.json();})
+          .then(function(m){
+            info.fetching=false;
+            if(nextInfo!==info||state.fallback)return;
+            var d=Number(m.segment&&m.segment.duration_sec)||0;
+            if(!d||!(m.clips||[]).length)throw new Error('next manifest bad');
+            info.manifest=m;info.duration=d;
+            state.lookaheadClips=m.clips;
+            if(Date.now()>=info.startEpoch-90000)preloadNextVideo();
+          })
+          .catch(function(e){
+            info.fetching=false;
+            if(nextInfo!==info||state.fallback)return;
+            var remain=info.startEpoch-Date.now();
+            if(remain>35000)later(fetchNextManifest,Math.min(60000,Math.max(5000,remain-30000)));
+            else info.failed=true;
+          });
+      }
+      function preloadNextVideo(){
+        var info=nextInfo;
+        if(!info||info.ready||info.failed||info.loading||state.fallback)return;
+        if(!info.manifest){fetchNextManifest();return;}
+        var el=otherDeckEl();
+        if(!el){info.failed=true;return;}
+        info.deckEl=el;info.loading=true;
+        try{
+          el.pause();el.muted=true;el.volume=0;el.preload='auto';el.playbackRate=1;
+          el.classList.remove('active','incoming-top','fading-out');
+          el.style.transition='none';el.style.opacity='0';el.style.visibility='hidden';
+          if(el.src!==info.src)el.src=info.src;
+          el.load();
+          var onCan=function(){
+            el.removeEventListener('canplay',onCan);
+            if(nextInfo===info&&info.deckEl===el&&el.readyState>=3){
+              info.ready=true;info.loading=false;state.nextReady=true;
+            }
+          };
+          el.addEventListener('canplay',onCan);
+          if(el.readyState>=3)onCan();
+        }catch(e){info.failed=true;info.loading=false;}
+      }
+      function abortSwap(info,el){
+        if(!state.swapping)return;
+        state.swapping=false;
+        try{el.pause();}catch(e){}
+        el.classList.remove('active','incoming-top');
+        el.style.opacity='0';el.style.visibility='hidden';
+        if(Date.now()>=startEpoch+duration*1000)location.reload();
+        else if(info)info.failed=true;
+      }
+      function trySwap(reason){
+        if(state.fallback||state.swapping)return true;
+        var info=nextInfo;
+        if(!info||!info.manifest||!info.deckEl||info.failed)return false;
+        var el=info.deckEl;
+        if(el.readyState<2)return false;
+        var offB=(Date.now()-info.startEpoch)/1000;
+        if(offB<-0.05)return false;
+        state.swapping=true;
+        var oldDeck=deck;
+        try{if(offB>0.35&&Math.abs((el.currentTime||0)-offB)>0.35)el.currentTime=offB;}catch(e){}
+        el.muted=true;el.volume=0;el.playbackRate=1;
+        el.style.visibility='visible';el.style.transition='none';el.style.opacity='0';
+        el.classList.add('active','incoming-top');
+        var started=false;
+        var beginFade=function(){
+          if(started||state.fallback)return;
+          started=true;
+          /* Promocalas: allapot azonnal az uj szegmensre, dalkartya/
+             logo/karika/rundown innen folytatodik valtozatlan logikaval. */
+          deck=el;manifest=info.manifest;duration=info.duration;
+          startEpoch=info.startEpoch;src=info.src;seg=info.seg;
+          state.segment=seg.key;state.manifest=manifest;state.startEpoch=startEpoch;
+          state.segStartSec=seg.startHour*3600+seg.startMin*60;
+          state.clipIndex=-1;state.cardPhase=null;state.cardYear=undefined;
+          state.ready=true;state.swapCount=(state.swapCount||0)+1;
+          lastProgress=Date.now();lastTime=el.currentTime||0;
+          try{if(typeof renderBroadcastRundown==='function')renderBroadcastRundown();}catch(e){}
+          updateCard(manifest,deck);
+          var mv=masterVol(),userMuted=Boolean(window.__c1UserMuted);
+          var oldVol=(typeof oldDeck.volume==='number'&&oldDeck.volume>0)?oldDeck.volume:mv;
+          if(!userMuted)el.muted=false;
+          var t0=Date.now(),FADE=800;
+          var step=function(){
+            var p=Math.min(1,(Date.now()-t0)/FADE);
+            el.style.opacity=String(p);
+            el.volume=userMuted?0:mv*p;
+            try{oldDeck.volume=oldVol*(1-p);}catch(e){}
+            if(p<1){setTimeout(step,50);return;}
+            try{oldDeck.pause();oldDeck.removeAttribute('src');oldDeck.load();}catch(e){}
+            oldDeck.classList.remove('active','incoming-top','fading-out');
+            oldDeck.style.opacity='0';oldDeck.style.visibility='hidden';
+            try{oldDeck.volume=mv;oldDeck.muted=true;}catch(e){}
+            el.classList.remove('incoming-top');
+            el.style.removeProperty('opacity');el.style.removeProperty('transition');
+            el.style.removeProperty('visibility');
+            el.volume=userMuted?0:mv;el.muted=userMuted;
+            state.swapping=false;state.nextReady=false;
+            nextInfo=null;planNext();
+            updateCard(manifest,deck);
+          };
+          step();
+        };
+        var pp=null;
+        try{pp=el.play();}catch(e){pp=null;}
+        if(pp&&pp.then)pp.then(beginFade).catch(function(){if(!started)abortSwap(info,el);});
+        else if(!el.paused)beginFade();
+        setTimeout(function(){if(!started&&!el.paused)beginFade();},600);
+        setTimeout(function(){if(!started)abortSwap(info,el);},1800);
+        return true;
+      }
+      /* 20261224d vege */
+      [deck,otherDeckEl()].forEach(function(el){
+        if(!el)return;
+        el.addEventListener('error',function(){
+          if(el===deck){if(state.active&&!state.swapping)fallback('video-error');}
+          else if(nextInfo&&nextInfo.deckEl===el){nextInfo.failed=true;nextInfo.ready=false;nextInfo.loading=false;}
+        });
+        el.addEventListener('timeupdate',function(){
+          if(el!==deck)return;
+          if(Math.abs((deck.currentTime||0)-lastTime)>0.05){lastTime=deck.currentTime;lastProgress=Date.now();}
+          updateCard(manifest,deck);
+        });
+        el.addEventListener('click',function(){
+          if(el!==deck)return;
+          if(!window.__c1UserMuted){deck.muted=false;deck.volume=masterVol();}
+          var pr=deck.play();if(pr&&pr.catch)pr.catch(function(){});
+        });
+        el.addEventListener('playing',function(){
+          if(el===deck&&state.ready&&!state.swapping)revealDeck();
+        });
       });
-      deck.addEventListener('click',function(){if(!window.__c1UserMuted){deck.muted=false;deck.volume=(typeof window.__c1MasterVolume==='number'?window.__c1MasterVolume:0.9);}deck.play().catch(function(){});});
       function revealDeck(){
         deck.classList.add('active');
-        deck.style.removeProperty('opacity');
-        deck.style.removeProperty('visibility');
+        if(!state.swapping){
+          deck.style.removeProperty('opacity');
+          deck.style.removeProperty('visibility');
+        }
         var nb=document.getElementById('tv-news-bg-video');
         if(nb){try{nb.pause();}catch(e){}nb.classList.remove('active');
           nb.style.removeProperty('opacity');nb.style.removeProperty('transition');
@@ -9527,15 +9704,22 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         var pr=deck.play();if(pr&&pr.catch)pr.catch(function(){});
         updateCard(manifest,deck);
       };
-      deck.addEventListener('playing',function(){
-        if(state.ready)revealDeck();
-      });
       apply();
+      planNext(); /* 20261224d: kovetkezo szegmens elokeszitese */
       setInterval(function(){
         if(state.fallback)return;
         var nowOffset=(Date.now()-startEpoch)/1000;
-        if(nowOffset>=duration-0.4){location.reload();return;}
+        if(nowOffset>=duration-0.4){
+          /* 20261224d: hataron crossfade; ha nem lehet, regi reload.
+             Preload kesesnel 2,5 mp turelem (regi deck farka/utolso
+             kep tart), utana reload. */
+          if(state.swapping){updateCard(manifest,deck);return;}
+          if(nextInfo&&nowOffset>=duration-0.05&&trySwap('interval'))return;
+          if(nextInfo&&!nextInfo.failed&&nowOffset<duration+2.5)return;
+          location.reload();return;
+        }
         if(deck.currentSrc!==src&&deck.src!==src){apply();return;}
+        if(state.swapping){updateCard(manifest,deck);return;}
         state.drift=(deck.currentTime||0)-nowOffset;
         deck.playbackRate=1; /* nincs pitch-pull driftkorrekcio */
         /* 20261224b: csillapitott faliora-korrekcio. Korabban >1.2 mp
@@ -9563,7 +9747,7 @@ document.querySelectorAll('[data-seasonal-btn]').forEach(function(b){b.classList
         if(state.gesture&&!window.__c1UserMuted){
           var mv=(typeof window.__c1MasterVolume==='number'?window.__c1MasterVolume:0.9);
           if(deck.muted)deck.muted=false;
-          if(mv>0&&deck.volume<mv*0.5)deck.volume=mv;
+          if(Math.abs(deck.volume-mv)>0.02)deck.volume=mv; /* 20261224d */
           if(deck.paused&&state.ready){var pr2=deck.play();if(pr2&&pr2.catch)pr2.catch(function(){});}
         }
         if(state.ready&&!deck.paused&&Date.now()-lastProgress<2500){
