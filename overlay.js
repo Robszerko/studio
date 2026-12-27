@@ -562,22 +562,28 @@ function decorateAll(){
 function wrapApply(){
  if(typeof window.applySeasonalTheme!=="function"||window.applySeasonalTheme.c1Wrapped)return;
  var orig=window.applySeasonalTheme;
- var wrapped=function(name,expiresAt){
+ var wrapped=function(name,expiresAt,startsAt){
   ensureThemes();
   document.body.classList.remove("c1-theme-husvet","c1-theme-halloween");
-  orig(name,expiresAt);
+  orig(name,expiresAt,startsAt);
   if(window.c1SeasonalTheme==="husvet"||window.c1SeasonalTheme==="halloween")document.body.classList.add("c1-theme-"+window.c1SeasonalTheme);
-  try{localStorage.setItem("c1-seasonal-theme",window.c1SeasonalTheme);if(window.c1SeasonalThemeExpiresAt)localStorage.setItem("c1-seasonal-theme-expires",window.c1SeasonalThemeExpiresAt);else localStorage.removeItem("c1-seasonal-theme-expires");}catch(e){}
+  try{localStorage.setItem("c1-seasonal-theme",window.c1SeasonalScheduledTheme||window.c1SeasonalTheme);if(window.c1SeasonalThemeExpiresAt)localStorage.setItem("c1-seasonal-theme-expires",window.c1SeasonalThemeExpiresAt);else localStorage.removeItem("c1-seasonal-theme-expires");if(window.c1SeasonalThemeStartsAt)localStorage.setItem("c1-seasonal-theme-starts",window.c1SeasonalThemeStartsAt);else localStorage.removeItem("c1-seasonal-theme-starts");}catch(e){}
   decorateAll();
- }; /*20261224logoexpiry*/
+ }; /*20261227logotolig*/
  wrapped.c1Wrapped=true;window.applySeasonalTheme=wrapped;
 }
 window.setSeasonalTheme=function(name){
  ensureThemes();wrapApply();window.__c1SeasonalUserSet=true;
- var exp=(window.C1SeasonalExpiry&&name&&name!=="alap")?window.C1SeasonalExpiry.expiryFor(name):"";
- if(typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(name,exp);
+ var start="",exp="";
+ if(name&&name!=="alap"){
+  var prevStart=window.c1SeasonalThemeStartsAt||"",prevExp=window.c1SeasonalThemeExpiresAt||"";
+  if(prevStart&&new Date(prevStart)>new Date())start=prevStart;
+  exp=(window.C1SeasonalExpiry)?window.C1SeasonalExpiry.expiryFor(name):"";
+  if(start&&(!exp||new Date(exp)<=new Date(start)))exp=(prevExp&&new Date(prevExp)>new Date(start))?prevExp:"";
+ }
+ if(typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(name,exp,start);
  if(typeof window.syncBroadcastSettingsToCloud==="function")window.syncBroadcastSettingsToCloud();
-}; /*20261224logoexpiry*/
+}; /*20261227logotolig*/
 function injectButtons(){
  var first=document.querySelector('[data-seasonal-btn="valentin"]');
  if(!first||document.querySelector('[data-seasonal-btn="husvet"]'))return;
@@ -591,17 +597,20 @@ var origSettings=window.CHERRY1_OVERLAY&&window.CHERRY1_OVERLAY.applySettings;
 if(window.CHERRY1_OVERLAY&&origSettings){
  window.CHERRY1_OVERLAY.applySettings=function(st){
   origSettings(st);
-  if(st&&st.seasonal_theme!==undefined){ensureThemes();wrapApply();if(typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(st.seasonal_theme,st.seasonal_theme_expires_at||"");} /*20261224logoexpiry*/
+  if(st&&st.seasonal_theme!==undefined){ensureThemes();wrapApply();if(typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(st.seasonal_theme,st.seasonal_theme_expires_at||"",st.seasonal_theme_starts_at||"");} /*20261227logotolig*/
  };
 }
 function boot(){
  ensureThemes();wrapApply();injectButtons();
- var saved=null,savedExp="";try{saved=localStorage.getItem("c1-seasonal-theme");savedExp=localStorage.getItem("c1-seasonal-theme-expires")||"";}catch(e){}
- if(saved&&typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(saved,savedExp);
+ var saved=null,savedExp="",savedStart="";try{saved=localStorage.getItem("c1-seasonal-theme");savedExp=localStorage.getItem("c1-seasonal-theme-expires")||"";savedStart=localStorage.getItem("c1-seasonal-theme-starts")||"";}catch(e){}
+ if(saved&&typeof window.applySeasonalTheme==="function")window.applySeasonalTheme(saved,savedExp,savedStart);
  decorateAll();
  setInterval(function(){ensureThemes();wrapApply();injectButtons();
-  if(window.c1SeasonalTheme&&window.c1SeasonalTheme!=="alap"&&window.c1SeasonalThemeExpiresAt&&new Date(window.c1SeasonalThemeExpiresAt)<=new Date()&&typeof window.applySeasonalTheme==="function"){window.applySeasonalTheme("alap","");if(document.getElementById("btn-tv-toggle")&&typeof window.syncBroadcastSettingsToCloud==="function")window.syncBroadcastSettingsToCloud();}
-  if(document.visibilityState==="visible")decorateAll();},30000); /*20261224logoexpiry*/
+  if(typeof window.applySeasonalTheme==="function"&&window.c1SeasonalScheduledTheme&&window.c1SeasonalScheduledTheme!=="alap"){
+   if(window.c1SeasonalThemeStartsAt&&window.c1SeasonalTheme==="alap"&&new Date(window.c1SeasonalThemeStartsAt)<=new Date()){window.applySeasonalTheme(window.c1SeasonalScheduledTheme,window.c1SeasonalThemeExpiresAt,window.c1SeasonalThemeStartsAt);}
+   else if(window.c1SeasonalTheme!=="alap"&&window.c1SeasonalThemeExpiresAt&&new Date(window.c1SeasonalThemeExpiresAt)<=new Date()){window.applySeasonalTheme("alap","","");if(document.getElementById("btn-tv-toggle")&&typeof window.syncBroadcastSettingsToCloud==="function")window.syncBroadcastSettingsToCloud();}
+  }
+  if(document.visibilityState==="visible")decorateAll();},30000); /*20261227logotolig*/
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 window.CHERRY1_HOLIDAY={decorateAll:decorateAll,version:"2026-12-14e"};
