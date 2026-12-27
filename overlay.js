@@ -145,6 +145,8 @@ function applySettings(st){
     var wm=document.querySelector(".tv-watermark-anchor");
     if(wm)wm.className="tv-watermark-anchor "+(st.logo_corner==="top-left"?"pos-top-left":"pos-top-right");
   }
+  /*20261227vizjel: manualis felirat blokk-vegeig*/
+  window.__c1WmOverride={text:String(st.watermark_override_text||""),until:Date.parse(st.watermark_override_until||"")||0};
   if(st.aspect_ratio_mode)document.body.classList.toggle("c1-aspect-zoom",st.aspect_ratio_mode==="zoom");
   var bpHour=0;bpHour=window.__c1BpNow().getHours();
   var newsOff=(bpHour===0?st.enable_midnight_news===false:(bpHour>=6&&bpHour<=23?st.enable_daytime_news===false:true)); /* 20261217l: 06-23 orankent + ejfeli napi osszefoglalo */
@@ -1060,13 +1062,19 @@ function tick(){
       /^(karácsonyi\s+)?film\s*[-–—:]/i.test(String(_cc.title||"").trim())));
   if(_filmNow){var _card=document.getElementById("tv-cherry-track-card");
     if(_card&&_card.classList.contains("card-active"))_card.classList.remove("card-active");}
-  var wmKey=filmCap?("filmcap|"+filmCap.key+"|"+(busy?"0":"1"))
-                   :(cur.key+"|"+cur.start+"|"+(busy||mismatch?"0":"1"));
+  /*20261227vizjel: manualis felirat a blokk vegeig, utana automatikus*/
+  var _ov=window.__c1WmOverride||{};
+  var _ovOn=Boolean(_ov.text&&_ov.until&&Date.now()<_ov.until);
+  window.__c1AutoWatermark={text:filmCap?filmCap.text:cur.name,icon:filmCap?filmCap.icon:cur.icon,
+    blockKey:cur.key,blockStart:cur.start,blockEnd:cur.end,overrideOn:_ovOn,
+    overrideText:_ovOn?_ov.text:"",overrideUntil:_ovOn?_ov.until:0};
+  var wmKey=(_ovOn?("manual|"+_ov.text+"|"+_ov.until+"|")
+                   :(filmCap?("filmcap|"+filmCap.key+"|"):(cur.key+"|"+cur.start+"|")))+(busy||mismatch?"0":"1");
   if(wmKey!==lastWmKey){
     lastWmKey=wmKey;
     wmEl.style.setProperty("--c1-block-color",filmCap?"#22c55e":cur.color);
     wmEl.classList.toggle("c1-film-wm",Boolean(filmCap));
-    wmEl.innerHTML='<span class="c1-bw-icon">'+(filmCap?filmCap.icon:cur.icon)+'</span><span>'+esc(filmCap?filmCap.text:cur.name)+'</span>';
+    wmEl.innerHTML='<span class="c1-bw-icon">'+(filmCap?filmCap.icon:cur.icon)+'</span><span>'+esc(_ovOn?_ov.text:(filmCap?filmCap.text:cur.name))+'</span>';
     wmEl.style.opacity=(busy||(!filmCap&&mismatch))?"0":".8";
   }
   /* Ajanlo: orankent egyszer (:20) es blokkvaltas elott 10 perccel (:50,
@@ -1730,6 +1738,7 @@ var CHERRY1_STALL_GUARD={
 };
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 
+window.c1SetWatermarkOverride=function(text,untilIso){window.__c1WmOverride={text:String(text||""),until:Date.parse(untilIso||"")||0};lastWmKey="";tick();};
 window.CHERRY1_PROGRAM={blocks:BLOCKS,blockAtHour:blockAtHour,nextBlocks:nextBlocks,blockDecorForKey:blockDecorForKey,isStrictRock:c1IsStrictRock,stallGuard:CHERRY1_STALL_GUARD,
   setCardYear:setCardYear,getWeatherStories:getWeatherStories,
   buildInfoStories:buildInfoStories,version:"2026-12-15-hirkapcsolo"};
