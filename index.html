@@ -1715,6 +1715,18 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         <input type="datetime-local" id="inp-seasonal-expiry" onchange="setSeasonalExpiry(this.value)" style="background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-family:monospace; font-size:0.75rem;"></label>
         </div>
 
+
+    <div style="background:var(--card-sub); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:8px;">
+        <span style="font-size:0.75rem; font-weight:800; color:#fff;">✏️ BAL FELSŐ FELIRAT (cherry1music-ra és rádióra is szinkronizál):</span>
+        <span style="font-size:0.65rem; color:var(--text-muted);">Automatikus felirat most: <b id="wm-auto-text" style="color:#fff;">–</b></span>
+        <input type="text" id="inp-wm-override" maxlength="60" placeholder="Átírt felirat a blokk végéig…" style="background:#070b14; color:#fff; border:1px solid var(--border); border-radius:6px; padding:6px 8px; font-size:0.8rem;">
+        <div style="display:flex; gap:6px;">
+            <button class="btn-act" onclick="applyWatermarkOverride()" style="font-size:0.72rem; padding:5px 10px;">Felirat átírása (blokk végéig)</button>
+            <button class="btn-act" onclick="resetWatermarkOverride()" style="font-size:0.72rem; padding:5px 10px;">Visszaállítás automatikusra</button>
+        </div>
+        <span id="wm-override-note" style="font-size:0.65rem; color:var(--text-muted);">Az átírt felirat a műsorblokk végéig marad kint, utána automatikusan visszaáll.</span>
+    </div>
+
     <div style="background:var(--card-sub); padding:10px; border-radius:10px; display:flex; flex-direction:column; gap:8px;">
         <span style="font-size:0.75rem; font-weight:800; color:#fff;">🤖 AI NIGHT KÉSZLET (csak Cherry1 Éjszaka 00:00–06:00, cherry1music-ra is szinkronizál):</span>
         <div style="display:flex; justify-content:space-between; align-items:center;"><span style="font-size:0.70rem; color:#fff;">🌙 AI Night éjszakai program:</span><button class="btn-act active-toggle" id="btn-toggle-ai-night" onclick="toggleAiNight()" style="font-size:0.7rem; padding:3px 10px;">BE</button></div>
@@ -7905,6 +7917,67 @@ function toggleCustomFullscreen() {
     }
 }
 
+
+    /*20261227vizjel: bal felso felirat manualis atirasa blokk-vegeig*/
+    function c1WmBudapestParts() {
+        const p = {};
+        new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit',
+            day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+            .formatToParts(new Date()).forEach(x => { if (x.type !== 'literal') p[x.type] = Number(x.value); });
+        return p;
+    }
+    function c1WmBlockEndIso() {
+        const p = c1WmBudapestParts();
+        let endHour = null;
+        const auto = window.__c1AutoWatermark;
+        if (auto && Number.isFinite(auto.blockEnd)) endHour = auto.blockEnd;
+        else if (window.CHERRY1_PROGRAM) {
+            const cur = window.CHERRY1_PROGRAM.blockAtHour(p.hour);
+            if (cur) endHour = cur.end;
+        }
+        if (endHour === null) endHour = p.hour + 1;
+        // Budapest faliora -> epoch: offset a ket ido kulonbsegebol
+        const wallNow = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+        const offset = wallNow - Math.floor(Date.now() / 1000) * 1000;
+        const endWall = Date.UTC(p.year, p.month - 1, p.day, endHour, 0, 0);
+        return new Date(endWall - offset).toISOString();
+    }
+    function c1WmRefreshUi() {
+        const auto = window.__c1AutoWatermark;
+        const el = document.getElementById('wm-auto-text');
+        if (el && auto && el.textContent !== auto.text) el.textContent = auto.text;
+        const note = document.getElementById('wm-override-note');
+        if (note && auto) {
+            const txt = auto.overrideOn
+                ? '✏️ Manuális felirat kint: „' + auto.overrideText + '” — a blokk végéig (' +
+                  new Date(auto.overrideUntil).toLocaleTimeString('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' }) +
+                  '), utána automatikus.'
+                : 'Az átírt felirat a műsorblokk végéig marad kint, utána automatikusan visszaáll.';
+            if (note.textContent !== txt) note.textContent = txt;
+        }
+    }
+    setInterval(c1WmRefreshUi, 5000);
+    function applyWatermarkOverride() {
+        const inp = document.getElementById('inp-wm-override');
+        const text = (inp && inp.value || '').trim().slice(0, 60);
+        if (!text) { alert('Írj be egy feliratot!'); return; }
+        const until = c1WmBlockEndIso();
+        window.__c1WmOverride = { text, until: Date.parse(until) };
+        if (window.c1SetWatermarkOverride) window.c1SetWatermarkOverride(text, until);
+        syncBroadcastSettingsToCloud();
+        c1WmRefreshUi();
+        log('✏️ Felirat átírva a blokk végéig: ' + text, 'success');
+    }
+    function resetWatermarkOverride() {
+        window.__c1WmOverride = { text: '', until: 0 };
+        if (window.c1SetWatermarkOverride) window.c1SetWatermarkOverride('', '');
+        const inp = document.getElementById('inp-wm-override');
+        if (inp) inp.value = '';
+        syncBroadcastSettingsToCloud();
+        c1WmRefreshUi();
+        log('✏️ Felirat visszaállítva automatikusra.', 'success');
+    }
+
 async function syncBroadcastSettingsToCloud() {
         /*20261224logoexpiry: amig a felhobeli beallitasok nem toltodtek be
           es Robi nem valasztott temat ebben a munkamenetben, a felhobeli
@@ -7956,6 +8029,8 @@ async function syncBroadcastSettingsToCloud() {
             seasonal_theme_starts_at: (window.c1SeasonalPayload ? window.c1SeasonalPayload().startsAt : (window.c1SeasonalThemeStartsAt || '')),
             seasonal_theme_expires_at: (window.c1SeasonalPayload ? window.c1SeasonalPayload().expiresAt : (window.c1SeasonalThemeExpiresAt || '')),
             seasonal_windows: (window.c1SeasonalPayload ? window.c1SeasonalPayload().windows : '{}'),
+            watermark_override_text: (window.__c1WmOverride && window.__c1WmOverride.until > Date.now()) ? window.__c1WmOverride.text : '',
+            watermark_override_until: (window.__c1WmOverride && window.__c1WmOverride.until > Date.now()) ? new Date(window.__c1WmOverride.until).toISOString() : '',
             news_bg_url: customNewsBgVideoUrl,
             midnight_bg_url: customMidnightBgVideoUrl,
             updatedAt: new Date().toISOString()
@@ -8039,6 +8114,12 @@ function applyLoadedBroadcastSettingsInner(data) {
             btn.className = isRating24hMode ? "btn-act active-toggle" : "btn-act";
         }
         if (wrap) wrap.style.opacity = isRating24hMode ? "0.4" : "1.0";
+    }
+    if (data.watermark_override_text !== undefined) { /*20261227vizjel*/
+        window.__c1WmOverride = { text: data.watermark_override_text || '', until: Date.parse(data.watermark_override_until || '') || 0 };
+        if (window.c1SetWatermarkOverride) window.c1SetWatermarkOverride(window.__c1WmOverride.text, data.watermark_override_until || '');
+        const wmInp = document.getElementById('inp-wm-override');
+        if (wmInp && window.__c1WmOverride.until > Date.now()) wmInp.value = window.__c1WmOverride.text;
     }
     if (data.enable_ai_night !== undefined) {
         enableAiNight = Boolean(data.enable_ai_night);
@@ -9183,7 +9264,7 @@ var CHERRY1_STALL_GUARD={
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
 <script src="playback-engine-v2.js?v=20261218h"></script>
-<script async src="overlay.js?v=20261227logokulon"></script>
+<script async src="overlay.js?v=20261227vizjel"></script>
 
 
 <style>
