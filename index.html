@@ -5121,7 +5121,8 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
                        && c1BakedElapsedSec(slot) < slot.durationSec - 10) {
                 c1BakedFallbackToMagazine('stall'); return;
             }
-            var drift = Math.abs(t - c1BakedElapsedSec(slot));
+            var drift = (Date.now() < (window.__c1NewsManualUntil || 0))
+                ? 0 : Math.abs(t - c1BakedElapsedSec(slot)); /*20261228-baked2: teszt sajat ora, nincs drift-seek*/
             if (canPlay && drift > 3 && !deckA.seeking && deckA.readyState >= 3
                 && now - (deckA.__c1BakedSeekAt || 0) > 30000) {
                 deckA.__c1BakedSeekAt = now;
@@ -5135,9 +5136,56 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
     }
     /* A regi launch helyere: prefetchelt manifestnel azonnali sutott indulas,
        kulonben max ~900 ms probe az adasora takarasaban, utana magazin. */
+    /* 20261228-baked2: studio-teszt jelolt slotjai. A sutes a kovetkezo
+       orara keszul (:05), ezert tesztben eloszor azt probaljuk, utana a
+       jelenlegit es az elozot; ejfel-tesztnel a 00-as slotokat. Igy a proba
+       is az uj terkepes arculatot mutatja, nem a regi magazint. */
+    function c1BakedTestSlots() {
+        var bp = getBudapestNow(), h = bp.getHours(), out = [], seen = {};
+        var add = function (dayOff, hour) {
+            var key = getSelectedDateKey(dayOff) + '_' + String(hour).padStart(2, '0');
+            if (seen[key]) return; seen[key] = 1;
+            out.push({ dateKey: getSelectedDateKey(dayOff), hour: hour,
+                       durationSec: c1BakedDuration(hour), key: key });
+        };
+        if (window.__c1NewsTestEdition === 'midnight') {
+            add(h === 23 ? 1 : 0, 0); add(0, 0); add(-1, 0);
+        } else {
+            add(h === 23 ? 1 : 0, (h + 1) % 24);
+            add(0, h);
+            add(h === 0 ? -1 : 0, (h + 23) % 24);
+        }
+        return out;
+    }
     function c1LaunchNewsBakedOrMagazine() {
         c1BakedFellBack = false;
         if (!c1BakedEnabled()) { launchNewsMagazinePlayback(); return; }
+        if (Date.now() < (window.__c1NewsManualUntil || 0)) {
+            /* Studio-proba: nem adas, hosszabb probe belefer, elso kesz
+               sutott slot jatszik; ha egy sincs, magazin-fallback. */
+            window.__c1BakedNewsProbing = true;
+            if (stationClockOverlay) stationClockOverlay.classList.add('active');
+            isStationClockVisible = true;
+            var slots = c1BakedTestSlots(), idx = 0;
+            var tryNext = function () {
+                if (!isHourlyNewsRunning) { window.__c1BakedNewsProbing = false; return; }
+                if (idx >= slots.length) {
+                    window.__c1BakedNewsProbing = false;
+                    if (stationClockOverlay) stationClockOverlay.classList.remove('active');
+                    isStationClockVisible = false;
+                    launchNewsMagazinePlayback(); return;
+                }
+                var s = slots[idx++];
+                c1BakedFetchManifest(s, 4000).then(function (mf) {
+                    if (mf && isHourlyNewsRunning) {
+                        window.__c1BakedNewsProbing = false;
+                        c1BakedPlay(s, mf);
+                    } else tryNext();
+                });
+            };
+            tryNext();
+            return;
+        }
         var slot = c1BakedCurrentSlot(0);
         if (c1BakedCache.key === slot.key && c1BakedCache.state === 'ready' && c1BakedCache.manifest) {
             c1BakedPlay(slot, c1BakedCache.manifest); return;
@@ -5173,7 +5221,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         }
         return true;
     }
-    window.__c1BakedNewsVersion = '20261228-baked1';
+    window.__c1BakedNewsVersion = '20261228-baked2';
     window.__c1BakedNews = { slotForParts: c1BakedSlotForParts, urls: c1BakedUrls,
         validate: c1BakedValidateManifest, duration: c1BakedDuration };
 
