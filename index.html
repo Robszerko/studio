@@ -1891,6 +1891,7 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
         const legacy = { 'Cherry AI Night': 'Cherry1 Éjszaka', 'Cherry AI Daily': 'Cherry1 Reggel', 'Cherry AI Evening': '90-esek 9-kor' };
         let name = clip.block || (clip.aiBlock ? (legacy[clip.aiBlock] || clip.aiBlock) : null);
         let blk = PROGRAM_BLOCKS.find(b => b.name === name);
+        if (!blk && name) return `${name.toUpperCase()}${clip.aiPick ? ' · AI ÁLTAL SZERKESZTETT' : ''}`; /*20261231szilveszter-felirat: specialis blokknev marad*/
         if (!blk && Number.isFinite(Number(clip.startSec))) blk = programBlockForSec(Number(clip.startSec));
         if (blk) name = blk.name;
         if (!name) return 'MOST SZÓL';
@@ -7582,7 +7583,9 @@ if(age>30000)window.__c1BootStatus(ready?'🍒 Az adásmenet betöltve – az el
             if (item.block || item.aiPick) {
                 const blk = PROGRAM_BLOCKS.find(b => b.name === (item.block || item.aiBlock)) ||
                     programBlockForSec(Number(item.startSec) || 0);
-                typeLabel = `${blk.icon} ${blk.name.toUpperCase()}${item.aiPick ? ' · AI' : ''}${item.year ? ' · ' + item.year : ''}`;
+                const specialName = item.block && !PROGRAM_BLOCKS.some(b => b.name === item.block) ? item.block : null; /*20261231szilveszter-felirat*/
+                typeLabel = specialName ? `${specialName.toUpperCase()}${item.aiPick ? ' · AI' : ''}${item.year ? ' · ' + item.year : ''}`
+                    : `${blk.icon} ${blk.name.toUpperCase()}${item.aiPick ? ' · AI' : ''}${item.year ? ' · ' + item.year : ''}`;
                 typeColor = blk.color;
             } else if (item.isNews) {
                 typeLabel = '📰 HÍRADÓ';
@@ -9268,7 +9271,7 @@ var CHERRY1_STALL_GUARD={
 if(typeof window!=="undefined")window.CHERRY1_STALL_GUARD=CHERRY1_STALL_GUARD;
 })();</script>
 <script src="playback-engine-v2.js?v=20261218h"></script>
-<script async src="overlay.js?v=20261227vizjel"></script>
+<script async src="overlay.js?v=20261231szilveszterfelirat"></script>
 
 
 <style>

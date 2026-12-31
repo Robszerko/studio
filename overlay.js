@@ -792,6 +792,23 @@ var BLOCKS=[
  [22,23,"2000utan","2000 után","🪩","#22d3ee","🪩"],
  [23,24,"rock","RockCseresznye","🎸","#ef4444","🤘"]
 ];
+
+/*20261231szilveszter-felirat: specialis blokkok a menetrend szerint,
+  nem a normal oras rendbol (80-as buli 08-10, nem 90-esek 9-kor)*/
+var C1_SPECIAL_BLOCKS={
+ "2026-12-31":[[0,6,"ejszaka","Cherry1 Éjszaka","🌙","#38bdf8"],[6,8,"ebreszto","🥂 Szilveszteri ébresztő","🥂","#fbbf24"],[8,10,"80as-buli","🥂 80-as buli","📼","#f472b6"],[10,12,"mulatos","🥂 Mulatós a konyhában","🥂","#fb923c"],[12,14,"ebednota","🥂 Ebédhez szól a nóta","🥂","#facc15"],[14,16,"eurodance90","🥂 90-es eurodance-party","💿","#a78bfa"],[16,17,"kabare","🥂 Szilveszteri kabaré","🎭","#f472b6"],[17,18,"turkish","🇹🇷 Turkish Cherry Szilveszter","🇹🇷","#e30a17"],[18,20,"hungary","🥂 Hungary Szilveszter","🇭🇺","#22c55e"],[20,22,"retrodiszko","🥂 Retro diszkó","🪩","#22d3ee"],[22,23,"2000utan","🥂 2000 után party","🪩","#22d3ee"],[23,23.8334,"buli","🥂 Az év legnagyobb bulislágerei","🥂","#ff2e63"],[23.8334,24,"visszaszamlalas","🥂 Visszaszámlálás","🥂","#facc15"]],
+ "2027-01-01":[[0,0.1667,"himnusz","🇭🇺 Himnusz + BÚÉK","🇭🇺","#22c55e"],[0.1667,2,"mulatos","🥂 Újévi mulatós","🥂","#fb923c"],[2,4,"diszko","🥂 Hajnali diszkó","🪩","#22d3ee"],[4,6,"levezetes","🥂 Újévi levezetés","🥂","#38bdf8"],[6,24,"filmnap","🎬 Újévi filmnap","🎬","#facc15"]]}; /*20261231szilveszter-felirat*/
+function c1SpecialBlocks(now){
+  var key=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+  var list=C1_SPECIAL_BLOCKS[key]; if(!list)return null;
+  return list.map(function(b,i){return{start:b[0],end:b[1],key:b[2],name:b[3],icon:b[4],color:b[5],decor:"🥂",index:i};});
+}
+function c1SpecialBlockAt(now){
+  var list=c1SpecialBlocks(now); if(!list)return null;
+  var hf=now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
+  for(var i=0;i<list.length;i++)if(hf>=list[i].start&&hf<list[i].end)return list[i];
+  return null;
+}
 function blockAtHour(h){h=((h%24)+24)%24;for(var i=0;i<BLOCKS.length;i++){if(h>=BLOCKS[i][0]&&h<BLOCKS[i][1])return{start:BLOCKS[i][0],end:BLOCKS[i][1],key:BLOCKS[i][2],name:BLOCKS[i][3],icon:BLOCKS[i][4],color:BLOCKS[i][5],decor:BLOCKS[i][6]||"",index:i};}return null;}
 function nextBlocks(h,count){
   var cur=blockAtHour(h),out=[],idx=cur?cur.index:0;
@@ -1020,6 +1037,17 @@ var C1_FILM_PROG={
  "2026-12-26":[[21600,24680,"Karácsonyi manók"],[25200,32357,"Hóember"],[32400,37842,"Túlélni a karácsonyt"],[39600,45806,"Csak karácsonyig"],[46800,52066,"Négy karácsony és egy esküvő"],[52200,58624,"Karácsonyi kábulat"],[59400,64787,"Egy igazi karácsony"]]
 };
 function c1FilmCaption(now){
+  if(now.getFullYear()===2027&&now.getMonth()===0&&now.getDate()===1){ /*20261231szilveszter-felirat jan1 filmnap*/
+    var films=[[21600,25996,"Vuk"],[26356,30741,"Lúdas Matyi"],[31101,36613,"Macskafogó"],[36973,41675,"Szaffi"],[42035,46569,"Hyppolit"],[46929,52329,"Meseautó"],[52689,59040,"A dzsungel könyve"],[59400,65402,"Egy kutya négy élete"],[65762,72027,"Futni mentem"],[72387,78631,"BÚÉK"],[78991,85796,"Valami Amerika"]];
+    var fsec=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
+    for(var fi=0;fi<films.length;fi++){
+      if(fsec>=films[fi][0]&&fsec<films[fi][1])return{icon:"🎬",text:films[fi][2],key:"jan1film|"+films[fi][0]};
+      var fn=films[fi+1];
+      if(fn&&fsec>=films[fi][1]&&fsec<fn[0]){var fh=String(Math.floor(fn[0]/3600)).padStart(2,"0"),fm=String(Math.floor(fn[0]%3600/60)).padStart(2,"0");
+        return{icon:"🥂",text:"Következő film "+fh+":"+fm+" – "+fn[2],key:"jan1gap|"+fn[0]};}
+    }
+    return null;
+  }
   if(now.getFullYear()!==2026||now.getMonth()!==11)return null;
   var prog=C1_FILM_PROG["2026-12-"+String(now.getDate()).padStart(2,"0")];
   if(!prog)return null;
@@ -1046,6 +1074,7 @@ function tick(){
   if(!ensureEls())return;
   var now=budapestNow(),h=now.getHours(),m=now.getMinutes(),s=now.getSeconds();
   var cur=blockAtHour(h),busy=busyOverlay();
+  var specialBlock=c1SpecialBlockAt(now); if(specialBlock)cur=specialBlock; /*20261231szilveszter-felirat*/
   /*20261224xmas: dec24-26 18-24 Cherry1 Karacsony, dec27-tol regi rend*/
   var xmasEve=(now.getFullYear()===2026&&now.getMonth()===11&&((now.getDate()>=24&&now.getDate()<=26&&h>=18)||(now.getDate()>=25&&now.getDate()<=27&&h<6))); /*20261224ejjel06: 18:00-06:00 Cherry1 Karacsony*/
   if(xmasEve)cur={start:18,end:(h>=18?30:6),key:"karacsony",name:"Cherry1 Karácsony",icon:"🎄",color:"#22c55e",decor:"🎄",index:7};
@@ -1087,9 +1116,11 @@ function tick(){
   var toBoundary=cur.end*3600-nowSecF;
   var boundaryPromo=toBoundary>0&&toBoundary<=15&&!busy;
   var inWindow=(s<12&&m===20&&!xmasEve); /*20261224xmas*/
-  var show=!filmCap&&(boundaryPromo||inWindow)&&!busy&&(boundaryPromo||!cardOrBannerBusy()); /*20261224film*/
+  var show=!filmCap&&(boundaryPromo||inWindow)&&(!specialBlock||c1SpecialBlocks(now).some(function(b){return b.start>=cur.end-0.001;}))&&!busy&&(boundaryPromo||!cardOrBannerBusy()); /*20261224film*/
   if(show){
-    var nxt=xmasEve?[{start:6,end:18,key:"karacsony",name:(now.getDate()===27?"Cherry1 Reggel":"Cherry1 Karácsonyi filmek"),icon:(now.getDate()===27?"🌅":"🎬"),color:"#22c55e"}]:nextBlocks(h,3),first=nxt[0]; /*20261224ejjel06*/
+    var _specList=c1SpecialBlocks(now);
+    var nxt=_specList?_specList.filter(function(b){return b.start>=cur.end-0.001;}).slice(0,3)
+      :(xmasEve?[{start:6,end:18,key:"karacsony",name:(now.getDate()===27?"Cherry1 Reggel":"Cherry1 Karácsonyi filmek"),icon:(now.getDate()===27?"🌅":"🎬"),color:"#22c55e"}]:nextBlocks(h,3)),first=nxt[0]; /*20261224ejjel06 20261231szilveszter-felirat*/
     var key=(boundaryPromo?"big|":"small|")+h+"|"+first.key+"|"+first.start;
     if(key!==lastPromoKey){
       lastPromoKey=key;
